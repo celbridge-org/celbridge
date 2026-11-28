@@ -26,6 +26,11 @@ public static class SettingCatalog
         // unrecognized key opens the first category.
         public static readonly SettingDescriptor<string> SettingsDialogSelectedSection =
             new("Application.SettingsDialogSelectedSection", SettingScope.Application, string.Empty);
+
+        // The browser developer tools in editors and browser documents, and the webview_* tools that read and drive
+        // their pages. No project file can change an application setting, so only the user enables Developer Tools.
+        public static readonly SettingDescriptor<bool> DeveloperTools =
+            new("Application.DeveloperTools", SettingScope.Application, false);
     }
 
     /// <summary>

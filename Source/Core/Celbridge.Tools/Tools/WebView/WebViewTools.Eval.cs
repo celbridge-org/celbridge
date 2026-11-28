@@ -1,4 +1,3 @@
-using Celbridge.Settings;
 using Celbridge.WebHost;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -7,21 +6,16 @@ namespace Celbridge.Tools;
 
 public partial class WebViewTools
 {
-    /// <summary>Evaluate an arbitrary JavaScript expression in the WebView (gated by a separate feature flag).</summary>
+    /// <summary>Evaluate an arbitrary JavaScript expression in the WebView.</summary>
     [McpServerTool(Name = "webview_eval")]
     [ToolAlias("webview.eval")]
     [RelatedGuides("resource_keys", "browser_documents", "webview_devtools")]
     public async partial Task<CallToolResult> Eval(string resource, string expression, string frame = "")
     {
-        var webViewService = GetRequiredService<IWebViewService>();
-        if (!webViewService.IsDevToolsFeatureEnabled())
+        var refusal = RefuseWithoutDeveloperTools();
+        if (refusal is not null)
         {
-            return ToolResponse.FeatureFlagDisabled(FeatureFlagCatalog.WebViewDevTools);
-        }
-
-        if (!webViewService.IsDevToolsEvalFeatureEnabled())
-        {
-            return ToolResponse.FeatureFlagDisabled(FeatureFlagCatalog.WebViewDevToolsEval);
+            return refusal;
         }
 
         if (!ResourceKey.TryCreate(resource, out var resourceKey))

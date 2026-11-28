@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using Celbridge.Settings;
+using Celbridge.WebHost;
 using ModelContextProtocol.Protocol;
 
 namespace Celbridge.Tools;
@@ -42,7 +42,6 @@ public static class ToolResponse
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
             [nameof(InvalidResourceKey)] = "troubleshoot_resource_key",
-            [nameof(FeatureFlagDisabled)] = "troubleshoot_feature_flag",
             [nameof(ResourceNotFound)] = "troubleshoot_resource_not_found",
             [nameof(SpotlightTargetNotFound)] = "troubleshoot_spotlight_target",
         };
@@ -147,12 +146,18 @@ public static class ToolResponse
             HelperTroubleshooters[nameof(InvalidResourceKey)]);
 
     /// <summary>
-    /// Standardised response for tools whose feature flag is disabled.
+    /// Standardised response for a webview_* tool while Developer Tools is unavailable. The text names the Developer
+    /// Tools setting, or Safe Mode while Safe Mode keeps Developer Tools disabled.
     /// </summary>
-    public static CallToolResult FeatureFlagDisabled(FeatureFlagDescriptor flag) =>
-        ErrorWithTroubleshooter(
-            $"The '{flag.Name}' feature flag is disabled. Ask the user to switch it on in the Features section of Project Settings, then reload the project.",
-            HelperTroubleshooters[nameof(FeatureFlagDisabled)]);
+    public static CallToolResult DeveloperToolsDisabled(DeveloperToolsAvailability availability)
+    {
+        if (availability == DeveloperToolsAvailability.DisabledBySafeMode)
+        {
+            return Error("Developer Tools is unavailable while Safe Mode is on, whatever the Developer Tools setting says. The safeMode field of app_get_state names each cause of Safe Mode.");
+        }
+
+        return Error("The Developer Tools setting is disabled. Ask the user to enable Developer Tools in the Web section of Settings.");
+    }
 
     /// <summary>
     /// Standardised response for the "resource key parsed but the resource

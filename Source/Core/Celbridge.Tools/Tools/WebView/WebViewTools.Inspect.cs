@@ -1,4 +1,3 @@
-using Celbridge.Settings;
 using Celbridge.WebHost;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -13,10 +12,10 @@ public partial class WebViewTools
     [RelatedGuides("resource_keys", "browser_documents", "webview_devtools")]
     public async partial Task<CallToolResult> Inspect(string resource, string selector, int childPreviewLimit = 5, string frame = "")
     {
-        var webViewService = GetRequiredService<IWebViewService>();
-        if (!webViewService.IsDevToolsFeatureEnabled())
+        var refusal = RefuseWithoutDeveloperTools();
+        if (refusal is not null)
         {
-            return ToolResponse.FeatureFlagDisabled(FeatureFlagCatalog.WebViewDevTools);
+            return refusal;
         }
 
         if (!ResourceKey.TryCreate(resource, out var resourceKey))

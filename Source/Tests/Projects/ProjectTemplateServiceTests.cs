@@ -85,8 +85,9 @@ public class ProjectTemplateServiceTests
         parseResult.Value.Celbridge.CelbridgeVersion.Should().Be(_expectedAppVersion);
         parseResult.Value.Celbridge.ProjectVersion.Should().BeNull();
 
-        // The python feature keeps its default, which is off.
+        // The template enables no features, so Python and Consoles stay disabled.
         parseResult.Value.Features.Should().NotContainKey("python");
+        parseResult.Value.Features.Should().NotContainKey("consoles");
     }
 
     [Test]
@@ -110,13 +111,14 @@ public class ProjectTemplateServiceTests
         var projectContents = await File.ReadAllTextAsync(projectFilePath);
         projectContents.Should().NotContain("<application-version>");
 
-        // The project file parses cleanly under the current schema, sets no project version, turns on the
-        // python feature, and declares the console shortcut.
+        // The project file parses cleanly under the current schema and sets no project version. It enables the
+        // python and consoles features, since a Python console needs both, and declares the console shortcut.
         var parseResult = ProjectConfigParser.ParseFromText(projectContents);
         parseResult.IsSuccess.Should().BeTrue();
         parseResult.Value.EntryErrors.Should().BeEmpty();
         parseResult.Value.Celbridge.ProjectVersion.Should().BeNull();
         parseResult.Value.Features.Should().Contain("python", true);
+        parseResult.Value.Features.Should().Contain("consoles", true);
         parseResult.Value.DocumentShortcuts.Should().ContainSingle(s => s.Resource == "python.console");
     }
 

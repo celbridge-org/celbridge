@@ -446,9 +446,11 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
     {
         Guard.IsNotNull(_contribution);
 
-        // DevTools is off when the hosting package blocks it (sensitive material)
-        // or when the user has not enabled the WebViewDevTools feature flag.
-        var devToolsEnabled = !_contribution.Package.DevToolsBlocked && _webViewService.IsDevToolsFeatureEnabled();
+        // DevTools is off when the hosting package blocks it (sensitive material), or while Developer Tools is
+        // unavailable.
+        var developerToolsAvailable = _webViewService.GetDeveloperToolsAvailability() == DeveloperToolsAvailability.Enabled;
+        var devToolsEnabled = !_contribution.Package.DevToolsBlocked
+            && developerToolsAvailable;
 
         // A custom editor is application chrome, not a browsable page, so zoom is off. It follows OS display
         // scaling like the native panels.

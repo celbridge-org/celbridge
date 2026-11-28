@@ -12,6 +12,20 @@
 
   <StackPanel Spacing="24">
 
+    <StackPanel Spacing="2">
+      <TextBlock Text="{x:Bind DeveloperToolsString}"
+                 Style="{StaticResource FieldLabelTextStyle}" />
+      <ToggleSwitch HorizontalAlignment="Left"
+                    MinWidth="0"
+                    OnContent=""
+                    OffContent=""
+                    AutomationProperties.Name="{x:Bind DeveloperToolsString}"
+                    IsOn="{x:Bind ViewModel.DeveloperToolsEnabled, Mode=TwoWay}" />
+      <TextBlock Text="{x:Bind DeveloperToolsDescriptionString}"
+                 Style="{StaticResource SupportingTextStyle}"
+                 TextWrapping="Wrap" />
+    </StackPanel>
+
     <StackPanel Spacing="8">
       <Button Content="{x:Bind ClearBrowsingDataString}"
               HorizontalAlignment="Left"

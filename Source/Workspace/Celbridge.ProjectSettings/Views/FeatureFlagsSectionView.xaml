@@ -15,8 +15,7 @@
                       OnContent=""
                       OffContent=""
                       AutomationProperties.Name="{x:Bind Title}"
-                      ToolTipService.ToolTip="{x:Bind DefaultTooltip}"
-                      IsOn="{x:Bind IsOn, Mode=TwoWay}" />
+                      IsOn="{x:Bind Enabled, Mode=TwoWay}" />
         <TextBlock Text="{x:Bind Description}"
                    Style="{StaticResource SupportingTextStyle}"
                    TextWrapping="Wrap" />
@@ -47,14 +46,7 @@
   </UserControl.Resources>
 
   <ScrollViewer Padding="12">
-    <StackPanel>
-      <ItemsControl ItemsSource="{x:Bind ViewModel.Groups}"
-                    ItemTemplate="{StaticResource FeatureFlagGroupTemplate}" />
-
-      <Button HorizontalAlignment="Left"
-              Content="{x:Bind ViewModel.ResetButtonText}"
-              ToolTipService.ToolTip="{x:Bind ViewModel.ResetButtonTooltip}"
-              Command="{x:Bind ViewModel.ResetToDefaultsCommand}" />
-    </StackPanel>
+    <ItemsControl ItemsSource="{x:Bind ViewModel.Groups}"
+                  ItemTemplate="{StaticResource FeatureFlagGroupTemplate}" />
   </ScrollViewer>
 </UserControl>

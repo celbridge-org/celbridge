@@ -1,9 +1,9 @@
 namespace Celbridge.Settings;
 
 /// <summary>
-/// A feature flag. Name is the name in appsettings.json and project files. Agent tools report the flag by the same
-/// name. TitleKey and DescriptionKey are the resource keys of the title and description in the Features section of
-/// Project Settings.
+/// A feature flag. Name is the flag's key in the features table of a project file. Agent tools report the flag by
+/// the same name. TitleKey and DescriptionKey are the resource keys of the title and description in the Features
+/// section of Project Settings.
 /// </summary>
 public sealed record FeatureFlagDescriptor(string Name, string TitleKey, string DescriptionKey);
 
@@ -20,25 +20,6 @@ public sealed record FeatureFlagGroupDescriptor(string TitleKey, IReadOnlyList<F
 public static class FeatureFlagCatalog
 {
     /// <summary>
-    /// Browser developer tools in WebView-based editors, and the webview_* MCP tools that read and drive
-    /// their pages. Enabled by default.
-    /// </summary>
-    public static readonly FeatureFlagDescriptor WebViewDevTools = new(
-        "webview-dev-tools",
-        "ProjectSettings_FeatureFlag_WebViewDevTools_Title",
-        "ProjectSettings_FeatureFlag_WebViewDevTools_Description");
-
-    /// <summary>
-    /// Enables the webview_eval MCP tool. The flag is separate because eval can run
-    /// arbitrary code. Agents without this flag can still use the rest of the
-    /// webview_* namespace.
-    /// </summary>
-    public static readonly FeatureFlagDescriptor WebViewDevToolsEval = new(
-        "webview-dev-tools-eval",
-        "ProjectSettings_FeatureFlag_WebViewDevToolsEval_Title",
-        "ProjectSettings_FeatureFlag_WebViewDevToolsEval_Description");
-
-    /// <summary>
     /// Narrates every navigation and attach of a hosted page into the log. A page that loads blank is
     /// reported whether or not this is enabled. The flag adds the surrounding timeline.
     /// </summary>
@@ -48,7 +29,7 @@ public static class FeatureFlagCatalog
         "ProjectSettings_FeatureFlag_WebViewLoadDiagnostics_Description");
 
     /// <summary>
-    /// Consoles of every session type, for running commands and scripts in the platform's shell. Enabled by default.
+    /// Consoles of every session type, for running commands and scripts in the platform's shell.
     /// </summary>
     public static readonly FeatureFlagDescriptor Consoles = new(
         "consoles",
@@ -56,7 +37,7 @@ public static class FeatureFlagCatalog
         "ProjectSettings_FeatureFlag_Consoles_Description");
 
     /// <summary>
-    /// Registers the bundled Notes editor for .note files, with its New File template. Off by default.
+    /// Registers the bundled Notes editor for .note files, with its New File template.
     /// </summary>
     public static readonly FeatureFlagDescriptor NoteEditor = new(
         "note-editor",
@@ -88,8 +69,6 @@ public static class FeatureFlagCatalog
     {
         new("ProjectSettings_FeatureFlagGroup_Web_Title", new List<FeatureFlagDescriptor>
         {
-            WebViewDevTools,
-            WebViewDevToolsEval,
             WebViewLoadDiagnostics,
         }),
         new("ProjectSettings_FeatureFlagGroup_Documents_Title", new List<FeatureFlagDescriptor>

@@ -4,7 +4,7 @@ The `app` namespace covers application-level concerns that are not tied to a spe
 
 ## Must-knows
 
-- **Call `app_get_state` first.** It reports the running app `version`, whether a project is loaded and the packages it loaded, the feature-flag map (consult before invoking a feature-gated tool such as `webview_eval`), the focused panel, and the layout-mode visibility flags.
+- **Call `app_get_state` first.** The tool reports the running app `version`, whether a project is loaded, and the project's packages. The report also covers the feature-flag map, Developer Tools, the focused panel, and the layout-mode visibility flags. Read `developerTools` before invoking any `webview_*` tool.
 - **Packages are reported as the project loaded.** `app_list_packages` and the package summary in `app_get_state` do not change during a session, so a package added, removed or edited on disk shows after the project reloads. See `packages_overview`.
 - **Point at the UI rather than describing it.** When the user asks where something is, or you are orienting a new user, `app_spotlight` highlights a named landmark (a panel or button) with a callout; an empty target clears it. The `workspace_panels` guide maps the UI and `app_spotlight` lists the landmark names.
 - **Logging tools write to the application log file.** `app_log`, `app_log_warning`, and `app_log_error` record messages in the application log; they are not shown to the user. Use them for diagnostics worth keeping in the log.
@@ -12,7 +12,7 @@ The `app` namespace covers application-level concerns that are not tied to a spe
 
 ## Tools
 
-- `app_get_state` — workspace state snapshot (app version, build configuration, project load and packages, feature flags, focused panel, active utility, layout, spotlight landmarks).
+- `app_get_state` — workspace state snapshot (app version, build configuration, project load and packages, feature flags, Developer Tools, focused panel, active utility, layout, spotlight landmarks).
 - `app_list_packages` — the project's packages as the project loaded, with their package versions, folders and load failures.
 - `app_list_utilities` — list every utility on the Utility Panel rail with its area and whether it is shown.
 - `app_show_utility` — show a utility by id, revealing it where it is or moving it to a workspace area first.

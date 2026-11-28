@@ -9,6 +9,8 @@ public sealed partial class WebViewSettingsView : UserControl
 {
     private readonly IStringLocalizer _stringLocalizer;
 
+    private string DeveloperToolsString => _stringLocalizer.GetString("Settings_WebView_DeveloperTools");
+    private string DeveloperToolsDescriptionString => _stringLocalizer.GetString("Settings_WebView_DeveloperToolsDescription");
     private string ClearBrowsingDataString => _stringLocalizer.GetString("Settings_WebView_ClearBrowsingData");
     private string ClearBrowsingDataHintString => _stringLocalizer.GetString("Settings_WebView_ClearBrowsingDataHint");
     private string ClearConfirmMessageString => _stringLocalizer.GetString("Settings_WebView_ClearConfirmMessage");

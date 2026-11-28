@@ -13,9 +13,7 @@ public sealed class DownloadsTableMigrationStep : IMigrationStep
 {
     private const string DownloadsTableName = "celbridge.downloads";
 
-    private static readonly Regex TableHeaderRegex = new(@"^\s*\[");
     private static readonly Regex DownloadsHeaderRegex = new(@"^\s*\[\s*celbridge\s*\.\s*downloads\s*\]\s*(#.*)?$");
-    private static readonly Regex CommentLineRegex = new(@"^\s*#");
 
     public SemanticVersion TargetVersion { get; } = new SemanticVersion(1, 7, 0);
 
@@ -80,16 +78,16 @@ public sealed class DownloadsTableMigrationStep : IMigrationStep
 
         var startIndex = headerIndex;
         while (startIndex > 0
-            && CommentLineRegex.IsMatch(lines[startIndex - 1]))
+            && ProjectFileLines.IsCommentLine(lines[startIndex - 1]))
         {
             startIndex--;
         }
 
-        var endIndex = FindNextTableHeader(lines, headerIndex + 1);
+        var endIndex = ProjectFileLines.FindNextTableHeader(lines, headerIndex + 1);
         if (endIndex < lines.Count)
         {
             while (endIndex > headerIndex + 1
-                && CommentLineRegex.IsMatch(lines[endIndex - 1]))
+                && ProjectFileLines.IsCommentLine(lines[endIndex - 1]))
             {
                 endIndex--;
             }
@@ -108,18 +106,5 @@ public sealed class DownloadsTableMigrationStep : IMigrationStep
         }
 
         return true;
-    }
-
-    private static int FindNextTableHeader(List<string> lines, int startIndex)
-    {
-        for (var index = startIndex; index < lines.Count; index++)
-        {
-            if (TableHeaderRegex.IsMatch(lines[index]))
-            {
-                return index;
-            }
-        }
-
-        return lines.Count;
     }
 }

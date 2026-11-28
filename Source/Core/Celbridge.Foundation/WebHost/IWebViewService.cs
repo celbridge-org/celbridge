@@ -12,6 +12,18 @@ namespace Celbridge.WebHost;
 public sealed record WebViewToolSupport(bool IsSupported, string? Reason);
 
 /// <summary>
+/// Tells whether Developer Tools is available. DisabledInSettings means the user has not enabled the Developer Tools
+/// setting. DisabledBySafeMode means Safe Mode keeps Developer Tools disabled, whatever the setting says.
+/// DisabledInSettings comes first, so a default value means disabled.
+/// </summary>
+public enum DeveloperToolsAvailability
+{
+    DisabledInSettings,
+    DisabledBySafeMode,
+    Enabled
+}
+
+/// <summary>
 /// Read-only query that resolves the WebView tool support state for a resource.
 /// Routed through the command queue so the underlying check (which inspects the
 /// documents panel) executes on the UI thread.
@@ -27,19 +39,10 @@ public interface IGetWebViewToolSupportCommand : IExecutableCommand<WebViewToolS
 public interface IWebViewService
 {
     /// <summary>
-    /// Returns true if the WebViewDevTools feature flag is enabled in the
-    /// user's .celbridge config. Callers that additionally need to block
-    /// DevTools for a specific host (e.g. a bundled package that embeds
-    /// sensitive material) should combine this with their own check.
+    /// Returns whether Developer Tools is available: the browser developer tools in a page, and the webview_*
+    /// tools. A package can block Developer Tools in its own pages, whatever this returns.
     /// </summary>
-    bool IsDevToolsFeatureEnabled();
-
-    /// <summary>
-    /// Returns true if the WebViewDevToolsEval feature flag is enabled. This is a
-    /// separate flag from IsDevToolsFeatureEnabled because webview_eval is an
-    /// arbitrary code execution primitive and is gated independently.
-    /// </summary>
-    bool IsDevToolsEvalFeatureEnabled();
+    DeveloperToolsAvailability GetDeveloperToolsAvailability();
 
     /// <summary>
     /// Returns true if the application can clear the browsing data shared by every

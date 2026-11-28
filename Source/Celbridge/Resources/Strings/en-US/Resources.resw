@@ -611,6 +611,12 @@ This file could not be saved</value>
   <data name="Settings_WebView_Description" xml:space="preserve">
     <value>How web content behaves.</value>
   </data>
+  <data name="Settings_WebView_DeveloperTools" xml:space="preserve">
+    <value>Developer Tools</value>
+  </data>
+  <data name="Settings_WebView_DeveloperToolsDescription" xml:space="preserve">
+    <value>Inspect and debug web pages and editors. Agents and Python scripts can also read and control editors.</value>
+  </data>
   <data name="Settings_WebView_ClearBrowsingData" xml:space="preserve">
     <value>Clear Browsing Data</value>
   </data>
@@ -1165,19 +1171,7 @@ Open with default application instead?</value>
     <value>Features</value>
   </data>
   <data name="ProjectSettings_FeatureFlagsDescription" xml:space="preserve">
-    <value>Enable or disable advanced features.</value>
-  </data>
-  <data name="ProjectSettings_FeatureFlagDefaultOnTooltip" xml:space="preserve">
-    <value>Enabled by default</value>
-  </data>
-  <data name="ProjectSettings_FeatureFlagDefaultOffTooltip" xml:space="preserve">
-    <value>Disabled by default</value>
-  </data>
-  <data name="ProjectSettings_FeatureFlagsResetButton" xml:space="preserve">
-    <value>Reset to Defaults</value>
-  </data>
-  <data name="ProjectSettings_FeatureFlagsResetTooltip" xml:space="preserve">
-    <value>Return every feature in this project to its default</value>
+    <value>Choose the features this project uses.</value>
   </data>
   <data name="ProjectSettings_FeatureFlagGroup_Web_Title" xml:space="preserve">
     <value>Web</value>
@@ -1194,23 +1188,11 @@ Open with default application instead?</value>
   <data name="ProjectSettings_FeatureFlag_WebViewLoadDiagnostics_Description" xml:space="preserve">
     <value>Logs a detailed record of every web page load, including each address visited, for tracking down loading problems. Failed and blank loads are logged either way.</value>
   </data>
-  <data name="ProjectSettings_FeatureFlag_WebViewDevTools_Title" xml:space="preserve">
-    <value>Developer Tools</value>
-  </data>
-  <data name="ProjectSettings_FeatureFlag_WebViewDevTools_Description" xml:space="preserve">
-    <value>Browser developer tools for debugging editors and web pages. Agents and Python scripts can also take screenshots of editors, inspect their content, console and network activity, and click and type in them.</value>
-  </data>
-  <data name="ProjectSettings_FeatureFlag_WebViewDevToolsEval_Title" xml:space="preserve">
-    <value>Run JavaScript in Editors</value>
-  </data>
-  <data name="ProjectSettings_FeatureFlag_WebViewDevToolsEval_Description" xml:space="preserve">
-    <value>Lets agents and Python scripts run any JavaScript in an editor to test or automate it, with full access to its data. Requires Developer Tools.</value>
-  </data>
   <data name="ProjectSettings_FeatureFlag_Consoles_Title" xml:space="preserve">
     <value>Consoles</value>
   </data>
   <data name="ProjectSettings_FeatureFlag_Consoles_Description" xml:space="preserve">
-    <value>Consoles, for running commands and scripts on this computer.</value>
+    <value>Open consoles to run commands and scripts on this computer.</value>
   </data>
   <data name="ProjectSettings_FeatureFlag_NoteEditor_Title" xml:space="preserve">
     <value>Notes Editor</value>
@@ -1222,13 +1204,13 @@ Open with default application instead?</value>
     <value>Python</value>
   </data>
   <data name="ProjectSettings_FeatureFlag_Python_Description" xml:space="preserve">
-    <value>Python consoles, for running Python scripts that call Celbridge, and error checking for Python files in the code editor. Celbridge downloads Python the first time a project needs it.</value>
+    <value>Run Python scripts in a console, and check Python files for errors in the code editor. Celbridge downloads Python the first time a project needs it.</value>
   </data>
   <data name="ProjectSettings_FeatureFlag_TypeScript_Title" xml:space="preserve">
     <value>TypeScript and JavaScript</value>
   </data>
   <data name="ProjectSettings_FeatureFlag_TypeScript_Description" xml:space="preserve">
-    <value>Code editor support for TypeScript and JavaScript files that understands the whole project. Celbridge downloads TypeScript the first time a project needs it.</value>
+    <value>Check TypeScript and JavaScript files for errors, and suggest code as you type. Celbridge downloads TypeScript the first time a project needs it.</value>
   </data>
   <data name="ProjectSettings_CelbridgeVersionLabel" xml:space="preserve">
     <value>Celbridge Version</value>

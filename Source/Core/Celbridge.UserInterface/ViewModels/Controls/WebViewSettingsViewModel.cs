@@ -1,4 +1,5 @@
 using Celbridge.Commands;
+using Celbridge.Settings;
 using Celbridge.WebHost;
 
 namespace Celbridge.UserInterface.ViewModels.Controls;
@@ -7,7 +8,15 @@ public partial class WebViewSettingsViewModel : ObservableObject
 {
     private readonly Logging.ILogger<WebViewSettingsViewModel> _logger;
     private readonly ICommandService _commandService;
+    private readonly ISettingsService _settingsService;
     private readonly IStringLocalizer _stringLocalizer;
+
+    /// <summary>
+    /// The Developer Tools setting. A change applies to the webview_* tools at once, and to each page that opens
+    /// after the change.
+    /// </summary>
+    [ObservableProperty]
+    private bool _developerToolsEnabled;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsClearEnabled))]
@@ -39,18 +48,33 @@ public partial class WebViewSettingsViewModel : ObservableObject
     public WebViewSettingsViewModel(
         Logging.ILogger<WebViewSettingsViewModel> logger,
         ICommandService commandService,
+        ISettingsService settingsService,
         IWebViewService webViewService,
         IStringLocalizer stringLocalizer)
     {
         _logger = logger;
         _commandService = commandService;
+        _settingsService = settingsService;
         _stringLocalizer = stringLocalizer;
+
+        DeveloperToolsEnabled = _settingsService.Get(SettingCatalog.Application.DeveloperTools);
 
         IsClearAvailable = webViewService.CanClearBrowsingData;
         if (!IsClearAvailable)
         {
             ShowStatus(StatusSeverity.Informational, _stringLocalizer.GetString("Settings_WebView_ClearUnavailable"));
         }
+    }
+
+    partial void OnDeveloperToolsEnabledChanged(bool value)
+    {
+        // The constructor shows the stored value, and that must not write the setting.
+        if (value == _settingsService.Get(SettingCatalog.Application.DeveloperTools))
+        {
+            return;
+        }
+
+        _settingsService.Set(SettingCatalog.Application.DeveloperTools, value);
     }
 
     // Shows the confirmation in place of the Clear button. The clear cannot be undone, so it is confirmed

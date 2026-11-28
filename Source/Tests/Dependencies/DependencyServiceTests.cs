@@ -6,13 +6,11 @@ using Celbridge.Messaging;
 using Celbridge.Settings;
 using Celbridge.Settings.Services;
 using Celbridge.Tests.Helpers;
-using Microsoft.Extensions.Configuration;
 
 namespace Celbridge.Tests.Dependencies;
 
 /// <summary>
-/// Covers which dependencies a project's features install, in which order, and what a failed install reports. The
-/// alpha feature is on by default, and the beta and gamma features are off by default.
+/// Covers which dependencies a project's features install, in which order, and what a failed install reports.
 /// </summary>
 [TestFixture]
 public class DependencyServiceTests
@@ -20,6 +18,12 @@ public class DependencyServiceTests
     private static readonly FeatureFlagDescriptor Alpha = new("alpha", string.Empty, string.Empty);
     private static readonly FeatureFlagDescriptor Beta = new("beta", string.Empty, string.Empty);
     private static readonly FeatureFlagDescriptor Gamma = new("gamma", string.Empty, string.Empty);
+
+    // A project that turns the alpha feature on.
+    private static readonly IReadOnlyDictionary<string, bool> AlphaOn = new Dictionary<string, bool>
+    {
+        ["alpha"] = true,
+    };
 
     private List<string> _calls = null!;
     private IFeatureFlags _featureFlags = null!;
@@ -30,13 +34,7 @@ public class DependencyServiceTests
     {
         _calls = new List<string>();
 
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["FeatureFlags:alpha"] = "true",
-            })
-            .Build();
-        _featureFlags = new FeatureFlags(configuration, Substitute.For<IMessengerService>());
+        _featureFlags = new FeatureFlags(Substitute.For<IMessengerService>());
 
         _dialogService = Substitute.For<IDialogService>();
     }
@@ -50,6 +48,7 @@ public class DependencyServiceTests
             new TestFeatureDependencies(Gamma, CreateDependencies("fourth")));
         var projectFeatures = new Dictionary<string, bool>
         {
+            ["alpha"] = true,
             ["gamma"] = true,
         };
 
@@ -86,7 +85,7 @@ public class DependencyServiceTests
             installed,
         }));
 
-        var failure = await service.InstallDependenciesAsync(new Dictionary<string, bool>());
+        var failure = await service.InstallDependenciesAsync(AlphaOn);
 
         failure.Should().BeNull();
         _calls.Should().Equal("check:first");
@@ -100,7 +99,7 @@ public class DependencyServiceTests
         _dialogService.AcquireProgressDialog("Installing first").Returns(progressToken);
         var service = CreateService(new TestFeatureDependencies(Alpha, CreateDependencies("first")));
 
-        var failure = await service.InstallDependenciesAsync(new Dictionary<string, bool>());
+        var failure = await service.InstallDependenciesAsync(AlphaOn);
 
         failure.Should().BeNull();
         _calls.Should().Equal("check:first", "install:first");
@@ -121,7 +120,7 @@ public class DependencyServiceTests
             later,
         }));
 
-        var failure = await service.InstallDependenciesAsync(new Dictionary<string, bool>());
+        var failure = await service.InstallDependenciesAsync(AlphaOn);
 
         failure.Should().NotBeNull();
         failure!.Feature.Should().Be(Alpha);
@@ -142,7 +141,7 @@ public class DependencyServiceTests
             throwing,
         }));
 
-        var failure = await service.InstallDependenciesAsync(new Dictionary<string, bool>());
+        var failure = await service.InstallDependenciesAsync(AlphaOn);
 
         failure.Should().NotBeNull();
         failure!.DependencyName.Should().Be("first name");
@@ -163,6 +162,7 @@ public class DependencyServiceTests
             }));
         var projectFeatures = new Dictionary<string, bool>
         {
+            ["alpha"] = true,
             ["gamma"] = true,
         };
 

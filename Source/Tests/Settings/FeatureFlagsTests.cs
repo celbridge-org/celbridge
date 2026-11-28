@@ -2,20 +2,18 @@ using Celbridge.Messaging;
 using Celbridge.Messaging.Services;
 using Celbridge.Settings;
 using Celbridge.Settings.Services;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Celbridge.Tests.Settings;
 
 /// <summary>
-/// Unit tests for FeatureFlags focusing on override/clear behavior and message broadcasting.
+/// Covers how FeatureFlags resolves a flag from the loaded project's features table, and the messages it sends.
 /// </summary>
 [TestFixture]
 public class FeatureFlagsTests
 {
-    // Flags the catalog does not declare, with names that the test configuration leaves out or sets to a non-boolean.
+    // A flag the catalog does not declare.
     private static readonly FeatureFlagDescriptor UnknownFlag = new("unknown-feature", string.Empty, string.Empty);
-    private static readonly FeatureFlagDescriptor MisconfiguredFlag = new("misconfigured-feature", string.Empty, string.Empty);
 
     private IMessengerService _messengerService = null!;
     private FeatureFlags _featureFlags = null!;
@@ -23,244 +21,154 @@ public class FeatureFlagsTests
     [SetUp]
     public void Setup()
     {
-        var configData = new Dictionary<string, string?>
-        {
-            ["FeatureFlags:webview-dev-tools"] = "true",
-            ["FeatureFlags:note-editor"] = "false"
-        };
-
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(configData)
-            .Build();
-
         var services = new ServiceCollection();
         services.AddSingleton<IMessengerService, MessengerService>();
         var serviceProvider = services.BuildServiceProvider();
 
         _messengerService = serviceProvider.GetRequiredService<IMessengerService>();
-        _featureFlags = new FeatureFlags(configuration, _messengerService);
-    }
-
-    private FeatureFlags BuildFeatureFlags(Dictionary<string, string?> configData)
-    {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(configData)
-            .Build();
-
-        return new FeatureFlags(configuration, _messengerService);
-    }
-
-    #region App-Level Tests
-
-    [Test]
-    public void IsEnabled_EnabledInConfig_ReturnsTrue()
-    {
-        var result = _featureFlags.IsEnabled(FeatureFlagCatalog.WebViewDevTools);
-
-        result.Should().BeTrue();
+        _featureFlags = new FeatureFlags(_messengerService);
     }
 
     [Test]
-    public void IsEnabled_DisabledInConfig_ReturnsFalse()
+    public void IsEnabled_WithNoProjectFeatures_IsOff()
     {
-        var result = _featureFlags.IsEnabled(FeatureFlagCatalog.NoteEditor);
-
-        result.Should().BeFalse();
+        _featureFlags.IsEnabled(FeatureFlagCatalog.Consoles).Should().BeFalse("a flag without an entry is off");
+        _featureFlags.IsEnabled(UnknownFlag).Should().BeFalse();
     }
 
     [Test]
-    public void IsEnabled_NotConfigured_DefaultsToDisabled()
+    public void ApplyProjectFeatures_AnEntryThatIsTrue_TurnsTheFlagOn()
     {
-        var result = _featureFlags.IsEnabled(UnknownFlag);
-
-        result.Should().BeFalse("a flag the build does not list is off");
-    }
-
-    [Test]
-    public void IsEnabled_NonBooleanValue_ReturnsFalse()
-    {
-        var featureFlags = BuildFeatureFlags(new Dictionary<string, string?>
-        {
-            ["FeatureFlags:misconfigured-feature"] = "yes"
-        });
-
-        featureFlags.IsEnabled(MisconfiguredFlag).Should().BeFalse("a value that is not a boolean resolves to off");
-    }
-
-    #endregion
-
-    #region Override Tests
-
-    [Test]
-    public void ApplyProjectOverrides_OverridesAppLevel()
-    {
-        var overrides = new Dictionary<string, bool>
+        var projectFeatures = new Dictionary<string, bool>
         {
             ["note-editor"] = true
         };
 
-        _featureFlags.ApplyProjectOverrides(overrides);
+        _featureFlags.ApplyProjectFeatures(projectFeatures);
 
-        _featureFlags.IsEnabled(FeatureFlagCatalog.NoteEditor).Should().BeTrue("project override should take precedence");
+        _featureFlags.IsEnabled(FeatureFlagCatalog.NoteEditor).Should().BeTrue();
     }
 
     [Test]
-    public void ApplyProjectOverrides_CanDisableEnabledFeature()
+    public void ApplyProjectFeatures_AnEntryThatIsFalse_LeavesTheFlagOff()
     {
-        var overrides = new Dictionary<string, bool>
+        var projectFeatures = new Dictionary<string, bool>
         {
-            ["webview-dev-tools"] = false
+            ["note-editor"] = false
         };
 
-        _featureFlags.ApplyProjectOverrides(overrides);
+        _featureFlags.ApplyProjectFeatures(projectFeatures);
 
-        _featureFlags.IsEnabled(FeatureFlagCatalog.WebViewDevTools).Should().BeFalse("project override should disable the feature");
+        _featureFlags.IsEnabled(FeatureFlagCatalog.NoteEditor).Should().BeFalse();
     }
 
     [Test]
-    public void ApplyProjectOverrides_NonOverriddenFeatures_FallBackToAppLevel()
+    public void ApplyProjectFeatures_AFlagWithNoEntry_StaysOff()
     {
-        var overrides = new Dictionary<string, bool>
+        var projectFeatures = new Dictionary<string, bool>
         {
             ["note-editor"] = true
         };
 
-        _featureFlags.ApplyProjectOverrides(overrides);
+        _featureFlags.ApplyProjectFeatures(projectFeatures);
 
-        _featureFlags.IsEnabled(FeatureFlagCatalog.WebViewDevTools).Should().BeTrue("non-overridden features should use app-level config");
+        _featureFlags.IsEnabled(FeatureFlagCatalog.Consoles).Should().BeFalse();
+        _featureFlags.IsEnabled(UnknownFlag).Should().BeFalse();
     }
 
     [Test]
-    public void ClearProjectOverrides_RevertsToAppLevel()
+    public void ClearProjectFeatures_TurnsEveryFlagOff()
     {
-        var overrides = new Dictionary<string, bool>
+        var projectFeatures = new Dictionary<string, bool>
         {
             ["note-editor"] = true,
-            ["webview-dev-tools"] = false
+            ["consoles"] = true
         };
+        _featureFlags.ApplyProjectFeatures(projectFeatures);
 
-        _featureFlags.ApplyProjectOverrides(overrides);
-        _featureFlags.ClearProjectOverrides();
+        _featureFlags.ClearProjectFeatures();
 
-        _featureFlags.IsEnabled(FeatureFlagCatalog.NoteEditor).Should().BeFalse("should revert to app-level after clearing");
-        _featureFlags.IsEnabled(FeatureFlagCatalog.WebViewDevTools).Should().BeTrue("should revert to app-level after clearing");
-    }
-
-    #endregion
-
-    #region Message Tests
-
-    [Test]
-    public void ApplyProjectOverrides_SendsFeatureFlagsChangedMessage()
-    {
-        bool messageReceived = false;
-        var recipient = new object();
-        _messengerService.Register<FeatureFlagsChangedMessage>(recipient, (r, m) => messageReceived = true);
-
-        _featureFlags.ApplyProjectOverrides(new Dictionary<string, bool>());
-
-        messageReceived.Should().BeTrue();
+        _featureFlags.IsEnabled(FeatureFlagCatalog.NoteEditor).Should().BeFalse();
+        _featureFlags.IsEnabled(FeatureFlagCatalog.Consoles).Should().BeFalse();
     }
 
     [Test]
-    public void ClearProjectOverrides_SendsFeatureFlagsChangedMessage()
+    public void TurnOffAllFeatures_TurnsOffTheProjectsFeatures()
     {
-        bool messageReceived = false;
-        var recipient = new object();
-        _messengerService.Register<FeatureFlagsChangedMessage>(recipient, (r, m) => messageReceived = true);
-
-        _featureFlags.ClearProjectOverrides();
-
-        messageReceived.Should().BeTrue();
-    }
-
-    #endregion
-
-    #region Multiple Features Tests
-
-    [Test]
-    public void IsEnabled_MultipleFeatures_HandlesEachIndependently()
-    {
-        var overrides = new Dictionary<string, bool>
-        {
-            ["note-editor"] = true,
-            ["webview-dev-tools"] = false
-        };
-
-        _featureFlags.ApplyProjectOverrides(overrides);
-
-        _featureFlags.IsEnabled(FeatureFlagCatalog.NoteEditor).Should().BeTrue("project enables note-editor");
-        _featureFlags.IsEnabled(FeatureFlagCatalog.WebViewDevTools).Should().BeFalse("project disables webview-dev-tools");
-        _featureFlags.IsEnabled(UnknownFlag).Should().BeFalse("unconfigured features default to off");
-    }
-
-    #endregion
-
-    [Test]
-    public void TurnOffAllFeatures_TurnsOffADefaultAndAProjectOverride()
-    {
-        var overrides = new Dictionary<string, bool>
+        var projectFeatures = new Dictionary<string, bool>
         {
             ["note-editor"] = true
         };
-        _featureFlags.ApplyProjectOverrides(overrides);
+        _featureFlags.ApplyProjectFeatures(projectFeatures);
 
         _featureFlags.TurnOffAllFeatures();
 
-        _featureFlags.IsEnabled(FeatureFlagCatalog.WebViewDevTools).Should().BeFalse("the application turns the flag on by default");
         _featureFlags.IsEnabled(FeatureFlagCatalog.NoteEditor).Should().BeFalse("the project turns the flag on");
     }
 
     [Test]
-    public void TurnOffAllFeatures_LeavesTheApplicationValues()
+    public void ClearProjectFeatures_EndsTurnOffAllFeatures()
     {
         _featureFlags.TurnOffAllFeatures();
+        _featureFlags.ClearProjectFeatures();
 
-        _featureFlags.GetApplicationValue(FeatureFlagCatalog.WebViewDevTools).Should().BeTrue();
+        var projectFeatures = new Dictionary<string, bool>
+        {
+            ["note-editor"] = true
+        };
+        _featureFlags.ApplyProjectFeatures(projectFeatures);
+
+        _featureFlags.IsEnabled(FeatureFlagCatalog.NoteEditor).Should().BeTrue();
     }
 
     [Test]
-    public void ClearProjectOverrides_TurnsTheFeaturesBackOn()
+    public void IsEnabledForProject_ReadsOnlyTheGivenFeatures()
     {
+        var appliedFeatures = new Dictionary<string, bool>
+        {
+            ["consoles"] = true
+        };
+        _featureFlags.ApplyProjectFeatures(appliedFeatures);
         _featureFlags.TurnOffAllFeatures();
 
-        _featureFlags.ClearProjectOverrides();
-
-        _featureFlags.IsEnabled(FeatureFlagCatalog.WebViewDevTools).Should().BeTrue();
-    }
-
-    [Test]
-    public void IsEnabledForProject_TheProjectsValueWins_AndAnyOtherFlagTakesTheApplicationValue()
-    {
-        var projectOverrides = new Dictionary<string, bool>
+        var projectFeatures = new Dictionary<string, bool>
         {
             ["note-editor"] = true
         };
 
-        _featureFlags.IsEnabledForProject(FeatureFlagCatalog.NoteEditor, projectOverrides).Should().BeTrue();
-        _featureFlags.IsEnabledForProject(FeatureFlagCatalog.WebViewDevTools, projectOverrides).Should().BeTrue();
-        _featureFlags.IsEnabledForProject(UnknownFlag, projectOverrides).Should().BeFalse();
+        _featureFlags.IsEnabledForProject(FeatureFlagCatalog.NoteEditor, projectFeatures).Should().BeTrue();
+        _featureFlags.IsEnabledForProject(FeatureFlagCatalog.Consoles, projectFeatures).Should().BeFalse("the applied features play no part");
+        _featureFlags.IsEnabledForProject(UnknownFlag, projectFeatures).Should().BeFalse();
     }
 
     [Test]
-    public void IsEnabledForProject_IgnoresTheAppliedOverridesAndTurnOffAllFeatures()
+    public void ApplyProjectFeatures_SendsFeatureFlagsChangedMessage()
     {
-        var appliedOverrides = new Dictionary<string, bool>
-        {
-            ["webview-dev-tools"] = false
-        };
-        _featureFlags.ApplyProjectOverrides(appliedOverrides);
-        _featureFlags.TurnOffAllFeatures();
+        var messageReceived = false;
+        var recipient = new object();
+        _messengerService.Register<FeatureFlagsChangedMessage>(recipient, (r, m) => messageReceived = true);
 
-        var isEnabled = _featureFlags.IsEnabledForProject(FeatureFlagCatalog.WebViewDevTools, new Dictionary<string, bool>());
+        _featureFlags.ApplyProjectFeatures(new Dictionary<string, bool>());
 
-        isEnabled.Should().BeTrue("the application turns the flag on, and the project being loaded leaves it alone");
+        messageReceived.Should().BeTrue();
+    }
+
+    [Test]
+    public void ClearProjectFeatures_SendsFeatureFlagsChangedMessage()
+    {
+        var messageReceived = false;
+        var recipient = new object();
+        _messengerService.Register<FeatureFlagsChangedMessage>(recipient, (r, m) => messageReceived = true);
+
+        _featureFlags.ClearProjectFeatures();
+
+        messageReceived.Should().BeTrue();
     }
 
     [Test]
     public void TurnOffAllFeatures_SendsFeatureFlagsChangedMessage()
     {
-        bool messageReceived = false;
+        var messageReceived = false;
         var recipient = new object();
         _messengerService.Register<FeatureFlagsChangedMessage>(recipient, (r, m) => messageReceived = true);
 

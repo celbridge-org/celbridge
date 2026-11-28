@@ -1,28 +1,20 @@
 using Celbridge.Messaging;
-using Microsoft.Extensions.Configuration;
 
 namespace Celbridge.Settings.Services;
 
 /// <summary>
-/// Implementation of IFeatureFlags that reads feature flags from configuration
-/// and supports project-level overrides.
+/// Implementation of IFeatureFlags that reads each flag from the loaded project's features table.
 /// </summary>
 public class FeatureFlags : IFeatureFlags
 {
-    private const string FeatureFlagKey = "FeatureFlags";
-
-    private readonly IConfiguration _configuration;
     private readonly IMessengerService _messengerService;
 
-    private IReadOnlyDictionary<string, bool> _projectOverrides = new Dictionary<string, bool>();
+    private IReadOnlyDictionary<string, bool> _projectFeatures = new Dictionary<string, bool>();
 
     private bool _allFeaturesOff;
 
-    public FeatureFlags(
-        IConfiguration configuration,
-        IMessengerService messengerService)
+    public FeatureFlags(IMessengerService messengerService)
     {
-        _configuration = configuration;
         _messengerService = messengerService;
     }
 
@@ -33,30 +25,22 @@ public class FeatureFlags : IFeatureFlags
             return false;
         }
 
-        return IsEnabledForProject(flag, _projectOverrides);
+        return IsEnabledForProject(flag, _projectFeatures);
     }
 
-    public bool IsEnabledForProject(FeatureFlagDescriptor flag, IReadOnlyDictionary<string, bool> projectOverrides)
+    public bool IsEnabledForProject(FeatureFlagDescriptor flag, IReadOnlyDictionary<string, bool> projectFeatures)
     {
-        if (projectOverrides.TryGetValue(flag.Name, out var overrideValue))
+        if (projectFeatures.TryGetValue(flag.Name, out var isEnabled))
         {
-            return overrideValue;
+            return isEnabled;
         }
 
-        return GetApplicationValue(flag);
+        return false;
     }
 
-    public bool GetApplicationValue(FeatureFlagDescriptor flag)
+    public void ApplyProjectFeatures(IReadOnlyDictionary<string, bool> projectFeatures)
     {
-        var section = _configuration.GetSection(FeatureFlagKey);
-        var value = section[flag.Name];
-
-        return bool.TryParse(value, out var isEnabled) && isEnabled;
-    }
-
-    public void ApplyProjectOverrides(IReadOnlyDictionary<string, bool> overrides)
-    {
-        _projectOverrides = overrides;
+        _projectFeatures = projectFeatures;
         _messengerService.Send(new FeatureFlagsChangedMessage());
     }
 
@@ -66,9 +50,9 @@ public class FeatureFlags : IFeatureFlags
         _messengerService.Send(new FeatureFlagsChangedMessage());
     }
 
-    public void ClearProjectOverrides()
+    public void ClearProjectFeatures()
     {
-        _projectOverrides = new Dictionary<string, bool>();
+        _projectFeatures = new Dictionary<string, bool>();
         _allFeaturesOff = false;
         _messengerService.Send(new FeatureFlagsChangedMessage());
     }

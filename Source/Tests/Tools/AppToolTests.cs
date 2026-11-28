@@ -10,6 +10,7 @@ using Celbridge.Settings;
 using Celbridge.Tests.FileSystem;
 using Celbridge.Tools;
 using Celbridge.UserInterface;
+using Celbridge.WebHost;
 using Celbridge.Workspace;
 using ModelContextProtocol.Protocol;
 
@@ -183,9 +184,9 @@ public class AppToolTests
     public void GetState_IncludesFeatureFlagsForEveryKnownFlag()
     {
         var featureFlags = WireAppStateDependencies();
-        // Mark just the eval flag enabled so the test verifies both true and false
+        // Mark just the Notes flag enabled so the test verifies both true and false
         // values land in the returned payload.
-        featureFlags.IsEnabled(FeatureFlagCatalog.WebViewDevToolsEval).Returns(true);
+        featureFlags.IsEnabled(FeatureFlagCatalog.NoteEditor).Returns(true);
 
         var projectService = Substitute.For<IProjectService>();
         projectService.CurrentProject.Returns((IProject?)null);
@@ -198,14 +199,33 @@ public class AppToolTests
         flagsElement.ValueKind.Should().Be(JsonValueKind.Object);
 
         // Every flag in FeatureFlagCatalog must be present.
-        flagsElement.TryGetProperty(FeatureFlagCatalog.WebViewDevTools.Name, out var webViewDevTools).Should().BeTrue();
-        webViewDevTools.GetBoolean().Should().BeFalse();
-        flagsElement.TryGetProperty(FeatureFlagCatalog.WebViewDevToolsEval.Name, out var webViewDevToolsEval).Should().BeTrue();
-        webViewDevToolsEval.GetBoolean().Should().BeTrue();
-        flagsElement.TryGetProperty(FeatureFlagCatalog.WebViewLoadDiagnostics.Name, out var webViewLoadDiagnostics).Should().BeTrue();
-        webViewLoadDiagnostics.GetBoolean().Should().BeFalse();
-        flagsElement.TryGetProperty(FeatureFlagCatalog.NoteEditor.Name, out var noteEditor).Should().BeTrue();
-        noteEditor.GetBoolean().Should().BeFalse();
+        var declaredFlags = FeatureFlagCatalog.Groups
+            .SelectMany(group => group.Flags)
+            .ToList();
+        foreach (var flag in declaredFlags)
+        {
+            flagsElement.TryGetProperty(flag.Name, out _).Should().BeTrue($"the '{flag.Name}' flag is declared");
+        }
+
+        flagsElement.GetProperty(FeatureFlagCatalog.NoteEditor.Name).GetBoolean().Should().BeTrue();
+        flagsElement.GetProperty(FeatureFlagCatalog.Consoles.Name).GetBoolean().Should().BeFalse();
+    }
+
+    [TestCase(DeveloperToolsAvailability.Enabled, true)]
+    [TestCase(DeveloperToolsAvailability.DisabledInSettings, false)]
+    [TestCase(DeveloperToolsAvailability.DisabledBySafeMode, false)]
+    public void GetState_ReportsWhetherDeveloperToolsIsAvailable(DeveloperToolsAvailability availability, bool expected)
+    {
+        WireAppStateDependencies(developerTools: availability);
+
+        var projectService = Substitute.For<IProjectService>();
+        projectService.CurrentProject.Returns((IProject?)null);
+        _services.GetRequiredService<IProjectService>().Returns(projectService);
+
+        var tools = new AppTools(_services);
+        var root = ParseResult(tools.GetState());
+
+        root.GetProperty("developerTools").GetBoolean().Should().Be(expected);
     }
 
     [Test]
@@ -358,10 +378,14 @@ public class AppToolTests
         bool inspectorVisible = false,
         bool consoleVisible = false,
         string appVersion = "0.0.0",
-        string configuration = "Debug")
+        string configuration = "Debug",
+        DeveloperToolsAvailability developerTools = DeveloperToolsAvailability.DisabledInSettings)
     {
         var featureFlags = Substitute.For<IFeatureFlags>();
         featureFlags.IsEnabled(Arg.Any<FeatureFlagDescriptor>()).Returns(false);
+
+        var webViewService = Substitute.For<IWebViewService>();
+        webViewService.GetDeveloperToolsAvailability().Returns(developerTools);
 
         var environmentService = Substitute.For<IAppEnvironment>();
         var environmentInfo = new EnvironmentInfo(appVersion, "Windows", configuration);
@@ -420,6 +444,7 @@ public class AppToolTests
                 _services.GetRequiredService<IProjectService>(),
                 _services.GetRequiredService<IWorkspaceWrapper>(),
                 featureFlags,
+                webViewService,
                 focusService,
                 layoutService,
                 _services.GetRequiredService<IWindowModeService>(),

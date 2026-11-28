@@ -13,6 +13,8 @@ public class WebViewServiceSupportTests
     private IWorkspaceService _workspaceService = null!;
     private IDocumentsService _documentsService = null!;
     private IPackageService _packageService = null!;
+    private ISafeModeService _safeModeService = null!;
+    private ISettingsService _settingsService = null!;
     private WebViewService _webViewService = null!;
 
     [SetUp]
@@ -20,22 +22,61 @@ public class WebViewServiceSupportTests
     {
         _documentsService = Substitute.For<IDocumentsService>();
         _packageService = Substitute.For<IPackageService>();
+        _safeModeService = Substitute.For<ISafeModeService>();
+        _settingsService = Substitute.For<ISettingsService>();
 
         _workspaceService = Substitute.For<IWorkspaceService>();
         _workspaceService.DocumentsService.Returns(_documentsService);
         _workspaceService.PackageService.Returns(_packageService);
+        _workspaceService.SafeModeService.Returns(_safeModeService);
 
         _workspaceWrapper = Substitute.For<IWorkspaceWrapper>();
         _workspaceWrapper.WorkspaceService.Returns(_workspaceService);
+        _workspaceWrapper.HasWorkspaceService.Returns(true);
         _workspaceWrapper.IsWorkspaceLoaded.Returns(true);
 
         _documentsService.GetOpenDocuments().Returns(Array.Empty<OpenDocumentInfo>());
         _packageService.GetContributingPackage(Arg.Any<EditorId>()).Returns((Package?)null);
 
         _webViewService = new WebViewService(
-            Substitute.For<IFeatureFlags>(),
+            _settingsService,
             _workspaceWrapper,
             Substitute.For<IWebViewPlatform>());
+    }
+
+    [Test]
+    public void DeveloperToolsAvailability_DefaultValue_IsNotEnabled()
+    {
+        // An unset value must leave Developer Tools disabled.
+        default(DeveloperToolsAvailability).Should().NotBe(DeveloperToolsAvailability.Enabled);
+    }
+
+    [TestCase(false, DeveloperToolsAvailability.DisabledInSettings)]
+    [TestCase(true, DeveloperToolsAvailability.Enabled)]
+    public void GetDeveloperToolsAvailability_FollowsTheSetting(bool isSettingEnabled, DeveloperToolsAvailability expected)
+    {
+        _settingsService.Get(SettingCatalog.Application.DeveloperTools).Returns(isSettingEnabled);
+
+        _webViewService.GetDeveloperToolsAvailability().Should().Be(expected);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void GetDeveloperToolsAvailability_InSafeMode_IsDisabledBySafeMode(bool isSettingEnabled)
+    {
+        _settingsService.Get(SettingCatalog.Application.DeveloperTools).Returns(isSettingEnabled);
+        _safeModeService.IsActive.Returns(true);
+
+        _webViewService.GetDeveloperToolsAvailability().Should().Be(DeveloperToolsAvailability.DisabledBySafeMode);
+    }
+
+    [Test]
+    public void GetDeveloperToolsAvailability_WithNoWorkspace_FollowsTheSetting()
+    {
+        _settingsService.Get(SettingCatalog.Application.DeveloperTools).Returns(true);
+        _workspaceWrapper.HasWorkspaceService.Returns(false);
+
+        _webViewService.GetDeveloperToolsAvailability().Should().Be(DeveloperToolsAvailability.Enabled);
     }
 
     [Test]
