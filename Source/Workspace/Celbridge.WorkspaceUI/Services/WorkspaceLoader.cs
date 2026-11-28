@@ -51,12 +51,12 @@ public class WorkspaceLoader
 
         var safeModeService = workspaceService.SafeModeService;
 
-        // Apply project-level feature flag overrides.
+        // Apply the project's features table.
         var currentProject = _projectService.CurrentProject;
         if (currentProject is not null)
         {
             var projectFeatures = currentProject.Config.Features;
-            _featureFlags.ApplyProjectOverrides(projectFeatures);
+            _featureFlags.ApplyProjectFeatures(projectFeatures);
 
             // Done before the packages register, because a flag decides whether a bundled package registers.
             if (safeModeService.IsActive)

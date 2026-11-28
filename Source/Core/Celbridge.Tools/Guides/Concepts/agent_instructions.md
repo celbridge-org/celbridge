@@ -6,7 +6,7 @@ You are reading this because the auto-attach response filter prepended it to the
 
 The first non-proxy tool call this session also delivered two state snapshots ahead of these instructions:
 
-- **App state** — the running app `version`, whether a project is loaded, the `featureFlags` map (consult before invoking a feature-gated tool such as `webview_eval`), the `focusedPanel`, and the `layoutMode` visibility flags.
+- **App state** — the running app `version`, whether a project is loaded, the `featureFlags` map, `developerTools`, the `focusedPanel`, and the `layoutMode` visibility flags. Consult `developerTools` before invoking any `webview_*` tool.
 - **Open documents** — the active document and the full list of open editor tabs with their `resource`, `section`, `tabOrder`, `isActive`, and `editorId`.
 
 These are **snapshots taken at session start**. The user can switch tabs, open new files, or change focus at any time, and your snapshot will not update with them. Whenever current state matters — resolving an ambiguous file reference, deciding whether a feature flag is enabled, checking which document is active before a `webview_*` call — call `app_get_state` or `document_get_state` to refresh.
@@ -15,7 +15,7 @@ Per-tool, namespace, and concept guides ride along with your tool calls automati
 
 - The first call into a namespace attaches that namespace's guide.
 - The first call to a tool attaches its per-tool guide and the related concept and troubleshooter guides the tool author listed.
-- Errors that map to a category helper (`InvalidResourceKey`, `FeatureFlagDisabled`, `ResourceNotFound`) attach a focused troubleshooter guide on first occurrence.
+- Errors that map to a category helper (`InvalidResourceKey`, `ResourceNotFound`, `SpotlightTargetNotFound`) attach a focused troubleshooter guide on first occurrence.
 
 Each auto-attached block opens with a `#` heading naming what it is (`# file_grep`, `# Resource keys`, `# App state`), and the broker attaches each at most once per MCP session — there is no separate fetch step you need to make. If you resume a conversation, the new MCP session has no memory of what you saw earlier, so guides and state snapshots you have already absorbed will re-attach on first use of each tool; when you spot a heading you already have in context, skim past the body. If your context has been compacted and you need a guide body back, call `guides_read(["<name>"])` explicitly.
 

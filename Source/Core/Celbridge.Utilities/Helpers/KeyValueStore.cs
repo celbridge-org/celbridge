@@ -7,7 +7,9 @@ namespace Celbridge.Utilities;
 /// The in-memory core shared by every JSON-backed settings store: a string-keyed
 /// dictionary of JSON-serialized values plus the per-key serialize and deserialize.
 /// Each concrete store composes one of these and adds only its file IO and flush
-/// policy. Holds no file path and performs no IO of its own.
+/// policy. The file path and the IO belong to the concrete store. A lock guards the
+/// entries, because agent tools read settings on worker threads while the UI thread
+/// writes them.
 /// </summary>
 public sealed class KeyValueStore
 {
@@ -16,6 +18,7 @@ public sealed class KeyValueStore
         WriteIndented = true,
     };
 
+    private readonly Lock _lock = new();
     private readonly Dictionary<string, string> _entries;
 
     public KeyValueStore()
@@ -36,9 +39,13 @@ public sealed class KeyValueStore
     {
         value = default!;
 
-        if (!_entries.TryGetValue(key, out var json))
+        string? json;
+        lock (_lock)
         {
-            return false;
+            if (!_entries.TryGetValue(key, out json))
+            {
+                return false;
+            }
         }
 
         try
@@ -65,7 +72,10 @@ public sealed class KeyValueStore
     /// </summary>
     public bool TryGetSerialized(string key, [MaybeNullWhen(false)] out string json)
     {
-        return _entries.TryGetValue(key, out json);
+        lock (_lock)
+        {
+            return _entries.TryGetValue(key, out json);
+        }
     }
 
     /// <summary>
@@ -73,12 +83,19 @@ public sealed class KeyValueStore
     /// </summary>
     public void SetValue<T>(string key, T value) where T : notnull
     {
-        _entries[key] = JsonSerializer.Serialize(value);
+        var json = JsonSerializer.Serialize(value);
+        lock (_lock)
+        {
+            _entries[key] = json;
+        }
     }
 
     public bool ContainsKey(string key)
     {
-        return _entries.ContainsKey(key);
+        lock (_lock)
+        {
+            return _entries.ContainsKey(key);
+        }
     }
 
     /// <summary>
@@ -86,7 +103,10 @@ public sealed class KeyValueStore
     /// </summary>
     public bool Remove(string key)
     {
-        return _entries.Remove(key);
+        lock (_lock)
+        {
+            return _entries.Remove(key);
+        }
     }
 
     /// <summary>
@@ -95,7 +115,10 @@ public sealed class KeyValueStore
     /// </summary>
     public string ToJson()
     {
-        return JsonSerializer.Serialize(_entries, FileSerializerOptions);
+        lock (_lock)
+        {
+            return JsonSerializer.Serialize(_entries, FileSerializerOptions);
+        }
     }
 
     /// <summary>

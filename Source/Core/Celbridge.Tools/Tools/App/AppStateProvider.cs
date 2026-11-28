@@ -4,6 +4,7 @@ using Celbridge.Projects;
 using Celbridge.Settings;
 using Celbridge.UserInterface;
 using Celbridge.Utilities;
+using Celbridge.WebHost;
 
 namespace Celbridge.Tools;
 
@@ -25,7 +26,8 @@ public record class ProjectPackageSummary(string Name, string PackageVersion);
 public record class SafeModeInfo(bool IsActive, IReadOnlyList<string> Causes);
 
 /// <summary>
-/// Result returned by app_get_state, describing the current app and workspace state.
+/// Result returned by app_get_state, describing the current app and workspace state. DeveloperTools is true while
+/// Developer Tools is available, so it is false while the setting is disabled or Safe Mode is on.
 /// </summary>
 public record class AppStateResult(
     string Version,
@@ -36,6 +38,7 @@ public record class AppStateResult(
     IReadOnlyList<ProjectPackageSummary> Packages,
     int PackageLoadFailureCount,
     IReadOnlyDictionary<string, bool> FeatureFlags,
+    bool DeveloperTools,
     string FocusedPanel,
     string ActiveUtility,
     LayoutModeInfo LayoutMode,
@@ -58,6 +61,7 @@ internal sealed class AppStateProvider : IAppStateProvider
     private readonly IProjectService _projectService;
     private readonly IWorkspaceWrapper _workspaceWrapper;
     private readonly IFeatureFlags _featureFlags;
+    private readonly IWebViewService _webViewService;
     private readonly IFocusService _focusService;
     private readonly ILayoutService _layoutService;
     private readonly IWindowModeService _windowModeService;
@@ -73,6 +77,7 @@ internal sealed class AppStateProvider : IAppStateProvider
         IProjectService projectService,
         IWorkspaceWrapper workspaceWrapper,
         IFeatureFlags featureFlags,
+        IWebViewService webViewService,
         IFocusService focusService,
         ILayoutService layoutService,
         IWindowModeService windowModeService,
@@ -83,6 +88,7 @@ internal sealed class AppStateProvider : IAppStateProvider
         _projectService = projectService;
         _workspaceWrapper = workspaceWrapper;
         _featureFlags = featureFlags;
+        _webViewService = webViewService;
         _focusService = focusService;
         _layoutService = layoutService;
         _windowModeService = windowModeService;
@@ -139,6 +145,8 @@ internal sealed class AppStateProvider : IAppStateProvider
             featureFlags[flag.Name] = _featureFlags.IsEnabled(flag);
         }
 
+        var developerTools = _webViewService.GetDeveloperToolsAvailability() == DeveloperToolsAvailability.Enabled;
+
         var focusedPanel = _focusService.FocusedPanel.ToString();
 
         var activeUtility = isLoaded ? _activeUtilityId : string.Empty;
@@ -169,6 +177,7 @@ internal sealed class AppStateProvider : IAppStateProvider
             Packages: packages,
             PackageLoadFailureCount: packageLoadFailureCount,
             FeatureFlags: featureFlags,
+            DeveloperTools: developerTools,
             FocusedPanel: focusedPanel,
             ActiveUtility: activeUtility,
             LayoutMode: layoutMode,

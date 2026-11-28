@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Celbridge.WebHost;
+using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 namespace Celbridge.Tools;
@@ -16,6 +18,19 @@ public partial class WebViewTools : AgentToolBase
     public WebViewTools(IApplicationServiceProvider services) : base(services) { }
 
     private ILogger<WebViewTools> Logger => _logger ??= GetRequiredService<ILogger<WebViewTools>>();
+
+    // Returns the refusal while Developer Tools is unavailable, or null while the webview_* tools can run.
+    private CallToolResult? RefuseWithoutDeveloperTools()
+    {
+        var webViewService = GetRequiredService<IWebViewService>();
+        var availability = webViewService.GetDeveloperToolsAvailability();
+        if (availability == DeveloperToolsAvailability.Enabled)
+        {
+            return null;
+        }
+
+        return ToolResponse.DeveloperToolsDisabled(availability);
+    }
 
     // Names the frame a call acted on, for a result whose own text has no room for it.
     private static string SerializeFrameMetadata(string frame)

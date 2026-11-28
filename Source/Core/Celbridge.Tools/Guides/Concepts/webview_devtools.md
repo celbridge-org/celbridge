@@ -2,6 +2,10 @@
 
 The `webview_*` tools give the agent a feedback loop into a running contribution editor WebView, and into the page the HTML editor previews, so the agent can iterate on package code or a page without needing the user to reload and paste back errors.
 
+## Developer Tools must be enabled
+
+Every `webview_*` tool needs Developer Tools, an application setting in the Web section of Settings. Developer Tools is disabled by default. Only the user can enable Developer Tools. A project file cannot change the setting. Safe Mode keeps Developer Tools disabled, whatever the setting says. While Developer Tools is disabled, each `webview_*` tool fails with an error that says why. Read `developerTools` from `app_get_state` before calling a `webview_*` tool. A change to the setting applies to the tools at once.
+
 ## Edit-reload-inspect loop
 
 1. Edit the package's HTML/CSS/JS files with `document_*` or `file_*` tools.
@@ -68,10 +72,6 @@ Pass exactly one of `role` (with optional `name`), `text`, or `selector`. Role q
 ## Supported targets
 
 Any open document editor — text, markdown, HTML, custom contribution editors. Excluded: `.browser` documents, and editors from a package that opts out. The resource key must match an open tab.
-
-## `webview_eval` is gated by an extra feature flag
-
-Both `webview-dev-tools` and `webview-dev-tools-eval` must be enabled, because `webview_eval` is an arbitrary code execution primitive. Both are enabled by default, and a project can disable either. The eval flag's toggle is Run JavaScript in Editors, in the Web group of the Features section of Project Settings. A change to the toggle applies when the project reloads. While only the eval flag is disabled, the rest of the `webview_*` family still works.
 
 ## Available from Python and MCP, not from package JS
 

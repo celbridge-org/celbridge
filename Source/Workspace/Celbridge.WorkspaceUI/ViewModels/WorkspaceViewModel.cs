@@ -87,8 +87,8 @@ public partial class WorkspaceViewModel : ObservableObject
         // Tear down and dispose the workspace. Guarded so the unload notification is still sent on failure.
         try
         {
-            // Clear project-level feature flag overrides before disposing the workspace
-            _featureFlags.ClearProjectOverrides();
+            // Clear the project's features before disposing the workspace
+            _featureFlags.ClearProjectFeatures();
 
             // Revert the process working folder set on load, so it stays valid while no project is loaded
             _workspaceLoader.ResetProcessWorkingFolder();

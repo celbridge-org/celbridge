@@ -317,13 +317,14 @@ public sealed partial class BrowserDocumentView : DocumentView, IBrowserFindTarg
         // Some sites flag the default macOS WKWebView UA as an unsupported browser. On macOS, a User-Agent token
         // replaces that UA.
         var environmentInfo = _serviceProvider.GetRequiredService<IAppEnvironment>().GetEnvironmentInfo();
+        var developerToolsAvailable = _webViewService.GetDeveloperToolsAvailability() == DeveloperToolsAvailability.Enabled;
 
         return new WebViewOptions
         {
             // A page that does not set a background sits on white, the default in a browser. On a transparent view, the
             // page's default black text would sit on the dark theme.
             BackgroundColor = Colors.White,
-            AreDevToolsEnabled = _webViewService.IsDevToolsFeatureEnabled(),
+            AreDevToolsEnabled = developerToolsAvailable,
 
             // The page is browsed content, so user zoom stays enabled.
             IsZoomEnabled = true,

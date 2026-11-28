@@ -1,103 +1,90 @@
 using Celbridge.Commands;
-using Celbridge.Messaging;
 using Celbridge.ProjectSettings.ViewModels;
 using Celbridge.Projects;
+using Celbridge.Projects.Services;
 using Celbridge.Settings;
-using Celbridge.Settings.Services;
 using Celbridge.Workspace;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
 namespace Celbridge.Tests.ProjectSettings;
 
 /// <summary>
-/// Covers what the Features section shows while Safe Mode turns every flag off: each toggle still shows the
-/// project file's value, or the application's default.
+/// Covers what the Features section shows and writes. Each toggle shows the project file's entry. Enabling a flag
+/// writes the entry as true, and disabling the flag removes the entry.
 /// </summary>
 [TestFixture]
 public class FeatureFlagsSectionViewModelTests
 {
-    private IServiceProvider? _previousServiceProvider;
-    private FeatureFlags _featureFlags = null!;
+    private ProjectSettingsContext _context = null!;
 
     [SetUp]
     public void Setup()
     {
-        var configData = new Dictionary<string, string?>
-        {
-            [$"FeatureFlags:{FeatureFlagCatalog.WebViewDevTools.Name}"] = "true",
-            [$"FeatureFlags:{FeatureFlagCatalog.NoteEditor.Name}"] = "false"
-        };
-
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(configData)
-            .Build();
-
-        _featureFlags = new FeatureFlags(configuration, Substitute.For<IMessengerService>());
-
-        var services = new ServiceCollection();
-        services.AddSingleton<IFeatureFlags>(_featureFlags);
-
-        // The section acquires the flags through the global ServiceLocator. The fixture restores the
-        // ServiceLocator after each test.
-        _previousServiceProvider = ServiceLocator.ServiceProvider;
-        ServiceLocator.Initialize(services.BuildServiceProvider());
-    }
-
-    [TearDown]
-    public void TearDown()
-    {
-        if (_previousServiceProvider is not null)
-        {
-            ServiceLocator.Initialize(_previousServiceProvider);
-        }
-        else
-        {
-            ServiceLocator.Reset();
-        }
+        _context = new ProjectSettingsContext(
+            Substitute.For<IWorkspaceWrapper>(),
+            Substitute.For<IProjectService>(),
+            Substitute.For<ICommandService>(),
+            () => { });
     }
 
     [Test]
-    public void InSafeMode_TheSectionShowsTheProjectValuesAndTheDefaults()
+    public void Load_EachToggleShowsTheProjectsEntry()
     {
-        var projectFeatures = new Dictionary<string, bool>
+        var section = CreateSection(new Dictionary<string, bool>
         {
-            [FeatureFlagCatalog.NoteEditor.Name] = true
-        };
-        _featureFlags.ApplyProjectOverrides(projectFeatures);
-        _featureFlags.TurnOffAllFeatures();
-
-        var section = CreateSection(new ProjectConfig
-        {
-            Features = projectFeatures
+            [FeatureFlagCatalog.NoteEditor.Name] = true,
+            [FeatureFlagCatalog.Python.Name] = false
         });
 
         section.Load();
 
-        FindFlag(section, FeatureFlagCatalog.NoteEditor).IsOn.Should().BeTrue("the project file turns the flag on");
-        FindFlag(section, FeatureFlagCatalog.WebViewDevTools).IsOn.Should().BeTrue("the application turns the flag on by default");
+        FindFlag(section, FeatureFlagCatalog.NoteEditor).Enabled.Should().BeTrue("the project file enables the flag");
+        FindFlag(section, FeatureFlagCatalog.Python).Enabled.Should().BeFalse("the project file's entry says false");
+        FindFlag(section, FeatureFlagCatalog.Consoles).Enabled
+            .Should().BeFalse("the project file has no entry for the flag");
     }
 
-    private static FeatureFlagsSectionViewModel CreateSection(ProjectConfig config)
+    [Test]
+    public void EnablingAFlag_WritesTheEntryAsTrue()
     {
-        var project = Substitute.For<IProject>();
-        project.Config.Returns(config);
+        var section = CreateSection(new Dictionary<string, bool>());
+        section.Load();
 
-        var projectService = Substitute.For<IProjectService>();
-        projectService.CurrentProject.Returns(project);
+        FindFlag(section, FeatureFlagCatalog.Consoles).Enabled = true;
+
+        var features = _context.Draft!.ToConfig().Features;
+        features.Should().ContainKey(FeatureFlagCatalog.Consoles.Name)
+            .WhoseValue.Should().BeTrue();
+    }
+
+    [Test]
+    public void DisablingAFlag_RemovesTheEntry()
+    {
+        var section = CreateSection(new Dictionary<string, bool>
+        {
+            [FeatureFlagCatalog.Consoles.Name] = true
+        });
+        section.Load();
+
+        FindFlag(section, FeatureFlagCatalog.Consoles).Enabled = false;
+
+        var features = _context.Draft!.ToConfig().Features;
+        features.Should().NotContainKey(FeatureFlagCatalog.Consoles.Name);
+    }
+
+    private FeatureFlagsSectionViewModel CreateSection(Dictionary<string, bool> projectFeatures)
+    {
+        var config = new ProjectConfig
+        {
+            Features = projectFeatures
+        };
+        _context.Draft = new ProjectConfigDraft(config);
 
         // The localizer returns each key as the text, so a test finds a flag by the flag's title key.
         var stringLocalizer = Substitute.For<IStringLocalizer>();
         stringLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString((string)call[0], (string)call[0]));
 
-        var context = new ProjectSettingsContext(
-            Substitute.For<IWorkspaceWrapper>(),
-            projectService,
-            Substitute.For<ICommandService>(),
-            () => { });
-
-        return new FeatureFlagsSectionViewModel(context, stringLocalizer);
+        return new FeatureFlagsSectionViewModel(_context, stringLocalizer);
     }
 
     private static FeatureFlagItemViewModel FindFlag(FeatureFlagsSectionViewModel section, FeatureFlagDescriptor flag)
@@ -106,6 +93,6 @@ public class FeatureFlagsSectionViewModelTests
 
         return section.Groups
             .SelectMany(group => group.Flags)
-            .Single(flag => flag.Title == titleKey);
+            .Single(item => item.Title == titleKey);
     }
 }

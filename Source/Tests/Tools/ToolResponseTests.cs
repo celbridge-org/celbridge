@@ -1,5 +1,5 @@
-using Celbridge.Settings;
 using Celbridge.Tools;
+using Celbridge.WebHost;
 using TextContentBlock = ModelContextProtocol.Protocol.TextContentBlock;
 
 namespace Celbridge.Tests.Tools;
@@ -75,15 +75,24 @@ public class ToolResponseTests
     }
 
     [Test]
-    public void FeatureFlagDisabled_NamesTheFlagAndStashesTroubleshooterInMeta()
+    public void DeveloperToolsDisabled_InSettings_NamesTheSetting()
     {
-        var result = ToolResponse.FeatureFlagDisabled(FeatureFlagCatalog.WebViewDevTools);
+        var result = ToolResponse.DeveloperToolsDisabled(DeveloperToolsAvailability.DisabledInSettings);
 
         result.IsError.Should().BeTrue();
         var text = ((TextContentBlock)result.Content!.Single()).Text;
-        text.Should().Be("The 'webview-dev-tools' feature flag is disabled. Ask the user to switch it on in the Features section of Project Settings, then reload the project.");
-        result.Meta![ToolResponse.TroubleshooterMetaKey]!.GetValue<string>()
-            .Should().Be("troubleshoot_feature_flag");
+        text.Should().Be("The Developer Tools setting is disabled. Ask the user to enable Developer Tools in the Web section of Settings.");
+        result.Meta.Should().BeNull("the response attaches no troubleshooter");
+    }
+
+    [Test]
+    public void DeveloperToolsDisabled_BySafeMode_NamesSafeMode()
+    {
+        var result = ToolResponse.DeveloperToolsDisabled(DeveloperToolsAvailability.DisabledBySafeMode);
+
+        result.IsError.Should().BeTrue();
+        var text = ((TextContentBlock)result.Content!.Single()).Text;
+        text.Should().Be("Developer Tools is unavailable while Safe Mode is on, whatever the Developer Tools setting says. The safeMode field of app_get_state names each cause of Safe Mode.");
     }
 
     [Test]
@@ -105,12 +114,10 @@ public class ToolResponseTests
         // validates against the loaded troubleshooter guides. Pin the contract.
         ToolResponse.HelperTroubleshooters.Keys.Should().BeEquivalentTo(
             "InvalidResourceKey",
-            "FeatureFlagDisabled",
             "ResourceNotFound",
             "SpotlightTargetNotFound");
         ToolResponse.HelperTroubleshooters.Values.Should().BeEquivalentTo(
             "troubleshoot_resource_key",
-            "troubleshoot_feature_flag",
             "troubleshoot_resource_not_found",
             "troubleshoot_spotlight_target");
     }

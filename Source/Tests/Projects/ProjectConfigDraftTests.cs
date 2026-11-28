@@ -204,29 +204,29 @@ public class ProjectConfigDraftTests
     [Test]
     public void Draft_SetFeatureFlag_PinsFeature()
     {
-        var config = ApplyAndParse(BaseConfig, draft => draft.SetFeatureFlag("webview-dev-tools", false));
-        config.Features.Should().ContainKey("webview-dev-tools");
-        config.Features["webview-dev-tools"].Should().BeFalse();
+        var config = ApplyAndParse(BaseConfig, draft => draft.SetFeatureFlag("note-editor", false));
+        config.Features.Should().ContainKey("note-editor");
+        config.Features["note-editor"].Should().BeFalse();
     }
 
     [Test]
     public void Serialize_AFeature_IsWrittenWithABareKey()
     {
-        var pinned = ApplyAndParse(BaseConfig, draft => draft.SetFeatureFlag("webview-dev-tools", false));
+        var pinned = ApplyAndParse(BaseConfig, draft => draft.SetFeatureFlag("note-editor", false));
 
         var text = ProjectConfigSerializer.Serialize(pinned);
 
-        text.Should().Contain("features = { webview-dev-tools = false }");
+        text.Should().Contain("features = { note-editor = false }");
     }
 
     [Test]
     public void Draft_RemoveFeatureFlag_ClearsFeature()
     {
-        var pinned = ApplyAndParse(BaseConfig, draft => draft.SetFeatureFlag("webview-dev-tools", false));
+        var pinned = ApplyAndParse(BaseConfig, draft => draft.SetFeatureFlag("note-editor", false));
         var text = ProjectConfigSerializer.Serialize(pinned);
 
-        var config = ApplyAndParse(text, draft => draft.RemoveFeatureFlag("webview-dev-tools"));
-        config.Features.Should().NotContainKey("webview-dev-tools");
+        var config = ApplyAndParse(text, draft => draft.RemoveFeatureFlag("note-editor"));
+        config.Features.Should().NotContainKey("note-editor");
     }
 
     [Test]

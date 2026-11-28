@@ -28,10 +28,7 @@ public sealed class ResourceSettingsMigrationStep : IMigrationStep
     private const string ResourcesTableKey = "resources";
     private const string DisabledPackagesKey = "disabled-packages";
 
-    private static readonly Regex TableHeaderRegex = new(@"^\s*\[");
-    private static readonly Regex CelbridgeHeaderRegex = new(@"^\s*\[\s*celbridge\s*\]\s*(#.*)?$");
     private static readonly Regex ResourcesHeaderRegex = new(@"^\s*\[\s*celbridge\s*\.\s*resources\s*\]\s*(#.*)?$");
-    private static readonly Regex CommentLineRegex = new(@"^\s*#");
     private static readonly Regex DisabledPackagesLineRegex = new($@"^\s*{DisabledPackagesKey}\s*=");
 
     public SemanticVersion TargetVersion { get; } = new SemanticVersion(1, 6, 0);
@@ -279,9 +276,9 @@ public sealed class ResourceSettingsMigrationStep : IMigrationStep
         for (var index = 0; index < lines.Count; index++)
         {
             var line = lines[index];
-            if (TableHeaderRegex.IsMatch(line))
+            if (ProjectFileLines.IsTableHeader(line))
             {
-                inCelbridgeTable = CelbridgeHeaderRegex.IsMatch(line);
+                inCelbridgeTable = ProjectFileLines.IsCelbridgeHeader(line);
                 continue;
             }
 
@@ -316,12 +313,12 @@ public sealed class ResourceSettingsMigrationStep : IMigrationStep
 
         var startIndex = headerIndex;
         while (startIndex > 0
-            && CommentLineRegex.IsMatch(lines[startIndex - 1]))
+            && ProjectFileLines.IsCommentLine(lines[startIndex - 1]))
         {
             startIndex--;
         }
 
-        var endIndex = FindNextTableHeader(lines, headerIndex + 1);
+        var endIndex = ProjectFileLines.FindNextTableHeader(lines, headerIndex + 1);
         lines.RemoveRange(startIndex, endIndex - startIndex);
 
         return startIndex;
@@ -331,26 +328,13 @@ public sealed class ResourceSettingsMigrationStep : IMigrationStep
     // [celbridge] header.
     private static int FindCelbridgeTableEnd(List<string> lines)
     {
-        var headerIndex = lines.FindIndex(line => CelbridgeHeaderRegex.IsMatch(line));
+        var headerIndex = lines.FindIndex(ProjectFileLines.IsCelbridgeHeader);
         if (headerIndex < 0)
         {
             return lines.Count;
         }
 
-        return FindNextTableHeader(lines, headerIndex + 1);
-    }
-
-    private static int FindNextTableHeader(List<string> lines, int startIndex)
-    {
-        for (var index = startIndex; index < lines.Count; index++)
-        {
-            if (TableHeaderRegex.IsMatch(lines[index]))
-            {
-                return index;
-            }
-        }
-
-        return lines.Count;
+        return ProjectFileLines.FindNextTableHeader(lines, headerIndex + 1);
     }
 
     // Inserts the tables, and adds a blank line before and after them where they would touch other lines.

@@ -1,44 +1,34 @@
 namespace Celbridge.Settings;
 
 /// <summary>
-/// Service for checking if features are enabled via configuration.
-/// Supports project-level overrides that take precedence over application-level settings.
+/// Reports which features are on. A flag is on only when the loaded project's features table sets the flag to true.
 /// </summary>
 public interface IFeatureFlags
 {
     /// <summary>
-    /// Returns true if the flag is on. The applied project overrides come first, then the application's value.
+    /// Returns true if the loaded project turns the flag on, and the features are not all turned off.
     /// </summary>
     bool IsEnabled(FeatureFlagDescriptor flag);
 
     /// <summary>
-    /// Returns true if the flag is on for a project with the given overrides, by the same rule as IsEnabled. The
-    /// applied overrides and TurnOffAllFeatures play no part, so a project's values resolve before the workspace
-    /// applies them.
+    /// Returns true if the given features table turns the flag on. The loaded project's features and
+    /// TurnOffAllFeatures play no part, so a project's features resolve before the workspace applies them.
     /// </summary>
-    bool IsEnabledForProject(FeatureFlagDescriptor flag, IReadOnlyDictionary<string, bool> projectOverrides);
+    bool IsEnabledForProject(FeatureFlagDescriptor flag, IReadOnlyDictionary<string, bool> projectFeatures);
 
     /// <summary>
-    /// Returns the application-level value for a flag (appsettings.json, or the default when unset),
-    /// ignoring any project override. Used to show what a project inheriting the default resolves to.
-    /// A flag that is unset, or set to a value that is not a boolean, is off.
+    /// Applies the loaded project's features table, keyed by flag name.
     /// </summary>
-    bool GetApplicationValue(FeatureFlagDescriptor flag);
+    void ApplyProjectFeatures(IReadOnlyDictionary<string, bool> projectFeatures);
 
     /// <summary>
-    /// Applies project-level feature flag overrides, keyed by flag name.
-    /// These take precedence over application-level settings.
-    /// </summary>
-    void ApplyProjectOverrides(IReadOnlyDictionary<string, bool> overrides);
-
-    /// <summary>
-    /// Turns every feature off, including the features that the project or the application turns on. The
-    /// features stay off until the project overrides are cleared.
+    /// Turns every feature off, the project's own features included. The features stay off until the project's
+    /// features are cleared.
     /// </summary>
     void TurnOffAllFeatures();
 
     /// <summary>
-    /// Clears all project-level overrides, reverting to application-level settings only.
+    /// Clears the loaded project's features, which leaves every feature off.
     /// </summary>
-    void ClearProjectOverrides();
+    void ClearProjectFeatures();
 }

@@ -45,6 +45,12 @@ public class SettingsServiceTests
     }
 
     [Test]
+    public void Get_UnconfiguredDeveloperTools_IsDisabled()
+    {
+        _settingsService.Get(SettingCatalog.Application.DeveloperTools).Should().BeFalse();
+    }
+
+    [Test]
     public void SetThenGet_ApplicationSetting_ReturnsStoredValue()
     {
         _settingsService.Set(TestApplicationSetting, 7);

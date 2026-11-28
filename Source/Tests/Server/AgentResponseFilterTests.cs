@@ -253,6 +253,7 @@ public class AgentResponseFilterTests
             Packages: new List<ProjectPackageSummary> { new ProjectPackageSummary("acme-widget", "2.1.0") },
             PackageLoadFailureCount: 1,
             FeatureFlags: new Dictionary<string, bool>(),
+            DeveloperTools: false,
             FocusedPanel: "Documents",
             ActiveUtility: "",
             LayoutMode: new LayoutModeInfo("Default", false, false, new Dictionary<string, bool>
@@ -644,6 +645,7 @@ public class AgentResponseFilterTests
             Packages: new List<ProjectPackageSummary>(),
             PackageLoadFailureCount: 0,
             FeatureFlags: new Dictionary<string, bool>(),
+            DeveloperTools: false,
             FocusedPanel: "None",
             ActiveUtility: "",
             LayoutMode: new LayoutModeInfo("Default", false, false, new Dictionary<string, bool>

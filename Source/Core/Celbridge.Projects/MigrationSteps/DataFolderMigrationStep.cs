@@ -16,8 +16,6 @@ public sealed class DataFolderMigrationStep : IMigrationStep
 
     private const string DataFolderKey = "data-folder";
 
-    private static readonly Regex CelbridgeHeaderRegex = new(@"^\s*\[\s*celbridge\s*\]\s*(#.*)?$");
-    private static readonly Regex TableHeaderRegex = new(@"^\s*\[");
     private static readonly Regex DataFolderLineRegex = new($@"^\s*{DataFolderKey}\s*=");
 
     public SemanticVersion TargetVersion { get; } = new SemanticVersion(1, 5, 0);
@@ -76,9 +74,9 @@ public sealed class DataFolderMigrationStep : IMigrationStep
         for (var index = 0; index < lines.Count; index++)
         {
             var line = lines[index];
-            if (TableHeaderRegex.IsMatch(line))
+            if (ProjectFileLines.IsTableHeader(line))
             {
-                inCelbridgeTable = CelbridgeHeaderRegex.IsMatch(line);
+                inCelbridgeTable = ProjectFileLines.IsCelbridgeHeader(line);
                 continue;
             }
 

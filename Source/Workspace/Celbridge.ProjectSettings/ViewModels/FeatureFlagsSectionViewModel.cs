@@ -1,40 +1,24 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using Celbridge.Projects;
 using Celbridge.Settings;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Localization;
 
 namespace Celbridge.ProjectSettings.ViewModels;
 
 /// <summary>
-/// Drives the Features section: every known feature flag, grouped by area, with an on/off toggle. Edits write
+/// Drives the Features section: every known feature flag, grouped by area, with a toggle. Edits write
 /// straight through to the .celbridge file.
 /// </summary>
-public partial class FeatureFlagsSectionViewModel : ProjectSettingsSectionViewModel
+public class FeatureFlagsSectionViewModel : ProjectSettingsSectionViewModel
 {
     private readonly IStringLocalizer _stringLocalizer;
-    private readonly IFeatureFlags _featureFlags;
 
     public ObservableCollection<FeatureFlagGroupViewModel> Groups { get; } = new();
-
-    /// <summary>
-    /// True while the project file sets any flag the section lists.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ResetToDefaultsCommand))]
-    private bool _canResetToDefaults;
-
-    public string ResetButtonText => ProjectSettingsLabels.FeatureFlagsResetButton;
-
-    public string ResetButtonTooltip => ProjectSettingsLabels.FeatureFlagsResetTooltip;
 
     public FeatureFlagsSectionViewModel(ProjectSettingsContext context, IStringLocalizer stringLocalizer)
         : base(context)
     {
         _stringLocalizer = stringLocalizer;
-        _featureFlags = ServiceLocator.AcquireService<IFeatureFlags>();
     }
 
     public override void Load()
@@ -44,7 +28,6 @@ public partial class FeatureFlagsSectionViewModel : ProjectSettingsSectionViewMo
         var config = GetConfig();
         if (config is null)
         {
-            CanResetToDefaults = false;
             return;
         }
 
@@ -58,78 +41,25 @@ public partial class FeatureFlagsSectionViewModel : ProjectSettingsSectionViewMo
                     FlagName = descriptor.Name,
                     Title = _stringLocalizer.GetString(descriptor.TitleKey),
                     Description = _stringLocalizer.GetString(descriptor.DescriptionKey),
-                    ApplicationValue = _featureFlags.GetApplicationValue(descriptor),
-                    ProjectValue = ResolveProjectValue(config, descriptor.Name),
+                    Enabled = config.Features.GetValueOrDefault(descriptor.Name),
                 };
 
-                var flag = new FeatureFlagItemViewModel(info, SetProjectValue);
-                flag.PropertyChanged += OnFlagPropertyChanged;
+                var flag = new FeatureFlagItemViewModel(info, SetFlagEnabled);
                 flags.Add(flag);
             }
 
             Groups.Add(new FeatureFlagGroupViewModel(_stringLocalizer.GetString(groupDescriptor.TitleKey), flags));
         }
-
-        UpdateCanResetToDefaults();
     }
 
-    [RelayCommand(CanExecute = nameof(CanResetToDefaults))]
-    private void ResetToDefaults()
+    private void SetFlagEnabled(string flagName, bool enabled)
     {
-        // Clearing the entries directly also removes one that matches its flag's default, which switching
-        // a toggle would leave in place.
-        EditConfig(draft =>
+        if (enabled)
         {
-            foreach (var groupDescriptor in FeatureFlagCatalog.Groups)
-            {
-                foreach (var descriptor in groupDescriptor.Flags)
-                {
-                    draft.RemoveFeatureFlag(descriptor.Name);
-                }
-            }
-        });
-
-        foreach (var group in Groups)
-        {
-            foreach (var flag in group.Flags)
-            {
-                flag.ShowDefault();
-            }
-        }
-    }
-
-    private void OnFlagPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(FeatureFlagItemViewModel.HasProjectValue))
-        {
-            UpdateCanResetToDefaults();
-        }
-    }
-
-    private void UpdateCanResetToDefaults()
-    {
-        CanResetToDefaults = Groups.Any(group => group.Flags.Any(flag => flag.HasProjectValue));
-    }
-
-    private static bool? ResolveProjectValue(ProjectConfig config, string flagName)
-    {
-        if (config.Features.TryGetValue(flagName, out var value))
-        {
-            return value;
-        }
-
-        return null;
-    }
-
-    private void SetProjectValue(string flagName, bool? value)
-    {
-        if (value is null)
-        {
-            EditConfig(draft => draft.RemoveFeatureFlag(flagName));
+            EditConfig(draft => draft.SetFeatureFlag(flagName, true));
             return;
         }
 
-        var enabled = value.Value;
-        EditConfig(draft => draft.SetFeatureFlag(flagName, enabled));
+        EditConfig(draft => draft.RemoveFeatureFlag(flagName));
     }
 }

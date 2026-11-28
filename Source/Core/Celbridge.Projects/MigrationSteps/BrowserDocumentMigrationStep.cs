@@ -28,7 +28,6 @@ public sealed class BrowserDocumentMigrationStep : IMigrationStep
     private const string BookmarkIconKey = "icon";
     private const string BookmarkOpenOnStartKey = "open_on_start";
 
-    private static readonly Regex TableHeaderRegex = new(@"^\s*\[");
     private static readonly Regex ShortcutHeaderRegex = new(@"^\s*\[\[\s*shortcut\s*\]\]\s*(#.*)?$");
 
     private static readonly Regex ResourceLineRegex = new(
@@ -273,7 +272,7 @@ public sealed class BrowserDocumentMigrationStep : IMigrationStep
         for (var index = 0; index < lines.Length; index++)
         {
             var line = lines[index];
-            if (TableHeaderRegex.IsMatch(line))
+            if (ProjectFileLines.IsTableHeader(line))
             {
                 inShortcut = ShortcutHeaderRegex.IsMatch(line);
                 continue;

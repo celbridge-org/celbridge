@@ -106,7 +106,7 @@ public class TomlStringEncoderTests
     }
 
     [TestCase("python")]
-    [TestCase("webview-dev-tools")]
+    [TestCase("note-editor")]
     [TestCase("note_editor")]
     [TestCase("Version2")]
     public void EncodeKey_AKeyOfLettersDigitsHyphensAndUnderscores_IsWrittenBare(string key)
@@ -125,7 +125,7 @@ public class TomlStringEncoderTests
     }
 
     [TestCase("python")]
-    [TestCase("webview-dev-tools")]
+    [TestCase("note-editor")]
     [TestCase("two words")]
     [TestCase("dotted.key")]
     public void EncodeKey_RoundTripsThroughTheParser(string key)

@@ -94,14 +94,6 @@ internal static class ProjectSettingsLabels
 
     public static string PackageVersion(string version) => Localizer.GetString("ProjectSettings_PackageVersionFormat", version);
 
-    public static string FeatureFlagDefaultOnTooltip => Localizer.GetString("ProjectSettings_FeatureFlagDefaultOnTooltip");
-
-    public static string FeatureFlagDefaultOffTooltip => Localizer.GetString("ProjectSettings_FeatureFlagDefaultOffTooltip");
-
-    public static string FeatureFlagsResetButton => Localizer.GetString("ProjectSettings_FeatureFlagsResetButton");
-
-    public static string FeatureFlagsResetTooltip => Localizer.GetString("ProjectSettings_FeatureFlagsResetTooltip");
-
     /// <summary>
     /// Describes a contribution's dropped settings: the one issue named, or the count when there are
     /// several, so a contribution never renders a list of near-identical sentences.

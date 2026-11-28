@@ -1,4 +1,5 @@
 using Celbridge.Commands;
+using Celbridge.Settings;
 using Celbridge.Tests.Helpers;
 using Celbridge.UserInterface;
 using Celbridge.UserInterface.ViewModels.Controls;
@@ -8,14 +9,15 @@ using Microsoft.Extensions.Localization;
 namespace Celbridge.Tests.UserInterface;
 
 /// <summary>
-/// Unit tests for the Privacy section of the Settings dialog. The clear is confirmed in place rather than
-/// through a dialog, and runs through the command service, so the tests assert what the view model asks for
-/// rather than the state of any WebView.
+/// Unit tests for the Web section of the Settings dialog. The Developer Tools toggle shows and writes the
+/// application setting. The clear is confirmed in the section itself. The clear runs through the command service, so
+/// the tests assert the commands the view model sends.
 /// </summary>
 [TestFixture]
 public class WebViewSettingsViewModelTests
 {
     private ICommandService _commandService = null!;
+    private ISettingsService _settingsService = null!;
     private IWebViewService _webViewService = null!;
     private IStringLocalizer _stringLocalizer = null!;
 
@@ -23,6 +25,7 @@ public class WebViewSettingsViewModelTests
     public void Setup()
     {
         _commandService = Substitute.For<ICommandService>();
+        _settingsService = Substitute.For<ISettingsService>();
         _webViewService = Substitute.For<IWebViewService>();
 
         _stringLocalizer = Substitute.For<IStringLocalizer>();
@@ -31,6 +34,30 @@ public class WebViewSettingsViewModelTests
 
         _webViewService.CanClearBrowsingData.Returns(true);
         StubClearResult(Result.Ok());
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void DeveloperToolsToggle_ShowsTheSettingAndWritesNothing(bool isSettingEnabled)
+    {
+        _settingsService.Get(SettingCatalog.Application.DeveloperTools).Returns(isSettingEnabled);
+
+        var viewModel = CreateViewModel();
+
+        viewModel.DeveloperToolsEnabled.Should().Be(isSettingEnabled);
+        _settingsService.DidNotReceive().Set(SettingCatalog.Application.DeveloperTools, Arg.Any<bool>());
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void SwitchingTheDeveloperToolsToggle_WritesTheSetting(bool isSettingEnabled)
+    {
+        _settingsService.Get(SettingCatalog.Application.DeveloperTools).Returns(isSettingEnabled);
+        var viewModel = CreateViewModel();
+
+        viewModel.DeveloperToolsEnabled = !isSettingEnabled;
+
+        _settingsService.Received(1).Set(SettingCatalog.Application.DeveloperTools, !isSettingEnabled);
     }
 
     [Test]
@@ -110,6 +137,7 @@ public class WebViewSettingsViewModelTests
         return new WebViewSettingsViewModel(
             new NullLogger<WebViewSettingsViewModel>(),
             _commandService,
+            _settingsService,
             _webViewService,
             _stringLocalizer);
     }

@@ -5,28 +5,37 @@ namespace Celbridge.WebHost.Services;
 
 public class WebViewService : IWebViewService
 {
-    private readonly IFeatureFlags _featureFlags;
+    private readonly ISettingsService _settingsService;
     private readonly IWorkspaceWrapper _workspaceWrapper;
     private readonly IWebViewPlatform _webViewPlatform;
 
     public WebViewService(
-        IFeatureFlags featureFlags,
+        ISettingsService settingsService,
         IWorkspaceWrapper workspaceWrapper,
         IWebViewPlatform webViewPlatform)
     {
-        _featureFlags = featureFlags;
+        _settingsService = settingsService;
         _workspaceWrapper = workspaceWrapper;
         _webViewPlatform = webViewPlatform;
     }
 
-    public bool IsDevToolsFeatureEnabled()
+    public DeveloperToolsAvailability GetDeveloperToolsAvailability()
     {
-        return _featureFlags.IsEnabled(FeatureFlagCatalog.WebViewDevTools);
-    }
+        // The workspace service exists before the workspace finishes loading, so a page that opens during the load
+        // sees Safe Mode too.
+        if (_workspaceWrapper.HasWorkspaceService
+            && _workspaceWrapper.WorkspaceService.SafeModeService.IsActive)
+        {
+            return DeveloperToolsAvailability.DisabledBySafeMode;
+        }
 
-    public bool IsDevToolsEvalFeatureEnabled()
-    {
-        return _featureFlags.IsEnabled(FeatureFlagCatalog.WebViewDevToolsEval);
+        var isEnabled = _settingsService.Get(SettingCatalog.Application.DeveloperTools);
+        if (!isEnabled)
+        {
+            return DeveloperToolsAvailability.DisabledInSettings;
+        }
+
+        return DeveloperToolsAvailability.Enabled;
     }
 
     // Clearing goes through the platform's own data store API, which the packaged Windows head and macOS
