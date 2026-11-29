@@ -179,10 +179,11 @@ Shared components sit above the bare-element rules. Each component mirrors a nat
 - `.cel-expander`, a collapsible card.
 - `.cel-splitter`, a draggable divider, driven by `attachSplitter()` from `ui/splitter.js`.
 - `.cel-info-bar`, a message with an icon that shows how severe the message is, covered below.
-- `.field`, a settings form row, covered below.
+- `.field`, a setting with a title, a description and a control, covered below.
+- `.cel-setting-checkbox`, an on/off setting, covered below.
 - The section switcher, covered below.
 
-`celbridge.css` links all of them. Each component is also served alone as `ui/<component>.css`. That sheet imports whatever the component is built on, so one link is enough. A component's sheet cannot carry the native look of a form control inside the component, because that look comes from the bare-element rules. The console editor's settings surface is the reference for the rest. The surface is a real settings panel with real settings in it, built from these components and nothing else.
+`celbridge.css` links all of them. Each component is also served alone as `ui/<component>.css`. That sheet imports whatever the component is built on, so one link is enough. A component's sheet cannot carry the native look of a form control inside the component, because that look comes from the bare-element rules. The Utility Demo Editor is the reference for the settings pieces. Its Notes section shows fields and setting checkboxes, some with a description and some with only a title. The section also shows a message about a value. A project enables the editor in the Packages section of Project Settings. The console editor's settings surface is the reference for the rest. The surface is a real settings panel with real settings in it, built from these components and nothing else.
 
 ### Info bars
 
@@ -256,29 +257,45 @@ Add a `<span class="cel-section-nav-pip">` inside a row's `.cel-section-nav-icon
 
 ### Settings form fields
 
-A settings row is a `.field`: the label naming the control, the control itself, and an optional hint or warning below it.
+A setting is a `.field`. The setting's title comes first, and the description sits directly under the title. The control comes after the description. A message about the value sits under the control.
 
 ```html
 <label class="field">
-  <span class="field-label">Working directory</span>
-  <input type="text" placeholder="Relative to the project folder">
-  <span class="field-hint">A relative path resolves against the project folder.</span>
+  <span class="field-label">Working Directory</span>
+  <span class="field-description">Relative to the project root. Blank uses the root.</span>
+  <input type="text">
+  <span class="field-hint">The folder does not exist yet.</span>
 </label>
 ```
 
-The label carries the strong weight and the hint the secondary colour, so a form scans by its labels. Use `.field-warning` for a setting the panel will not be able to honour.
+The title carries the strong weight and the description the secondary colour, so a form scans by its titles. An empty `.field-description` is hidden. Use `.field-warning` under the control for a setting the panel will not be able to honour. The native settings pages lay out each setting the same way.
+
+### Setting checkboxes
+
+An on/off setting is a `.cel-setting-checkbox`, which matches the native settings checkbox. The setting's title is the checkbox's label, and the description sits under the title. The whole label toggles the checkbox. An empty description is hidden, and a disabled checkbox dims its text.
+
+```html
+<label class="cel-setting-checkbox">
+  <input type="checkbox">
+  <span class="cel-setting-checkbox-text">
+    <span class="cel-setting-checkbox-title">Compact Prompt</span>
+    <span class="cel-setting-checkbox-description">Shortens the prompt to the current folder's name.</span>
+  </span>
+</label>
+```
+
+A setting that disables an item in a card goes at the top of the card's body, never in the card's header. Radio buttons and sliders take the accent color from the bare-element rules, and have no shared component yet.
 
 ### Field help
 
-Three things can explain a settings field, and each has its own job:
+Four things can explain a setting, and each has its own job:
 
-- **Label** — what the setting is.
+- **Title** (`.field-label`) — what the setting is.
+- **Description** (`.field-description`) — what the setting does, or what to enter: syntax, a format constraint, or an example the user has to reproduce. A description that restates the title or the placeholder is the common failure. Delete it.
 - **Placeholder** — the shape of the value: "Comma-separated file extensions", "Shown as the button tooltip".
-- **Inline hint** (`.field-hint`) — syntax, a format constraint, or an example the user has to reproduce, and nothing else. A hint that restates the label or the placeholder is the common failure; delete it.
+- **Hint** (`.field-hint`) — a message about the current value, for example a count of the value's items.
 
-A field whose label and placeholder already say everything gets no hint. That is why the console's shortcut Label and Command carry none while its Icon does: `bs-play-fill` is a naming scheme nobody guesses.
-
-The native XAML settings panels use tooltips for this instead, and an editor panel should not copy them. Their fields hold values you read once, where a tooltip is fine. An editor's settings tend to hold syntax you type, and a tooltip disappears the moment the pointer moves to the field it describes. Keep tooltips for background nobody needs in hand while typing.
+A setting with a title that says enough gets no description. That is why the console's shortcut Label and Command carry none while its Icon does: `bs-play-fill` is a naming scheme nobody guesses. A tooltip says only what the title and the description leave out, for example the setting's default.
 
 ### Inspector rail
 

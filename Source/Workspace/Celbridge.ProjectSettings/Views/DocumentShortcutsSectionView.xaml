@@ -38,7 +38,7 @@
       <StackPanel Spacing="12">
 
         <controls:SettingField Title="{x:Bind ResourceLabel}"
-                               Description="{x:Bind ResourceHint}">
+                               Description="{x:Bind ResourceDescription}">
           <StackPanel Spacing="2">
             <Grid ColumnSpacing="4">
               <Grid.ColumnDefinitions>
@@ -74,7 +74,7 @@
         </controls:SettingField>
 
         <controls:SettingField Title="{x:Bind AreaLabel}"
-                               Description="{x:Bind AreaHint}">
+                               Description="{x:Bind AreaDescription}">
           <ComboBox HorizontalAlignment="Left"
                     MinWidth="128"
                     AutomationProperties.Name="{x:Bind AreaLabel}"
@@ -83,19 +83,19 @@
         </controls:SettingField>
 
         <controls:SettingCheckBox Title="{x:Bind OpenOnLoadLabel}"
-                                  Description="{x:Bind OpenOnLoadHint}"
+                                  Description="{x:Bind OpenOnLoadDescription}"
                                   ToolTipService.ToolTip="{x:Bind OpenOnLoadTooltip}"
                                   IsChecked="{x:Bind OpenOnLoad, Mode=TwoWay}" />
 
         <controls:SettingCheckBox Title="{x:Bind RailButtonLabel}"
-                                  Description="{x:Bind RailButtonHint}"
+                                  Description="{x:Bind RailButtonDescription}"
                                   ToolTipService.ToolTip="{x:Bind RailButtonTooltip}"
                                   IsChecked="{x:Bind HasRailButton, Mode=TwoWay}" />
 
         <!-- A shortcut with no icon draws the default shortcut icon, so that is what the field previews while
              it is empty. -->
         <controls:SettingField Title="{x:Bind IconLabel}"
-                               Description="{x:Bind IconHint}"
+                               Description="{x:Bind IconDescription}"
                                IsEnabled="{x:Bind HasRailButton, Mode=OneWay}">
           <controls:IconPickerField IconName="{x:Bind Icon, Mode=TwoWay}"
                                     DefaultSymbol="Pin" />

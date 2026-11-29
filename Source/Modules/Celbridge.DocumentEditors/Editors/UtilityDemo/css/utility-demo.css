@@ -16,6 +16,16 @@ body {
     resize: vertical;
 }
 
+/* The Font and Wrap Lines settings each add one of these classes to the Notes text box. */
+#notes-input.proportional {
+    font-family: var(--cel-font-ui);
+}
+
+#notes-input.no-wrap {
+    white-space: pre;
+    overflow-x: auto;
+}
+
 /* A value the utility reports rather than one that can be edited, so it reads as text at the field's value
    position instead of as a disabled control. */
 .storage-value {

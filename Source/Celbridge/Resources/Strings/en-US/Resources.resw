@@ -1116,7 +1116,7 @@ Open with default application instead?</value>
   <data name="ProjectSettings_ShortcutResourceLabel" xml:space="preserve">
     <value>File</value>
   </data>
-  <data name="ProjectSettings_ShortcutResourceHint" xml:space="preserve">
+  <data name="ProjectSettings_ShortcutResourceDescription" xml:space="preserve">
     <value>The file to open, as a path from the project root.</value>
   </data>
   <data name="ProjectSettings_ShortcutInvalidResource" xml:space="preserve">
@@ -1137,13 +1137,13 @@ Open with default application instead?</value>
   <data name="ProjectSettings_ShortcutAreaLabel" xml:space="preserve">
     <value>Opens in</value>
   </data>
-  <data name="ProjectSettings_ShortcutAreaHint" xml:space="preserve">
+  <data name="ProjectSettings_ShortcutAreaDescription" xml:space="preserve">
     <value>Only applies when the file is not already open.</value>
   </data>
   <data name="ProjectSettings_ShortcutOpenOnLoadLabel" xml:space="preserve">
     <value>Open When Project Loads</value>
   </data>
-  <data name="ProjectSettings_ShortcutOpenOnLoadHint" xml:space="preserve">
+  <data name="ProjectSettings_ShortcutOpenOnLoadDescription" xml:space="preserve">
     <value>Opens the file every time the project loads, even if it was closed in the last session.</value>
   </data>
   <data name="ProjectSettings_ShortcutOpenOnLoadTooltip" xml:space="preserve">
@@ -1152,7 +1152,7 @@ Open with default application instead?</value>
   <data name="ProjectSettings_ShortcutRailButtonLabel" xml:space="preserve">
     <value>Show Utility Button</value>
   </data>
-  <data name="ProjectSettings_ShortcutRailButtonHint" xml:space="preserve">
+  <data name="ProjectSettings_ShortcutRailButtonDescription" xml:space="preserve">
     <value>Adds a Utility button that opens the file.</value>
   </data>
   <data name="ProjectSettings_ShortcutRailButtonTooltip" xml:space="preserve">
@@ -1221,7 +1221,7 @@ Open with default application instead?</value>
   <data name="ProjectSettings_DescriptionLabel" xml:space="preserve">
     <value>Description</value>
   </data>
-  <data name="ProjectSettings_DescriptionHint" xml:space="preserve">
+  <data name="ProjectSettings_DescriptionDescription" xml:space="preserve">
     <value>What this project is for.</value>
   </data>
   <data name="ProjectSettings_EditorPickerTooltip" xml:space="preserve">
@@ -1284,10 +1284,10 @@ Open with default application instead?</value>
   <data name="ProjectSettings_ContributionType_Utility" xml:space="preserve">
     <value>Utility</value>
   </data>
-  <data name="ProjectSettings_CelbridgeVersionHint" xml:space="preserve">
+  <data name="ProjectSettings_CelbridgeVersionDescription" xml:space="preserve">
     <value>The version of Celbridge that last opened this project.</value>
   </data>
-  <data name="ProjectSettings_ProjectVersionHint" xml:space="preserve">
+  <data name="ProjectSettings_ProjectVersionDescription" xml:space="preserve">
     <value>Your own version number for this project.</value>
   </data>
   <data name="ProjectSettings_InvalidProjectVersion" xml:space="preserve">
@@ -1296,13 +1296,13 @@ Open with default application instead?</value>
   <data name="ProjectSettings_OpenProjectData" xml:space="preserve">
     <value>Open Project Data</value>
   </data>
-  <data name="ProjectSettings_OpenProjectDataHint" xml:space="preserve">
+  <data name="ProjectSettings_OpenProjectDataDescription" xml:space="preserve">
     <value>Opens the folder where Celbridge stores this project's local data.</value>
   </data>
   <data name="ProjectSettings_ViewLoadReport" xml:space="preserve">
     <value>View Load Report</value>
   </data>
-  <data name="ProjectSettings_ViewLoadReportHint" xml:space="preserve">
+  <data name="ProjectSettings_ViewLoadReportDescription" xml:space="preserve">
     <value>Opens the report from this project's last load.</value>
   </data>
   <data name="ProjectSettings_ViewLoadReportTooltip" xml:space="preserve">
@@ -1670,7 +1670,7 @@ Open with default application instead?</value>
   <data name="IconPicker_FieldLabel" xml:space="preserve">
     <value>Icon</value>
   </data>
-  <data name="IconPicker_FieldHint" xml:space="preserve">
+  <data name="IconPicker_FieldDescription" xml:space="preserve">
     <value>Browse to pick an icon, or type its name.</value>
   </data>
   <data name="IconPicker_UnknownIcon" xml:space="preserve">

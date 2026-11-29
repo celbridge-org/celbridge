@@ -1,0 +1,74 @@
+/* One of the shared components celbridge.css links. A page can link this sheet beside celbridge-tokens.css to
+   take the component alone, without the bare-element control rules. */
+
+/* Setting checkbox: an on/off setting. The setting's title is the checkbox's label, and an optional
+   description sits under the title. The component matches the native SettingCheckBox. Use as:
+     <label class="cel-setting-checkbox">
+       <input type="checkbox">
+       <span class="cel-setting-checkbox-text">
+         <span class="cel-setting-checkbox-title">Compact Prompt</span>
+         <span class="cel-setting-checkbox-description">Shortens the prompt to the current folder's name.</span>
+       </span>
+     </label>
+   A click anywhere on the label toggles the checkbox. */
+.cel-setting-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 12px;
+    max-width: 640px;
+    cursor: pointer;
+}
+
+/* The flex display above outranks the browser's rule for the hidden attribute, so this rule hides the
+   setting again. */
+.cel-setting-checkbox[hidden] {
+    display: none;
+}
+
+/* The box sits level with the title's first line. */
+.cel-setting-checkbox input[type="checkbox"] {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    cursor: inherit;
+}
+
+.cel-setting-checkbox-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.cel-setting-checkbox-title {
+    font-size: var(--cel-font-size-small);
+    line-height: 16px;
+    font-weight: var(--cel-font-weight-strong);
+    color: var(--cel-text-primary);
+}
+
+.cel-setting-checkbox-description {
+    font-size: var(--cel-font-size-small);
+    color: var(--cel-text-secondary);
+}
+
+/* An empty description is hidden, so a page can fill the description from a string that may be blank. */
+.cel-setting-checkbox-description:empty {
+    display: none;
+}
+
+/* A disabled checkbox dims the title and the description too. */
+.cel-setting-checkbox:has(input:disabled) {
+    cursor: default;
+}
+
+.cel-setting-checkbox:has(input:disabled) .cel-setting-checkbox-text {
+    opacity: 0.5;
+}
+
+/* The last setting in a card body sits on the body's own padding. */
+.cel-expander-body .cel-setting-checkbox:last-child {
+    margin-bottom: 0;
+}

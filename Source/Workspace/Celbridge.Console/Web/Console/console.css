@@ -184,7 +184,8 @@ html, body {
     font-family: var(--cel-font-mono);
 }
 
-.settings-section .field:last-child {
+.settings-section .field:last-child,
+.settings-section .cel-setting-checkbox:last-child {
     margin-bottom: 0;
 }
 
@@ -217,7 +218,8 @@ html, body {
     color: var(--cel-text-secondary);
 }
 
-/* A turned-off runner stays listed so it can be turned back on, struck through to show it no longer runs. */
+/* A disabled runner stays listed, so the user can enable the runner again. The title is struck through, to
+   show that the runner is disabled. */
 .built-in-card.off .cel-card-title {
     text-decoration: line-through;
 }
@@ -231,50 +233,6 @@ html, body {
 /* The built-in runners already say what the console runs, so the empty note would only contradict them. */
 .settings-section:has(.built-in-list:not(:empty)) .card-list-empty {
     display: none;
-}
-
-/* An on/off switch styled like WinUI's ToggleSwitch. */
-.toggle-switch {
-    position: relative;
-    width: 40px;
-    height: 20px;
-    padding: 0;
-    border: 1px solid var(--cel-text-secondary);
-    border-radius: 10px;
-    background: none;
-    cursor: pointer;
-}
-
-.toggle-switch[aria-checked="true"] {
-    border-color: var(--cel-accent);
-    background: var(--cel-accent);
-}
-
-.toggle-switch:disabled {
-    opacity: 0.5;
-    cursor: default;
-}
-
-.toggle-switch-thumb {
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--cel-text-secondary);
-    transition: transform 100ms ease, background 100ms ease;
-}
-
-.toggle-switch[aria-checked="true"] .toggle-switch-thumb {
-    background: var(--cel-accent-text);
-    transform: translateX(20px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .toggle-switch-thumb {
-        transition: none;
-    }
 }
 
 .add-card-button {

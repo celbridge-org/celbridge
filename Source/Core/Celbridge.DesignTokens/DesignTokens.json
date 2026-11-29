@@ -434,12 +434,22 @@
           "xamlAliases": [
             "AccentButtonForeground",
             "AccentButtonForegroundPointerOver",
-            "AccentButtonForegroundPressed"
+            "AccentButtonForegroundPressed",
+            "CheckBoxCheckGlyphForegroundChecked",
+            "CheckBoxCheckGlyphForegroundCheckedPointerOver",
+            "CheckBoxCheckGlyphForegroundCheckedPressed",
+            "CheckBoxCheckGlyphForegroundIndeterminate",
+            "CheckBoxCheckGlyphForegroundIndeterminatePointerOver",
+            "CheckBoxCheckGlyphForegroundIndeterminatePressed",
+            "RadioButtonCheckGlyphFill",
+            "RadioButtonCheckGlyphFillPointerOver",
+            "RadioButtonCheckGlyphFillPressed",
+            "InfoBarInformationalSeverityIconForeground"
           ],
           "css": "--cel-accent-text",
           "value": "#FFFFFF",
           "published": true,
-          "comment": "Whatever is drawn over an accent fill. One value rather than a pair: both accents are dark enough to carry white, which is what choosing a mid blue on the dark theme buys. WinUI holds a fixed black-on-dark, white-on-light pair for text over its own accent fills, so anything left on its default reads black where ours read white. The accent button is redirected here because its style resolves AccentButtonForeground and the hover and press variants by key. Its disabled state is left alone, having no tone in this palette. What stays out of reach is a style binding TextOnAccentFillColorPrimaryBrush itself, which WinUI reaches through a StaticResource alias captured at parse time."
+          "comment": "Whatever is drawn over an accent fill. One value rather than a pair: both accents are dark enough to carry white, which is what choosing a mid blue on the dark theme buys. WinUI holds a fixed black-on-dark, white-on-light pair for text over its own accent fills, so anything left on its default reads black where ours read white. Four things WinUI draws over an accent fill are redirected here: the accent button's text, the checkbox's check mark, the radio button's dot and the mark on the informational info bar's icon. Each control's template reads the color by key. The button, the checkbox and the radio button read a key for each of the rest, hover and press states. The disabled states keep WinUI's colors, because this palette has no disabled tone. What stays out of reach is a style binding TextOnAccentFillColorPrimaryBrush itself, which WinUI reaches through a StaticResource alias captured at parse time."
         },
         "text-primary": {
           "targets": ["css"],
@@ -578,7 +588,7 @@
     },
 
     {
-      "comment": "The info bar's colours. The .cel-info-bar component in ui/info-bar.css paints with them, and WinUI's InfoBar takes them through its own keys, so the two info bars cannot disagree. The values are WinUI's own. The informational icon has no token here, because both info bars fill it with the accent.",
+      "comment": "The info bar's colours. The .cel-info-bar component in ui/info-bar.css paints with them, and WinUI's InfoBar takes them through its own keys, so the two info bars cannot disagree. The values are WinUI's own. The informational icon has no token here. Both info bars fill its circle with the accent, and draw its mark in the accent text color.",
       "tokens": {
         "info-bar-informational-background": {
           "targets": ["xaml", "css"],
@@ -647,7 +657,6 @@
           "targets": ["xaml", "css"],
           "xaml": "InfoBarIconGlyphColor",
           "xamlAliases": [
-            "InfoBarInformationalSeverityIconForeground",
             "InfoBarSuccessSeverityIconForeground",
             "InfoBarWarningSeverityIconForeground",
             "InfoBarErrorSeverityIconForeground"
@@ -656,7 +665,7 @@
           "light": "#FFFFFF",
           "dark": "#E4000000",
           "published": true,
-          "comment": "The mark drawn over the filled circle of every severity's icon."
+          "comment": "The mark drawn over the filled circle of the success, warning and error icons."
         },
         "info-bar-border": {
           "targets": ["xaml", "css"],

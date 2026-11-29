@@ -13,7 +13,7 @@
     <StackPanel Spacing="20">
 
       <controls:SettingField Title="{x:Bind DescriptionLabel}"
-                             Description="{x:Bind DescriptionHint}">
+                             Description="{x:Bind DescriptionDescription}">
         <TextBox AutomationProperties.Name="{x:Bind DescriptionLabel}"
                  AcceptsReturn="True"
                  TextWrapping="Wrap"
@@ -22,12 +22,12 @@
       </controls:SettingField>
 
       <controls:SettingField Title="{x:Bind CelbridgeVersionLabel}"
-                             Description="{x:Bind CelbridgeVersionHint}">
+                             Description="{x:Bind CelbridgeVersionDescription}">
         <TextBlock Text="{x:Bind ViewModel.CelbridgeVersionText, Mode=OneWay}"/>
       </controls:SettingField>
 
       <controls:SettingField Title="{x:Bind ProjectVersionLabel}"
-                             Description="{x:Bind ProjectVersionHint}">
+                             Description="{x:Bind ProjectVersionDescription}">
         <StackPanel Spacing="2">
           <TextBox AutomationProperties.Name="{x:Bind ProjectVersionLabel}"
                    PlaceholderText="{x:Bind ViewModel.ProjectVersionPlaceholder, Mode=OneWay}"
@@ -44,7 +44,7 @@
       <StackPanel Spacing="8">
         <Button Content="{x:Bind OpenProjectDataText}"
                 Command="{x:Bind ViewModel.OpenProjectDataCommand}"/>
-        <TextBlock Text="{x:Bind OpenProjectDataHint}"
+        <TextBlock Text="{x:Bind OpenProjectDataDescription}"
                    Style="{StaticResource SupportingTextStyle}"
                    TextWrapping="Wrap"/>
       </StackPanel>
@@ -52,7 +52,7 @@
       <StackPanel Spacing="8">
         <Button Content="{x:Bind ViewLoadReportText}"
                 Command="{x:Bind ViewModel.OpenLoadReportCommand}"/>
-        <TextBlock Text="{x:Bind ViewLoadReportHint}"
+        <TextBlock Text="{x:Bind ViewLoadReportDescription}"
                    Style="{StaticResource SupportingTextStyle}"
                    TextWrapping="Wrap"/>
       </StackPanel>
