@@ -8,6 +8,38 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Celbridge.ProjectSettings.ViewModels;
 
 /// <summary>
+/// The descriptive fields of one setting in a contribution's form, resolved from the contribution's
+/// manifest by the Packages section view model.
+/// </summary>
+public sealed record ConfigFieldInfo
+{
+    /// <summary>
+    /// The config descriptor that declares the setting.
+    /// </summary>
+    public ConfigDescriptor Descriptor { get; init; } = new();
+
+    /// <summary>
+    /// Name of the package that ships the contribution.
+    /// </summary>
+    public string PackageName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Identifier of the contribution within its package.
+    /// </summary>
+    public string ContributionId { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Localized title of the setting.
+    /// </summary>
+    public string DisplayName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Localized description of the setting, or empty when the manifest declares none.
+    /// </summary>
+    public string Description { get; init; } = string.Empty;
+}
+
+/// <summary>
 /// One editable field in a contribution's descriptor form, backed by a single config descriptor. The
 /// field exposes typed bindable state plus per-type visibility flags so the form can show the right
 /// control, and commits every change to the owning panel as a typed config edit, dropping the key
@@ -15,9 +47,8 @@ namespace Celbridge.ProjectSettings.ViewModels;
 /// </summary>
 public partial class ConfigFieldViewModel : ObservableObject
 {
+    private readonly ConfigFieldInfo _info;
     private readonly ConfigDescriptor _descriptor;
-    private readonly string _packageName;
-    private readonly string _contributionId;
     private readonly Action<string, string, string, ConfigEditValue?> _commit;
 
     // Commits are suppressed until initial values are set, so building the field from disk does not
@@ -37,19 +68,13 @@ public partial class ConfigFieldViewModel : ObservableObject
     private string _stringListText = string.Empty;
 
     public ConfigFieldViewModel(
-        ConfigDescriptor descriptor,
-        string packageName,
-        string contributionId,
+        ConfigFieldInfo info,
         object? rawValue,
-        string displayName,
         Action<string, string, string, ConfigEditValue?> commit)
     {
-        _descriptor = descriptor;
-        _packageName = packageName;
-        _contributionId = contributionId;
+        _info = info;
+        _descriptor = info.Descriptor;
         _commit = commit;
-
-        DisplayName = displayName;
 
         InitializeValue(rawValue);
 
@@ -57,7 +82,8 @@ public partial class ConfigFieldViewModel : ObservableObject
     }
 
     public string Key => _descriptor.Key;
-    public string DisplayName { get; }
+    public string DisplayName => _info.DisplayName;
+    public string Description => _info.Description;
     public IReadOnlyList<string> EnumValues => _descriptor.Values;
     public string StringListPlaceholder => ProjectSettingsLabels.StringListPlaceholder;
 
@@ -156,11 +182,11 @@ public partial class ConfigFieldViewModel : ObservableObject
         var value = BuildEditValue();
         if (NormalizeValue(value) == _descriptor.DefaultValue)
         {
-            _commit(_packageName, _contributionId, Key, null);
+            _commit(_info.PackageName, _info.ContributionId, Key, null);
         }
         else
         {
-            _commit(_packageName, _contributionId, Key, value);
+            _commit(_info.PackageName, _info.ContributionId, Key, value);
         }
     }
 

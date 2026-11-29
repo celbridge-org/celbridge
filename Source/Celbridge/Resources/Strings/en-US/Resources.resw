@@ -1227,15 +1227,6 @@ Open with default application instead?</value>
   <data name="ProjectSettings_EditorPickerTooltip" xml:space="preserve">
     <value>Choose which editor opens this file type.</value>
   </data>
-  <data name="ProjectSettings_PackageToggleTooltip" xml:space="preserve">
-    <value>Enable or disable this package for the project.</value>
-  </data>
-  <data name="ProjectSettings_ContributionToggleTooltip_Document" xml:space="preserve">
-    <value>Enable or disable this editor for the project.</value>
-  </data>
-  <data name="ProjectSettings_ContributionToggleTooltip_Utility" xml:space="preserve">
-    <value>Enable or disable this utility for the project.</value>
-  </data>
   <data name="ProjectSettings_PackageEnabledLabel" xml:space="preserve">
     <value>Package Enabled</value>
   </data>

@@ -11,7 +11,7 @@ namespace Celbridge.ProjectSettings.ViewModels;
 
 /// <summary>
 /// Drives the Packages section: every user-curatable package with its contributions nested beneath, each
-/// with an enable toggle and descriptor form fields.
+/// with an enable checkbox and descriptor form fields.
 /// </summary>
 public class PackagesSectionViewModel : ProjectSettingsSectionViewModel
 {
@@ -51,9 +51,9 @@ public class PackagesSectionViewModel : ProjectSettingsSectionViewModel
     }
 
     // Each non-disabled, user-curatable package becomes a row with its contributions nested beneath it.
-    // A recommended contribution shows enabled and toggles off, an optional one shows disabled and
-    // toggles on, a required one shows no toggle. Overrides from the normalized config supply the toggle
-    // state and any non-default config values.
+    // A recommended contribution starts enabled, an optional one starts disabled, and a required one shows
+    // no checkbox. Overrides from the normalized config supply the checkbox state and any non-default config
+    // values.
     private void BuildPackages(
         ProjectConfig config,
         IReadOnlyList<Package> allPackages,
@@ -128,7 +128,8 @@ public class PackagesSectionViewModel : ProjectSettingsSectionViewModel
         IReadOnlyDictionary<string, IReadOnlyList<ContributionIssue>> issuesByEditorId)
     {
         var packageName = contribution.Package.Name;
-        var displayName = ContributionDisplayName(contribution);
+        var localizationStrings = _packageLocalization.LoadStrings(contribution.Package);
+        var displayName = ContributionDisplayName(contribution, localizationStrings);
         var fileExtensions = contribution.FileTypes
             .Select(fileType => fileType.FileExtension.ToLowerInvariant())
             .ToArray();
@@ -140,7 +141,7 @@ public class PackagesSectionViewModel : ProjectSettingsSectionViewModel
         var description = string.Empty;
         if (!string.IsNullOrWhiteSpace(contribution.Description))
         {
-            description = PackageDisplayText.Resolve(_packageLocalization, contribution.Package, contribution.Description);
+            description = PackageDisplayText.Resolve(localizationStrings, contribution.Description);
         }
 
         ResourceKey? manifestResource = null;
@@ -169,9 +170,18 @@ public class PackagesSectionViewModel : ProjectSettingsSectionViewModel
 
         foreach (var descriptor in contribution.ConfigDescriptors)
         {
+            var fieldInfo = new ConfigFieldInfo
+            {
+                Descriptor = descriptor,
+                PackageName = packageName,
+                ContributionId = contribution.Id,
+                DisplayName = PackageDisplayText.Resolve(localizationStrings, descriptor.DisplayName),
+                Description = PackageDisplayText.Resolve(localizationStrings, descriptor.Description)
+            };
+
             object? rawValue = null;
             contributionOverride?.Config.TryGetValue(descriptor.Key, out rawValue);
-            var field = new ConfigFieldViewModel(descriptor, packageName, contribution.Id, rawValue, PackageDisplayText.Humanize(descriptor.Key), CommitContributionValue);
+            var field = new ConfigFieldViewModel(fieldInfo, rawValue, CommitContributionValue);
             row.ConfigFields.Add(field);
         }
 
@@ -256,7 +266,7 @@ public class PackagesSectionViewModel : ProjectSettingsSectionViewModel
         return name;
     }
 
-    private string ContributionDisplayName(EditorContribution contribution)
+    private static string ContributionDisplayName(EditorContribution contribution, IReadOnlyDictionary<string, string> localizationStrings)
     {
         var displayName = contribution.DisplayName;
         if (string.IsNullOrWhiteSpace(displayName))
@@ -264,6 +274,6 @@ public class PackagesSectionViewModel : ProjectSettingsSectionViewModel
             return PackageDisplayText.Humanize(contribution.Id);
         }
 
-        return PackageDisplayText.Resolve(_packageLocalization, contribution.Package, displayName);
+        return PackageDisplayText.Resolve(localizationStrings, displayName);
     }
 }

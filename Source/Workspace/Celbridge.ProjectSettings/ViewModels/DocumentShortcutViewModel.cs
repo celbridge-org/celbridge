@@ -196,6 +196,8 @@ public partial class DocumentShortcutViewModel : ObservableObject
     public string RailButtonLabel => ProjectSettingsLabels.ShortcutRailButtonLabel;
     public string RailButtonHint => ProjectSettingsLabels.ShortcutRailButtonHint;
     public string RailButtonTooltip => ProjectSettingsLabels.ShortcutRailButtonTooltip;
+    public string IconLabel => ProjectSettingsLabels.ShortcutIconLabel;
+    public string IconHint => ProjectSettingsLabels.ShortcutIconHint;
     public string ResourceLabel => ProjectSettingsLabels.ShortcutResourceLabel;
     public string ResourceHint => ProjectSettingsLabels.ShortcutResourceHint;
     public string InvalidResourceText => ProjectSettingsLabels.ShortcutInvalidResource;

@@ -2,35 +2,22 @@
   x:Class="Celbridge.ProjectSettings.Views.FeatureFlagsSectionView"
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  xmlns:vm="using:Celbridge.ProjectSettings.ViewModels">
+  xmlns:vm="using:Celbridge.ProjectSettings.ViewModels"
+  xmlns:controls="using:Celbridge.UserInterface.Views.Controls">
 
   <UserControl.Resources>
 
     <DataTemplate x:Key="FeatureFlagTemplate" x:DataType="vm:FeatureFlagItemViewModel">
-      <StackPanel Spacing="2">
-        <TextBlock Text="{x:Bind Title}"
-                   Style="{StaticResource FieldLabelTextStyle}" />
-        <ToggleSwitch HorizontalAlignment="Left"
-                      MinWidth="0"
-                      OnContent=""
-                      OffContent=""
-                      AutomationProperties.Name="{x:Bind Title}"
-                      IsOn="{x:Bind Enabled, Mode=TwoWay}" />
-        <TextBlock Text="{x:Bind Description}"
-                   Style="{StaticResource SupportingTextStyle}"
-                   TextWrapping="Wrap" />
-      </StackPanel>
+      <controls:SettingCheckBox AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                Title="{x:Bind Title}"
+                                Description="{x:Bind Description}"
+                                IsChecked="{x:Bind Enabled, Mode=TwoWay}" />
     </DataTemplate>
 
     <DataTemplate x:Key="FeatureFlagGroupTemplate" x:DataType="vm:FeatureFlagGroupViewModel">
-      <Expander HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Stretch"
-                Margin="0,0,0,8">
-        <Expander.Header>
-          <TextBlock Text="{x:Bind Title}"
-                     Style="{StaticResource ListItemTitleTextStyle}"
-                     VerticalAlignment="Center" />
-        </Expander.Header>
+      <StackPanel Spacing="8">
+        <TextBlock Text="{x:Bind Title}"
+                   Style="{StaticResource GroupHeadingTextStyle}" />
 
         <ItemsControl ItemsSource="{x:Bind Flags}"
                       ItemTemplate="{StaticResource FeatureFlagTemplate}">
@@ -40,13 +27,19 @@
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
         </ItemsControl>
-      </Expander>
+      </StackPanel>
     </DataTemplate>
 
   </UserControl.Resources>
 
   <ScrollViewer Padding="12">
     <ItemsControl ItemsSource="{x:Bind ViewModel.Groups}"
-                  ItemTemplate="{StaticResource FeatureFlagGroupTemplate}" />
+                  ItemTemplate="{StaticResource FeatureFlagGroupTemplate}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="24" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+    </ItemsControl>
   </ScrollViewer>
 </UserControl>

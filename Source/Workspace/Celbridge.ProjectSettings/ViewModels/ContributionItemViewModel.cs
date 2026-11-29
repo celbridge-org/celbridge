@@ -50,14 +50,14 @@ public sealed record ContributionItemInfo
     public ResourceKey? ManifestResource { get; init; }
 
     /// <summary>
-    /// Whether the contribution is opt-in. Governs whether the enable toggle writes an enabled marker
+    /// Whether the contribution is opt-in. Governs whether the enable checkbox writes an enabled marker
     /// (optional) or a disabled marker (recommended).
     /// </summary>
     public bool IsOptional { get; init; }
 
     /// <summary>
     /// Whether the project may turn this contribution on or off. False for a required contribution,
-    /// which is always active and shows no toggle.
+    /// which is always active and shows no checkbox.
     /// </summary>
     public bool CanToggle { get; init; }
 
@@ -80,7 +80,7 @@ public sealed record ContributionItemInfo
 
 /// <summary>
 /// One discovered contribution row under its package on the Packages section of Project Settings, carrying
-/// the contribution identity, an enable toggle, and the descriptor form fields.
+/// the contribution identity, an enable checkbox, and the descriptor form fields.
 /// </summary>
 public partial class ContributionItemViewModel : ObservableObject
 {
@@ -163,16 +163,11 @@ public partial class ContributionItemViewModel : ObservableObject
     public string ManifestFileName => _info.ManifestResource?.ResourceName ?? string.Empty;
 
     /// <summary>
-    /// The label beside the enable toggle, naming the contribution's type.
+    /// The label of the enable checkbox, naming the contribution's type.
     /// </summary>
     public string EnabledLabel => IsUtility ? ProjectSettingsLabels.UtilityEnabledLabel : ProjectSettingsLabels.DocumentEnabledLabel;
 
     public string ManifestLabel => ProjectSettingsLabels.ManifestLabel;
-
-    /// <summary>
-    /// The enable toggle's tooltip, naming the contribution's type.
-    /// </summary>
-    public string ToggleTooltip => IsUtility ? ProjectSettingsLabels.UtilityToggleTooltip : ProjectSettingsLabels.DocumentToggleTooltip;
 
     public string OpenManifestTooltip => ProjectSettingsLabels.OpenManifestTooltip;
 

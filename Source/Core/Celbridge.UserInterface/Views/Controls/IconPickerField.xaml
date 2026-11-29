@@ -5,9 +5,6 @@
   xmlns:controls="using:Celbridge.UserInterface.Views.Controls">
 
   <StackPanel Spacing="2">
-    <TextBlock Text="{x:Bind LabelString}"
-               Style="{StaticResource FieldLabelTextStyle}" />
-
     <Grid ColumnSpacing="4">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="20" />
@@ -26,6 +23,7 @@
       <TextBox x:Name="IconTextBox"
                Grid.Column="1"
                IsSpellCheckEnabled="False"
+               AutomationProperties.Name="{x:Bind LabelString}"
                Text="{x:Bind IconName, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                KeyDown="IconTextBox_KeyDown" />
 
@@ -37,10 +35,6 @@
         <controls:Icon IconName="bs-three-dots" FontSize="{StaticResource IconSizeMedium}" />
       </controls:IconButton>
     </Grid>
-
-    <TextBlock Text="{x:Bind HintString}"
-               Style="{StaticResource SupportingTextStyle}"
-               TextWrapping="Wrap" />
 
     <TextBlock x:Name="UnknownIconWarning"
                Text="{x:Bind UnknownIconString}"

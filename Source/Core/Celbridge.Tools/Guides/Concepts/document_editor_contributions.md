@@ -67,7 +67,10 @@ key          = "grid-size"
 type         = "number"
 default      = 16
 display-name = "MyEditor_Config_GridSize"
+description  = "MyEditor_Config_GridSize_Description"
 ```
+
+`display-name` is required and `description` is optional. Each value is a key in the package's `localization/en.json`, or plain text. The Packages section of Project Settings shows the display name as the setting's title, with the description under it.
 
 Types are `bool`, `string`, `number`, `enum` (with `values`), and `string-list`. Contribution tables set these keys; the host type-checks them against the descriptors and delivers the merged config to the editor on the `celbridge.options` channel (manifest `[options]`, overlaid with descriptor defaults, overlaid with the contribution's keys). Descriptor keys must not collide with the reserved deviation-entry keys (`package`, `contribution`, `disabled`, `enabled`).
 

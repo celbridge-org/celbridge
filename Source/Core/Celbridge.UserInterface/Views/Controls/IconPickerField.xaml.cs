@@ -6,7 +6,8 @@ namespace Celbridge.UserInterface.Views.Controls;
 
 /// <summary>
 /// The field a user names an icon in, used by every surface that asks for one so they cannot disagree
-/// about which names are accepted or what a name draws.
+/// about which names are accepted or what a name draws. The field shows no title or description, so a
+/// page puts the field in a SettingField.
 /// </summary>
 public sealed partial class IconPickerField : UserControl
 {
@@ -46,7 +47,6 @@ public sealed partial class IconPickerField : UserControl
     }
 
     public string LabelString => _stringLocalizer.GetString("IconPicker_FieldLabel");
-    public string HintString => _stringLocalizer.GetString("IconPicker_FieldHint");
     public string UnknownIconString => _stringLocalizer.GetString("IconPicker_UnknownIcon");
     public string BrowseTooltipString => _stringLocalizer.GetString("IconPicker_BrowseTooltip");
 

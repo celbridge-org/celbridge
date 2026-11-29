@@ -12,7 +12,8 @@ using Microsoft.Extensions.Localization;
 namespace Celbridge.Tests.ProjectSettings;
 
 /// <summary>
-/// Covers which package rows in the Packages section show a version beside the package name.
+/// Covers which package rows in the Packages section show a version beside the package name. Also covers the
+/// title and the description of each setting of a contribution.
 /// </summary>
 [TestFixture]
 public class PackagesSectionViewModelTests
@@ -114,9 +115,68 @@ public class PackagesSectionViewModelTests
         row.VersionText.Should().BeEmpty();
     }
 
-    private PackagesSectionViewModel CreateViewModel()
+    [Test]
+    public void Load_ContributionSetting_ShowsItsLocalizedTitleAndDescription()
     {
-        return new PackagesSectionViewModel(_context, Substitute.For<IPackageLocalizationService>());
+        var package = CreatePackageWithSetting("AcmeWidget_GridSize_Description");
+        _packageService.GetAllPackages().Returns([package]);
+
+        var packageLocalization = Substitute.For<IPackageLocalizationService>();
+        packageLocalization.LoadStrings(Arg.Any<PackageInfo>(), Arg.Any<string?>()).Returns(new Dictionary<string, string>
+        {
+            ["AcmeWidget_GridSize"] = "Cell Size",
+            ["AcmeWidget_GridSize_Description"] = "The size of each grid cell, in pixels."
+        });
+
+        var viewModel = CreateViewModel(packageLocalization);
+        viewModel.Load();
+
+        var field = viewModel.Packages.Single().Contributions.Single().ConfigFields.Should().ContainSingle().Subject;
+        field.DisplayName.Should().Be("Cell Size");
+        field.Description.Should().Be("The size of each grid cell, in pixels.");
+    }
+
+    [Test]
+    public void Load_ContributionSettingWithoutDescription_ShowsNoDescription()
+    {
+        var package = CreatePackageWithSetting(string.Empty);
+        _packageService.GetAllPackages().Returns([package]);
+
+        var packageLocalization = Substitute.For<IPackageLocalizationService>();
+        packageLocalization.LoadStrings(Arg.Any<PackageInfo>(), Arg.Any<string?>()).Returns(new Dictionary<string, string>());
+
+        var viewModel = CreateViewModel(packageLocalization);
+        viewModel.Load();
+
+        var field = viewModel.Packages.Single().Contributions.Single().ConfigFields.Should().ContainSingle().Subject;
+        field.Description.Should().BeEmpty();
+    }
+
+    private PackagesSectionViewModel CreateViewModel(IPackageLocalizationService? packageLocalization = null)
+    {
+        return new PackagesSectionViewModel(_context, packageLocalization ?? Substitute.For<IPackageLocalizationService>());
+    }
+
+    private static Package CreatePackageWithSetting(string settingDescription)
+    {
+        var package = CreatePackage("acme-widget", PackageOrigin.Project, SemanticVersion.Default);
+
+        var setting = new ConfigDescriptor
+        {
+            Key = "grid-size",
+            Type = ConfigValueType.Number,
+            DisplayName = "AcmeWidget_GridSize",
+            Description = settingDescription
+        };
+
+        var contribution = new EditorContribution
+        {
+            Package = package.Info,
+            Id = "widget",
+            ConfigDescriptors = [setting]
+        };
+
+        return package with { Editors = [contribution] };
     }
 
     private static Package CreatePackage(string name, PackageOrigin origin, SemanticVersion packageVersion)

@@ -41,7 +41,7 @@ public sealed record PackageItemInfo
 }
 
 /// <summary>
-/// One discovered package on the Packages section, with an enable/disable toggle and the contributions it
+/// One discovered package on the Packages section, with an enable checkbox and the contributions it
 /// ships nested beneath it. Disabling a package writes it to [celbridge.packages].disabled so it
 /// contributes nothing on reload.
 /// </summary>
@@ -104,8 +104,6 @@ public partial class PackageItemViewModel : ObservableObject
     /// File name of the package manifest, shown as the text of the link that opens it.
     /// </summary>
     public string ManifestFileName => _info.ManifestResource?.ResourceName ?? string.Empty;
-
-    public string ToggleTooltip => ProjectSettingsLabels.PackageToggleTooltip;
 
     public string EnabledLabel => ProjectSettingsLabels.PackageEnabledLabel;
 

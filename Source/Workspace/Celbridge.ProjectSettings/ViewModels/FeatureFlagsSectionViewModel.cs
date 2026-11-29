@@ -6,7 +6,7 @@ using Microsoft.Extensions.Localization;
 namespace Celbridge.ProjectSettings.ViewModels;
 
 /// <summary>
-/// Drives the Features section: every known feature flag, grouped by area, with a toggle. Edits write
+/// Drives the Features section: every known feature flag, grouped by area, with a checkbox. Edits write
 /// straight through to the .celbridge file.
 /// </summary>
 public class FeatureFlagsSectionViewModel : ProjectSettingsSectionViewModel
