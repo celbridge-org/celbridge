@@ -64,7 +64,8 @@
     margin-top: 4px;
 }
 
-.field input,
+/* :where() keeps the selector's specificity at .field input, so a page's own width rule still wins. */
+.field input:where(:not([type="checkbox"]):not([type="radio"])),
 .field textarea {
     width: 100%;
 }

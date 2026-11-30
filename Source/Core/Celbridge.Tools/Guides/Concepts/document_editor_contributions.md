@@ -172,7 +172,7 @@ Core tokens:
 
 Most editors can ignore `--cel-page-zoom`. On Windows the web engine folds the accessibility text size into the scale it renders at, so a CSS pixel in a WebView is larger than a device-independent pixel in the native chrome, and a box declared at 40px lands taller than the 40px XAML panel header beside it. Text is unaffected, because both stacks grow it by the same factor, and so is any box sized by its content. Only a fixed pixel dimension diverges. Where one has to line up with the native chrome, divide it: `height: calc(40px / var(--cel-page-zoom, 1))`. The tokens that mirror a native dimension already do this. A plain `40px` elsewhere is fine and stays consistent with everything else on the page.
 
-The stylesheet also imports the Cascadia Mono face and applies the UI font, base text color, and content background to `body`. It gives common form controls — `<button>`, `<select>`, `<textarea>`, text `<input>`, checkboxes/radios, and range sliders — an approximate native Fluent look with no markup beyond the plain element; add `class="cel-accent"` to a button for the filled accent (primary) variant. Text-level elements are themed too: `<a>` links take the accent color, `<code>`/`<pre>`/`<kbd>` use the mono font, and placeholders, `::selection`, and `<hr>` follow the theme. These are bare-element rules with the lowest specificity, so an editor overrides any of them by id or class. Larger components (tables, dialogs, cards) are intentionally not pre-styled — build them from the tokens. Icons are opt-in: link `/assets/bootstrap-icons/bootstrap-icons.css` and use the `bi` classes (the same icon font the native chrome uses).
+The stylesheet also imports the Cascadia Mono face and applies the UI font, base text color, and content background to `body`. It gives common form controls — `<button>`, `<select>`, `<textarea>`, text `<input>`, checkboxes/radios, and range sliders — an approximate native Fluent look with no markup beyond the plain element. Add `class="cel-accent"` to a button for the filled accent (primary) variant. The stylesheet draws each checkbox and radio button itself, so the control looks like Celbridge's own checkbox or radio button in every state, on every platform. The element stays a plain checkbox or radio button, so the browser still handles the control's events, value and keyboard input. In forced colors mode, for example Windows high contrast, the browser draws both controls in the system's colors. A range slider keeps the browser's drawing, in the accent color. Text-level elements are themed too: `<a>` links take the accent color, `<code>`/`<pre>`/`<kbd>` use the mono font, and placeholders, `::selection`, and `<hr>` follow the theme. These are bare-element rules with the lowest specificity, so an editor overrides any of them by id or class. Larger components (tables, dialogs, cards) are intentionally not pre-styled — build them from the tokens. Icons are opt-in: link `/assets/bootstrap-icons/bootstrap-icons.css` and use the `bi` classes (the same icon font the native chrome uses).
 
 Shared components sit above the bare-element rules. Each component mirrors a native control, so a WebView surface reads as a peer of the XAML panels beside the surface. The components are:
 
@@ -181,9 +181,10 @@ Shared components sit above the bare-element rules. Each component mirrors a nat
 - `.cel-info-bar`, a message with an icon that shows how severe the message is, covered below.
 - `.field`, a setting with a title, a description and a control, covered below.
 - `.cel-setting-checkbox`, an on/off setting, covered below.
+- `.cel-radio-group`, a setting that takes one of a few options, covered below.
 - The section switcher, covered below.
 
-`celbridge.css` links all of them. Each component is also served alone as `ui/<component>.css`. That sheet imports whatever the component is built on, so one link is enough. A component's sheet cannot carry the native look of a form control inside the component, because that look comes from the bare-element rules. The Utility Demo Editor is the reference for the settings pieces. Its Notes section shows fields and setting checkboxes, some with a description and some with only a title. The section also shows a message about a value. A project enables the editor in the Packages section of Project Settings. The console editor's settings surface is the reference for the rest. The surface is a real settings panel with real settings in it, built from these components and nothing else.
+`celbridge.css` links all of them. Each component is also served alone as `ui/<component>.css`. That sheet imports whatever the component is built on, so one link is enough. A component's sheet cannot carry the native look of a form control inside the component, because that look comes from the bare-element rules. The Utility Demo Editor is the reference for the settings pieces. Its Notes section shows fields, setting checkboxes and a radio group, some with a description and some with only a title. The section also shows a message about a value. A project enables the editor in the Packages section of Project Settings. The console editor's settings surface is the reference for the rest. The surface is a real settings panel with real settings in it, built from these components and nothing else.
 
 ### Info bars
 
@@ -284,7 +285,27 @@ An on/off setting is a `.cel-setting-checkbox`, which matches the native setting
 </label>
 ```
 
-A setting that disables an item in a card goes at the top of the card's body, never in the card's header. Radio buttons and sliders take the accent color from the bare-element rules, and have no shared component yet.
+A setting that disables an item in a card goes at the top of the card's body, never in the card's header.
+
+### Radio groups
+
+A setting that takes one of a few options is a `.cel-radio-group`. The group is a field, and the field's control is a list of radio buttons. The legend is the setting's title, so a screen reader reads the title with each option. The description is optional, as in any field. The whole label of an option selects the option.
+
+```html
+<fieldset class="field cel-radio-group">
+  <legend class="field-label">Text Size</legend>
+  <label class="cel-radio-option">
+    <input type="radio" name="text-size" value="small">
+    <span class="cel-radio-option-text">Small</span>
+  </label>
+  <label class="cel-radio-option">
+    <input type="radio" name="text-size" value="medium" checked>
+    <span class="cel-radio-option-text">Medium</span>
+  </label>
+</fieldset>
+```
+
+Give each group's radio buttons their own `name`. Set `disabled` on the fieldset to disable every option. A disabled group dims the group's title, description and options.
 
 ### Field help
 

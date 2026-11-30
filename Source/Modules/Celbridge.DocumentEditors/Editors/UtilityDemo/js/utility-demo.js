@@ -15,16 +15,19 @@ const notesCount = document.getElementById('notes-count');
 const fontSelect = document.getElementById('font-select');
 const wrapLinesCheckbox = document.getElementById('wrap-lines');
 const checkSpellingCheckbox = document.getElementById('check-spelling');
+const textSizeGroup = document.getElementById('text-size');
+const textSizeRadios = Array.from(textSizeGroup.querySelectorAll('input[type="radio"]'));
 const showNotesButton = document.getElementById('show-notes');
 const togglePipButton = document.getElementById('toggle-pip');
 
 const switcher = attachSectionSwitcher(document.getElementById('demo-switcher'));
 
 // The settings of a file with none recorded. The template records none.
-const DEFAULT_SETTINGS = { font: 'mono', wrapLines: true, checkSpelling: false };
+const DEFAULT_SETTINGS = { font: 'mono', wrapLines: true, checkSpelling: false, textSize: 'medium' };
 
-// A file may record any font the Font dropdown offers.
+// A file may record any font the Font dropdown offers, and any size the Text Size group offers.
 const FONTS = Array.from(fontSelect.options, (option) => option.value);
+const TEXT_SIZES = textSizeRadios.map((radio) => radio.value);
 
 // Gates change notifications while the document is read-only or being loaded by the framework, so a
 // non-user write does not schedule an auto-save.
@@ -36,6 +39,7 @@ function applyReadOnlyState(readOnly) {
     fontSelect.disabled = readOnly;
     wrapLinesCheckbox.disabled = readOnly;
     checkSpellingCheckbox.disabled = readOnly;
+    textSizeGroup.disabled = readOnly;
 }
 
 // Reads the notes and the settings beside them from the file's content. A setting missing from the file, or
@@ -71,6 +75,9 @@ function parseState(content) {
     if (typeof parsed.checkSpelling === 'boolean') {
         state.checkSpelling = parsed.checkSpelling;
     }
+    if (TEXT_SIZES.includes(parsed.textSize)) {
+        state.textSize = parsed.textSize;
+    }
 
     return state;
 }
@@ -81,7 +88,12 @@ function serializeState() {
         font: fontSelect.value,
         wrapLines: wrapLinesCheckbox.checked,
         checkSpelling: checkSpellingCheckbox.checked,
+        textSize: selectedTextSize(),
     });
+}
+
+function selectedTextSize() {
+    return textSizeRadios.find((radio) => radio.checked).value;
 }
 
 function applyState(state) {
@@ -89,14 +101,20 @@ function applyState(state) {
     fontSelect.value = state.font;
     wrapLinesCheckbox.checked = state.wrapLines;
     checkSpellingCheckbox.checked = state.checkSpelling;
+    for (const radio of textSizeRadios) {
+        radio.checked = radio.value === state.textSize;
+    }
     applySettings();
     updateCount();
 }
 
-// Applies the Font, Wrap Lines and Check Spelling settings to the Notes text box.
+// Applies the Font, Wrap Lines, Check Spelling and Text Size settings to the Notes text box.
 function applySettings() {
+    const textSize = selectedTextSize();
     notesInput.classList.toggle('proportional', fontSelect.value === 'ui');
     notesInput.classList.toggle('no-wrap', !wrapLinesCheckbox.checked);
+    notesInput.classList.toggle('text-small', textSize === 'small');
+    notesInput.classList.toggle('text-large', textSize === 'large');
     notesInput.spellcheck = checkSpellingCheckbox.checked;
 }
 
@@ -120,7 +138,7 @@ notesInput.addEventListener('input', () => {
     notifyChanged();
 });
 
-for (const control of [fontSelect, wrapLinesCheckbox, checkSpellingCheckbox]) {
+for (const control of [fontSelect, wrapLinesCheckbox, checkSpellingCheckbox, ...textSizeRadios]) {
     control.addEventListener('change', () => {
         applySettings();
         notifyChanged();

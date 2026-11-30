@@ -16,9 +16,17 @@ body {
     resize: vertical;
 }
 
-/* The Font and Wrap Lines settings each add one of these classes to the Notes text box. */
+/* The Font, Wrap Lines and Text Size settings each add one of these classes to the Notes text box. */
 #notes-input.proportional {
     font-family: var(--cel-font-ui);
+}
+
+#notes-input.text-small {
+    font-size: var(--cel-font-size-small);
+}
+
+#notes-input.text-large {
+    font-size: var(--cel-font-size-heading);
 }
 
 #notes-input.no-wrap {

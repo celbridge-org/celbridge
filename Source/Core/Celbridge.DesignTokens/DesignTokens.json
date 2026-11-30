@@ -412,20 +412,52 @@
           "darkComment": "Lifted well clear of the surfaces, because the mid blue the fill needs is the wrong end of the range for something drawn at text size."
         },
         "accent-hover": {
-          "targets": ["css"],
+          "targets": ["xaml", "css"],
+          "xaml": "AccentHoverColor",
+          "xamlAliases": [
+            "CheckBoxCheckBackgroundFillCheckedPointerOver",
+            "CheckBoxCheckBackgroundStrokeCheckedPointerOver",
+            "CheckBoxCheckBackgroundFillIndeterminatePointerOver",
+            "CheckBoxCheckBackgroundStrokeIndeterminatePointerOver",
+            "RadioButtonOuterEllipseCheckedFillPointerOver",
+            "RadioButtonOuterEllipseCheckedStrokePointerOver"
+          ],
           "css": "--cel-accent-hover",
           "light": "#006CBF",
           "dark": "#1B62CF",
           "published": true,
-          "comment": "The accent under the pointer, for the web surfaces. It darkens on both themes, which is the direction that protects the white over it. The native side has no counterpart because WinUI derives its own hover from the accent ramp."
+          "comment": "The accent under the pointer. It darkens on both themes, which is the direction that protects the white over it. WinUI's keys for a checked checkbox or radio button under the pointer point here too, so XAML and the web drawing read one value. Other native controls derive their hover from the accent ramp."
         },
         "accent-pressed": {
-          "targets": ["css"],
+          "targets": ["xaml", "css"],
+          "xaml": "AccentPressedColor",
+          "xamlAliases": [
+            "CheckBoxCheckBackgroundFillCheckedPressed",
+            "CheckBoxCheckBackgroundStrokeCheckedPressed",
+            "CheckBoxCheckBackgroundFillIndeterminatePressed",
+            "CheckBoxCheckBackgroundStrokeIndeterminatePressed",
+            "RadioButtonOuterEllipseCheckedFillPressed",
+            "RadioButtonOuterEllipseCheckedStrokePressed"
+          ],
           "css": "--cel-accent-pressed",
           "light": "#0060AA",
           "dark": "#1854B3",
           "published": true,
           "comment": "A second step along the hover direction, so a press reads as further travel rather than a different colour."
+        },
+        "accent-disabled": {
+          "targets": ["xaml", "css"],
+          "xaml": "AccentDisabledColor",
+          "xamlAliases": [
+            "CheckBoxCheckBackgroundFillCheckedDisabled",
+            "CheckBoxCheckBackgroundFillIndeterminateDisabled",
+            "RadioButtonOuterEllipseCheckedFillDisabled",
+            "RadioButtonOuterEllipseCheckedStrokeDisabled"
+          ],
+          "css": "--cel-accent-disabled",
+          "light": "#37000000",
+          "dark": "#28FFFFFF",
+          "comment": "The fill of a disabled checked checkbox or radio button, in place of the accent. WinUI's own value, AccentFillColorDisabled, so the web drawing and WinUI's read one value."
         },
         "accent-text": {
           "targets": ["xaml", "css"],
@@ -449,7 +481,20 @@
           "css": "--cel-accent-text",
           "value": "#FFFFFF",
           "published": true,
-          "comment": "Whatever is drawn over an accent fill. One value rather than a pair: both accents are dark enough to carry white, which is what choosing a mid blue on the dark theme buys. WinUI holds a fixed black-on-dark, white-on-light pair for text over its own accent fills, so anything left on its default reads black where ours read white. Four things WinUI draws over an accent fill are redirected here: the accent button's text, the checkbox's check mark, the radio button's dot and the mark on the informational info bar's icon. Each control's template reads the color by key. The button, the checkbox and the radio button read a key for each of the rest, hover and press states. The disabled states keep WinUI's colors, because this palette has no disabled tone. What stays out of reach is a style binding TextOnAccentFillColorPrimaryBrush itself, which WinUI reaches through a StaticResource alias captured at parse time."
+          "comment": "Whatever is drawn over an accent fill. One value rather than a pair: both accents are dark enough to carry white, which is what choosing a mid blue on the dark theme buys. WinUI holds a fixed black-on-dark, white-on-light pair for text over its own accent fills, so anything left on its default reads black where ours read white. Four things WinUI draws over an accent fill are redirected here: the accent button's text, the checkbox's check mark, the radio button's dot and the mark on the informational info bar's icon. Each control's template reads the color by key. The button, the checkbox and the radio button read a key for each of the rest, hover and press states. A disabled checkbox or radio button takes accent-text-disabled, and a disabled accent button keeps WinUI's colors. What stays out of reach is a style binding TextOnAccentFillColorPrimaryBrush itself, which WinUI reaches through a StaticResource alias captured at parse time."
+        },
+        "accent-text-disabled": {
+          "targets": ["xaml", "css"],
+          "xaml": "AccentTextDisabledColor",
+          "xamlAliases": [
+            "CheckBoxCheckGlyphForegroundCheckedDisabled",
+            "CheckBoxCheckGlyphForegroundIndeterminateDisabled",
+            "RadioButtonCheckGlyphFillDisabled"
+          ],
+          "css": "--cel-accent-text-disabled",
+          "light": "#FFFFFF",
+          "dark": "#87FFFFFF",
+          "comment": "The check mark or the dot over accent-disabled. WinUI's own value for the check mark, TextOnAccentFillColorDisabled. WinUI draws a disabled radio button's dot in black on the dark theme, so the dot takes this value too, and matches the check mark."
         },
         "text-primary": {
           "targets": ["css"],
@@ -529,6 +574,81 @@
           "light": "#E5E5E5",
           "dark": "#323335",
           "published": true
+        }
+      }
+    },
+
+    {
+      "comment": [
+        "The border and the fill of an unchecked checkbox or radio button, at rest, under the pointer and pressed, and the border of a disabled one. The values are WinUI's own, and WinUI's keys for the two controls point here, so the web drawing in celbridge.css and WinUI's read one value for each color.",
+        "The border is stronger than a text box's, so a small control reads against the surface behind it. A pressed control's border takes the disabled tone, as WinUI's does. A disabled unchecked control has no fill."
+      ],
+      "tokens": {
+        "control-strong-border": {
+          "targets": ["xaml", "css"],
+          "xaml": "ControlStrongBorderColor",
+          "xamlAliases": [
+            "CheckBoxCheckBackgroundStrokeUnchecked",
+            "CheckBoxCheckBackgroundStrokeUncheckedPointerOver",
+            "RadioButtonOuterEllipseStroke",
+            "RadioButtonOuterEllipseStrokePointerOver"
+          ],
+          "css": "--cel-control-strong-border",
+          "light": "#72000000",
+          "dark": "#8BFFFFFF",
+          "comment": "WinUI's ControlStrongStrokeColorDefault."
+        },
+        "control-strong-border-disabled": {
+          "targets": ["xaml", "css"],
+          "xaml": "ControlStrongBorderDisabledColor",
+          "xamlAliases": [
+            "CheckBoxCheckBackgroundStrokeUncheckedPressed",
+            "CheckBoxCheckBackgroundStrokeUncheckedDisabled",
+            "CheckBoxCheckBackgroundStrokeCheckedDisabled",
+            "CheckBoxCheckBackgroundStrokeIndeterminateDisabled",
+            "RadioButtonOuterEllipseStrokePressed",
+            "RadioButtonOuterEllipseStrokeDisabled"
+          ],
+          "css": "--cel-control-strong-border-disabled",
+          "light": "#37000000",
+          "dark": "#28FFFFFF",
+          "comment": "WinUI's ControlStrongStrokeColorDisabled."
+        },
+        "control-alt-background": {
+          "targets": ["xaml", "css"],
+          "xaml": "ControlAltBackgroundColor",
+          "xamlAliases": [
+            "CheckBoxCheckBackgroundFillUnchecked",
+            "RadioButtonOuterEllipseFill"
+          ],
+          "css": "--cel-control-alt-bg",
+          "light": "#06000000",
+          "dark": "#19000000",
+          "comment": "WinUI's ControlAltFillColorSecondary."
+        },
+        "control-alt-hover-background": {
+          "targets": ["xaml", "css"],
+          "xaml": "ControlAltHoverBackgroundColor",
+          "xamlAliases": [
+            "CheckBoxCheckBackgroundFillUncheckedPointerOver",
+            "RadioButtonOuterEllipseFillPointerOver"
+          ],
+          "css": "--cel-control-alt-hover-bg",
+          "light": "#0F000000",
+          "dark": "#0BFFFFFF",
+          "comment": "WinUI's ControlAltFillColorTertiary."
+        },
+        "control-alt-pressed-background": {
+          "targets": ["xaml", "css"],
+          "xaml": "ControlAltPressedBackgroundColor",
+          "xamlAliases": [
+            "CheckBoxCheckBackgroundFillUncheckedPressed",
+            "RadioButtonOuterEllipseFillPressed"
+          ],
+          "css": "--cel-control-alt-pressed-bg",
+          "light": "#18000000",
+          "dark": "#12FFFFFF",
+          "comment": "WinUI's ControlAltFillColorQuarternary."
         }
       }
     },

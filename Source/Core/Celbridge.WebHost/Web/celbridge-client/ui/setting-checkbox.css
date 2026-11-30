@@ -26,20 +26,22 @@
     display: none;
 }
 
-/* The box sits level with the title's first line. */
+/* The box is the size of the native checkbox's box. */
 .cel-setting-checkbox input[type="checkbox"] {
     flex: none;
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
     margin: 0;
     cursor: inherit;
 }
 
+/* The padding centers the title's first line on the box. */
 .cel-setting-checkbox-text {
     display: flex;
     flex-direction: column;
     gap: 2px;
     min-width: 0;
+    padding-top: 2px;
 }
 
 .cel-setting-checkbox-title {

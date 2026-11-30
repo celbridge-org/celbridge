@@ -45,7 +45,8 @@
 
                 <!-- The reference for the shared settings pieces. A field shows a title, an optional
                      description, the control and an optional message about the value. A setting checkbox is
-                     an on/off setting. A setting with a title that says enough has no description. -->
+                     an on/off setting. A radio group is a setting that takes one of a few options. A setting
+                     with a title that says enough has no description. -->
                 <section data-section="notes">
                     <label class="field">
                         <span class="field-label">Notes</span>
@@ -79,6 +80,22 @@
                             <span class="cel-setting-checkbox-title">Check Spelling</span>
                         </span>
                     </label>
+
+                    <fieldset id="text-size" class="field cel-radio-group">
+                        <legend class="field-label">Text Size</legend>
+                        <label class="cel-radio-option">
+                            <input type="radio" name="text-size" value="small">
+                            <span class="cel-radio-option-text">Small</span>
+                        </label>
+                        <label class="cel-radio-option">
+                            <input type="radio" name="text-size" value="medium" checked>
+                            <span class="cel-radio-option-text">Medium</span>
+                        </label>
+                        <label class="cel-radio-option">
+                            <input type="radio" name="text-size" value="large">
+                            <span class="cel-radio-option-text">Large</span>
+                        </label>
+                    </fieldset>
                 </section>
 
                 <section data-section="storage" hidden>
@@ -93,7 +110,8 @@
                         <span class="field-description">The JSON envelope onRequestSave writes, after an edit
                             calls document.notifyChanged(). It holds the notes and the settings beside
                             them.</span>
-                        <p class="storage-value">{"text": "...", "font": "mono", "wrapLines": true, "checkSpelling": false}</p>
+                        <p class="storage-value">{"text": "...", "font": "mono", "wrapLines": true, "checkSpelling": false,
+                            "textSize": "medium"}</p>
                     </div>
                     <div class="field">
                         <span class="field-label">View State</span>

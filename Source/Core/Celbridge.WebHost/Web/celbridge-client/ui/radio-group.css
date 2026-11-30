@@ -1,0 +1,70 @@
+/* One of the shared components celbridge.css links. A page can link this sheet beside celbridge-tokens.css to take
+   the component alone, without the bare-element control rules. */
+
+@import url('/assets/celbridge-client/ui/field.css');
+
+/* Radio group: a setting that takes one of a few options. The group is a field, and the field's control is a
+   list of radio buttons. The legend is the field's label. A screen reader announces the setting's title with each
+   option. Use as:
+     <fieldset class="field cel-radio-group">
+       <legend class="field-label">Text Size</legend>
+       <span class="field-description">Sets the size of the text in the Notes box.</span>
+       <label class="cel-radio-option">
+         <input type="radio" name="text-size" value="small">
+         <span class="cel-radio-option-text">Small</span>
+       </label>
+       <label class="cel-radio-option">
+         <input type="radio" name="text-size" value="medium" checked>
+         <span class="cel-radio-option-text">Medium</span>
+       </label>
+     </fieldset>
+   A click anywhere on an option's label selects the option. Disabling the fieldset disables every option. */
+.cel-radio-group {
+    min-width: 0;
+    margin-inline: 0;
+    padding: 0;
+    border: none;
+}
+
+.cel-radio-group > legend {
+    padding: 0;
+}
+
+/* The radio button sits beside the first line of the option's text. */
+.cel-radio-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 8px;
+    cursor: pointer;
+}
+
+/* The first option sits 4 pixels under the title or the description, like a field's control. */
+.cel-radio-group > legend + .cel-radio-option,
+.cel-radio-group > .field-description + .cel-radio-option {
+    margin-top: 0;
+}
+
+.cel-radio-option input[type="radio"] {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    cursor: inherit;
+}
+
+/* Each line of the option's text is as tall as the radio button, so the first line centers on the button. */
+.cel-radio-option-text {
+    line-height: 20px;
+    color: var(--cel-text-primary);
+}
+
+/* A disabled group dims the group's title, description and option text. */
+.cel-radio-group:disabled .cel-radio-option {
+    cursor: default;
+}
+
+.cel-radio-group:disabled > :is(legend, .field-description),
+.cel-radio-group:disabled .cel-radio-option-text {
+    opacity: 0.5;
+}
