@@ -128,6 +128,11 @@
     </Setter>
   </Style>
 
+  <!-- An implicit style applies only to the exact type it targets, so the Fluent checkbox style skips a subclass of
+       CheckBox. This style gives SettingCheckBox the Fluent style. Without it, Windows draws SettingCheckBox from
+       WinUI's built-in style, which has square corners. -->
+  <Style TargetType="controls:SettingCheckBox" BasedOn="{StaticResource DefaultCheckBoxStyle}"/>
+
   <!-- A count carried beside an icon. -->
   <Style x:Key="BadgeCountTextStyle" TargetType="TextBlock">
     <Setter Property="FontSize" Value="{StaticResource FontSizeSmall}"/>
