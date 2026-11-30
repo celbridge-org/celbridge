@@ -9,7 +9,7 @@ using Microsoft.Extensions.Localization;
 namespace Celbridge.Tests.UserInterface;
 
 /// <summary>
-/// Unit tests for the Web section of the Settings dialog. The Developer Tools toggle shows and writes the
+/// Unit tests for the Web section of the Settings dialog. The Developer Tools checkbox shows and writes the
 /// application setting. The clear is confirmed in the section itself. The clear runs through the command service, so
 /// the tests assert the commands the view model sends.
 /// </summary>
@@ -38,7 +38,7 @@ public class WebViewSettingsViewModelTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public void DeveloperToolsToggle_ShowsTheSettingAndWritesNothing(bool isSettingEnabled)
+    public void DeveloperToolsCheckBox_ShowsTheSettingAndWritesNothing(bool isSettingEnabled)
     {
         _settingsService.Get(SettingCatalog.Application.DeveloperTools).Returns(isSettingEnabled);
 
@@ -50,7 +50,7 @@ public class WebViewSettingsViewModelTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public void SwitchingTheDeveloperToolsToggle_WritesTheSetting(bool isSettingEnabled)
+    public void ClickingTheDeveloperToolsCheckBox_WritesTheSetting(bool isSettingEnabled)
     {
         _settingsService.Get(SettingCatalog.Application.DeveloperTools).Returns(isSettingEnabled);
         var viewModel = CreateViewModel();

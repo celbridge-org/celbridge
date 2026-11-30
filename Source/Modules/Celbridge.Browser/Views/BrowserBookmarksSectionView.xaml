@@ -35,43 +35,33 @@
     <DataTemplate x:Key="BookmarkBodyTemplate" x:DataType="vm:BrowserBookmarkViewModel">
       <StackPanel Spacing="12">
 
-        <StackPanel Spacing="2">
-          <TextBlock Text="{x:Bind UrlLabel}"
-                     Style="{StaticResource FieldLabelTextStyle}" />
-          <TextBox IsSpellCheckEnabled="False"
-                   AutomationProperties.AutomationId="BookmarkUrlField"
-                   AutomationProperties.Name="{x:Bind UrlLabel}"
-                   PlaceholderText="{x:Bind UrlPlaceholder}"
-                   Text="{x:Bind Url, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                   KeyDown="CommitField_KeyDown" />
-          <TextBlock Text="{x:Bind InvalidUrlText}"
-                     Style="{StaticResource SupportingTextStyle}"
-                     Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                     TextWrapping="Wrap"
-                     Visibility="{x:Bind IsUrlInvalid, Mode=OneWay}" />
-        </StackPanel>
+        <controls:SettingField Title="{x:Bind UrlLabel}">
+          <StackPanel Spacing="2">
+            <TextBox IsSpellCheckEnabled="False"
+                     AutomationProperties.AutomationId="BookmarkUrlField"
+                     AutomationProperties.Name="{x:Bind UrlLabel}"
+                     PlaceholderText="{x:Bind UrlPlaceholder}"
+                     Text="{x:Bind Url, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                     KeyDown="CommitField_KeyDown" />
+            <TextBlock Text="{x:Bind InvalidUrlText}"
+                       Style="{StaticResource SupportingTextStyle}"
+                       Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                       TextWrapping="Wrap"
+                       Visibility="{x:Bind IsUrlInvalid, Mode=OneWay}" />
+          </StackPanel>
+        </controls:SettingField>
 
-        <StackPanel Spacing="2">
-          <TextBlock Text="{x:Bind NameLabel}"
-                     Style="{StaticResource FieldLabelTextStyle}" />
+        <controls:SettingField Title="{x:Bind NameLabel}">
           <TextBox IsSpellCheckEnabled="False"
+                   AutomationProperties.Name="{x:Bind NameLabel}"
                    PlaceholderText="{x:Bind NamePlaceholder}"
                    Text="{x:Bind Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                    KeyDown="CommitField_KeyDown" />
-        </StackPanel>
+        </controls:SettingField>
 
-        <StackPanel Spacing="2">
-          <TextBlock Text="{x:Bind OpenOnStartLabel}"
-                     Style="{StaticResource FieldLabelTextStyle}" />
-          <ToggleSwitch MinWidth="0"
-                        OnContent=""
-                        OffContent=""
-                        AutomationProperties.Name="{x:Bind OpenOnStartLabel}"
-                        IsOn="{x:Bind OpenOnStart, Mode=TwoWay}" />
-          <TextBlock Text="{x:Bind OpenOnStartHint}"
-                     Style="{StaticResource SupportingTextStyle}"
-                     TextWrapping="Wrap" />
-        </StackPanel>
+        <controls:SettingCheckBox Title="{x:Bind OpenOnStartLabel}"
+                                  Description="{x:Bind OpenOnStartDescription}"
+                                  IsChecked="{x:Bind OpenOnStart, Mode=TwoWay}" />
 
       </StackPanel>
     </DataTemplate>

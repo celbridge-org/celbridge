@@ -2,28 +2,18 @@
     x:Class="Celbridge.UserInterface.Views.AppearanceSettingsView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Celbridge.UserInterface.Views.Controls"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">
 
-  <StackPanel Spacing="24">
+  <StackPanel Spacing="20">
 
-    <Grid ColumnSpacing="24">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="120"/>
-        <ColumnDefinition Width="Auto"/>
-      </Grid.ColumnDefinitions>
-
-      <TextBlock Text="{x:Bind ApplicationThemeString}"
-                 Style="{StaticResource FieldLabelTextStyle}"
-                 VerticalAlignment="Center"/>
-
-      <ComboBox Grid.Column="1"
-                VerticalAlignment="Center"
-                HorizontalAlignment="Left"
+    <controls:SettingField Title="{x:Bind ApplicationThemeString}">
+      <ComboBox HorizontalAlignment="Left"
                 AutomationProperties.Name="{x:Bind ApplicationThemeString}"
                 ItemsSource="{x:Bind ViewModel.ThemeOptions}"
                 SelectedItem="{x:Bind ViewModel.SelectedTheme, Mode=TwoWay}"
                 DisplayMemberPath="DisplayName"/>
-    </Grid>
+    </controls:SettingField>
 
   </StackPanel>
 </UserControl>

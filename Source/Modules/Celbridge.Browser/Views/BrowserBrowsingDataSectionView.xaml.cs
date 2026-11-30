@@ -6,15 +6,15 @@ using Microsoft.Extensions.Localization;
 namespace Celbridge.Browser.Views;
 
 /// <summary>
-/// The Browsing Data section of the browser settings: what the shared web profile contains, and the way to
-/// the Application Settings that clear it.
+/// The Browsing Data section of a browser document's settings. The section's button opens the Web section of
+/// Application Settings, where the browsing data is cleared.
 /// </summary>
 public sealed partial class BrowserBrowsingDataSectionView : UserControl
 {
     private readonly IStringLocalizer _stringLocalizer;
     private readonly ICommandService _commandService;
 
-    public string BrowsingDataHintString => _stringLocalizer.GetString("Browser_Settings_BrowsingDataHint");
+    public string OpenApplicationSettingsDescriptionString => _stringLocalizer.GetString("Browser_Settings_OpenApplicationSettingsDescription");
     public string OpenApplicationSettingsString => _stringLocalizer.GetString("Browser_Settings_OpenApplicationSettings");
 
     public BrowserBrowsingDataSectionView()

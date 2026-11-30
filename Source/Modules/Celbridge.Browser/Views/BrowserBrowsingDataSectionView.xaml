@@ -7,15 +7,15 @@
     <!-- A pointer rather than a clear action: every web view in the application shares one profile, so
          clearing is application-wide and belongs in Application Settings where it cannot read as
          per-document. -->
-    <StackPanel Spacing="12">
-
-        <TextBlock Text="{x:Bind BrowsingDataHintString}"
-                   Style="{StaticResource SupportingTextStyle}"
-                   TextWrapping="Wrap" />
+    <StackPanel Spacing="8">
 
         <Button HorizontalAlignment="Left"
                 Content="{x:Bind OpenApplicationSettingsString}"
                 Click="OpenApplicationSettingsButton_Click" />
+
+        <TextBlock Text="{x:Bind OpenApplicationSettingsDescriptionString}"
+                   Style="{StaticResource SupportingTextStyle}"
+                   TextWrapping="Wrap" />
 
     </StackPanel>
 </UserControl>

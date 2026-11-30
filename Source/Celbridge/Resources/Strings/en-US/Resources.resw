@@ -620,8 +620,8 @@ This file could not be saved</value>
   <data name="Settings_WebView_ClearBrowsingData" xml:space="preserve">
     <value>Clear Browsing Data</value>
   </data>
-  <data name="Settings_WebView_ClearBrowsingDataHint" xml:space="preserve">
-    <value>Every web page in Celbridge shares one set of cookies, cached credentials, site data and cache, so this clears them everywhere rather than just for the current document.</value>
+  <data name="Settings_WebView_ClearBrowsingDataDescription" xml:space="preserve">
+    <value>Clears the cookies, site data and cache of every web page in Celbridge.</value>
   </data>
   <data name="Settings_WebView_ClearConfirmMessage" xml:space="preserve">
     <value>Clear the cookies, cached credentials, site data and cache shared by every web page in Celbridge? You will be signed out of any sites you are signed in to. This cannot be undone.</value>
@@ -692,8 +692,8 @@ This file could not be saved</value>
   <data name="Browser_UrlBar_SettingsTooltip" xml:space="preserve">
     <value>Browser Settings</value>
   </data>
-  <data name="Browser_Settings_BrowsingDataHint" xml:space="preserve">
-    <value>Clear the browsing data from the application settings.</value>
+  <data name="Browser_Settings_OpenApplicationSettingsDescription" xml:space="preserve">
+    <value>The Clear Browsing Data button is in the Web section of Application Settings.</value>
   </data>
   <data name="Browser_Settings_OpenApplicationSettings" xml:space="preserve">
     <value>Open Application Settings</value>
@@ -728,8 +728,8 @@ This file could not be saved</value>
   <data name="Browser_Settings_BookmarkOpenOnStartLabel" xml:space="preserve">
     <value>Open on Start</value>
   </data>
-  <data name="Browser_Settings_BookmarkOpenOnStartHint" xml:space="preserve">
-    <value>Opens in a tab when this document opens</value>
+  <data name="Browser_Settings_BookmarkOpenOnStartDescription" xml:space="preserve">
+    <value>Opens the bookmark in a tab when this document opens.</value>
   </data>
   <data name="Browser_Placeholder_LoadFailed" xml:space="preserve">
     <value>This page could not be loaded.</value>
