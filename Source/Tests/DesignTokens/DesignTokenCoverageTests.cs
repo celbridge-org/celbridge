@@ -77,8 +77,6 @@ public class DesignTokenCoverageTests
     [
         "AccentButtonStyle",
         "ApplicationPageBackgroundThemeBrush",
-        "CardBackgroundFillColorDefaultBrush",
-        "CardStrokeColorDefaultBrush",
         "LayerFillColorDefaultBrush",
         "OverlayCornerRadius",
         "SubtleFillColorSecondaryBrush",

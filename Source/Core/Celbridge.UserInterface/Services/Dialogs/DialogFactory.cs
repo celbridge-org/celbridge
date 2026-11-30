@@ -16,7 +16,7 @@ public class DialogFactory : IDialogFactory
             MessageText = messageText
         };
 
-        return WithFocusGuard(dialog);
+        return PrepareDialog(dialog);
     }
 
     public IConfirmationDialog CreateConfirmationDialog(string titleText, string messageText, ConfirmationDialogOptions? options = null)
@@ -43,31 +43,31 @@ public class DialogFactory : IDialogFactory
             dialog.IsDestructive = options.IsDestructive;
         }
 
-        return WithFocusGuard(dialog);
+        return PrepareDialog(dialog);
     }
 
     public IProgressDialog CreateProgressDialog()
     {
         var dialog = new ProgressDialog();
-        return WithFocusGuard(dialog);
+        return PrepareDialog(dialog);
     }
 
     public ISettingsDialog CreateSettingsDialog(string sectionKey)
     {
         var dialog = new SettingsDialog(sectionKey);
-        return WithFocusGuard(dialog);
+        return PrepareDialog(dialog);
     }
 
     public IAboutDialog CreateAboutDialog()
     {
         var dialog = new AboutDialog();
-        return WithFocusGuard(dialog);
+        return PrepareDialog(dialog);
     }
 
     public INewProjectDialog CreateNewProjectDialog()
     {
         var dialog = new NewProjectDialog();
-        return WithFocusGuard(dialog);
+        return PrepareDialog(dialog);
     }
 
     public IInputTextDialog CreateInputTextDialog(string titleText, string messageText, string defaultText, Range selectionRange, IValidator validator, string? submitButtonKey = null)
@@ -86,7 +86,7 @@ public class DialogFactory : IDialogFactory
         dialog.ViewModel.Validator = validator;
         dialog.SetDefaultText(defaultText, selectionRange);
 
-        return WithFocusGuard(dialog);
+        return PrepareDialog(dialog);
     }
 
     public INewFileDialog CreateNewFileDialog(string defaultFileName, Range selectionRange, IValidator validator)
@@ -96,14 +96,14 @@ public class DialogFactory : IDialogFactory
         dialog.ViewModel.Validator = validator;
         dialog.SetDefaultFileName(defaultFileName, selectionRange);
 
-        return WithFocusGuard(dialog);
+        return PrepareDialog(dialog);
     }
 
     public IResourcePickerDialog CreateResourcePickerDialog(ResourcePickerOptions options)
     {
         var dialog = new ResourcePickerDialog();
         dialog.ViewModel.Initialize(options);
-        return WithFocusGuard(dialog);
+        return PrepareDialog(dialog);
     }
 
     public IDownloadFileDialog CreateDownloadFileDialog(
@@ -114,7 +114,7 @@ public class DialogFactory : IDialogFactory
     {
         var dialog = new DownloadFileDialog();
         dialog.ViewModel.Initialize(fileName, sourceUrl, downloadFolder, rememberedChoice);
-        return WithFocusGuard(dialog);
+        return PrepareDialog(dialog);
     }
 
     public IIconPickerDialog CreateIconPickerDialog(string searchText = "")
@@ -122,14 +122,18 @@ public class DialogFactory : IDialogFactory
         var dialog = new IconPickerDialog();
         dialog.ViewModel.Initialize(searchText);
 
-        return WithFocusGuard(dialog);
+        return PrepareDialog(dialog);
     }
 
-    // Attaches the shared focus guard to every dialog this factory creates and returns the dialog. Centralised
-    // here because the factory is the single place dialogs are constructed, so no dialog author has to remember
-    // to wire up focus handling for a new dialog.
-    private static T WithFocusGuard<T>(T dialog) where T : ContentDialog
+    // Gives every dialog this factory creates the Fluent dialog style and the shared focus guard, and returns the
+    // dialog. The factory is the one place that constructs dialogs, so a new dialog needs no code for either step.
+    private static T PrepareDialog<T>(T dialog) where T : ContentDialog
     {
+        // WinUI applies an implicit style only to the exact type it targets, so the Fluent dialog style skips a
+        // subclass of ContentDialog. Without this style, Windows draws the dialog from WinUI's built-in style, which
+        // has square corners.
+        dialog.Style = (Style)Application.Current.Resources["DefaultContentDialogStyle"];
+
         dialog.Opened += (sender, args) => EnsureInitialFocus(sender);
         return dialog;
     }
