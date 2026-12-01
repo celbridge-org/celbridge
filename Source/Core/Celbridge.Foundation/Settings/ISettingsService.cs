@@ -40,6 +40,13 @@ public interface ISettingsService
     Result<T> TryGet<T>(SettingDescriptor<T> setting) where T : notnull;
 
     /// <summary>
+    /// Stores the value only when no value is stored, then returns the stored value. When two callers add a
+    /// value at the same time, both get the same stored value. The setting must be Protected, because only the
+    /// credential store can add a value in one step. Throws for a setting of another scope.
+    /// </summary>
+    Result<T> TryGetOrAdd<T>(SettingDescriptor<T> setting, T value) where T : notnull;
+
+    /// <summary>
     /// Resets the setting to its default by removing its stored value. Takes the
     /// non-generic descriptor, since a reset needs only the key and scope.
     /// </summary>

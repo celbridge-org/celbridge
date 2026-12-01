@@ -84,9 +84,10 @@ export class Celbridge {
     tools;
 
     /**
-     * Map of secrets supplied by the bundled package's C# descriptor (e.g. a domain-locked
-     * library's license key). Delivered over the bridge via `host/getContext`. Always empty
-     * for non-bundled packages.
+     * Map of the package's secrets by key. A bundled package's module can supply secrets, for example a
+     * domain-locked library's license key. A package can also declare secrets in its manifest, and the user
+     * enters their values in Project Settings. A declared secret with no value is left out. Delivered over
+     * the bridge via `host/getContext`, and replaced when the host sends `host/contextChanged`.
      * @type {Readonly<Object<string, string>>}
      */
     secrets;
@@ -94,7 +95,8 @@ export class Celbridge {
     /**
      * Package-defined options parsed from the `[options]` table of the editor's
      * document manifest. Keys and values are opaque to the Celbridge host. The
-     * editor decides how to interpret them.
+     * editor decides how to interpret them. The client replaces the options and the secrets when the host
+     * sends `host/contextChanged`.
      * @type {Readonly<Object<string, string>>}
      */
     options;
@@ -120,6 +122,19 @@ export class Celbridge {
      * @type {Promise<void>|null}
      */
     #readyPromise = null;
+
+    /**
+     * Handlers registered with `onContextChanged`, called in order after each new capability context.
+     * @type {Function[]}
+     */
+    #contextChangedHandlers = [];
+
+    /**
+     * Counts the `host/contextChanged` notifications. `ready()` compares the count before and after its
+     * `host/getContext` call, to tell whether a notification arrived in between.
+     * @type {number}
+     */
+    #contextChangedCount = 0;
 
     /**
      * Creates a new Celbridge instance.
@@ -159,6 +174,20 @@ export class Celbridge {
         // the user clicks into it. Editors that focus themselves on load only appear to work.
         this.#transport.addEventListener('input/grantFocus', () => {
             restoreBlurredElement();
+        });
+
+        // The host sends a new capability context whenever the context changes, for example when the
+        // package's secrets change. Only the secrets and the options come from the context, so the loaded
+        // tools stay in place.
+        this.#transport.addEventListener('host/contextChanged', (raw) => {
+            const context = normalizeContext(raw);
+            this.secrets = context.secrets;
+            this.options = context.options;
+            this.#contextChangedCount++;
+
+            for (const handler of this.#contextChangedHandlers) {
+                handler();
+            }
         });
 
         // WebView2 reloads the page on F5 and Ctrl+R unless the page cancels the key, and the reloaded page
@@ -203,8 +232,13 @@ export class Celbridge {
 
         this.#readyPromise = (async () => {
             try {
+                const changedCountBefore = this.#contextChangedCount;
                 const raw = await this.#transport.request('host/getContext', {});
-                this.#applyContext(normalizeContext(raw));
+
+                // A notification that arrived during this request carries a newer context than the reply.
+                if (this.#contextChangedCount === changedCountBefore) {
+                    this.#applyContext(normalizeContext(raw));
+                }
                 this.#contextResolved = true;
             } catch (error) {
                 // Clear the cached promise so a later ready() can retry instead of returning this
@@ -361,6 +395,15 @@ export class Celbridge {
 
         this.document.notifyContentLoaded();
         return result;
+    }
+
+    /**
+     * Registers a handler that runs after the host sends a new capability context, for example when the
+     * user changes one of the package's secrets. By then `secrets` and `options` hold the new values.
+     * @param {Function} handler - Called with no arguments.
+     */
+    onContextChanged(handler) {
+        this.#contextChangedHandlers.push(handler);
     }
 
     /**

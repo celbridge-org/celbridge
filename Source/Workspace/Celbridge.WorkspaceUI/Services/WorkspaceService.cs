@@ -20,6 +20,7 @@ public class WorkspaceService : IWorkspaceService, IDisposable
     public IWorkspaceSettingsService WorkspaceSettings { get; }
     public IBindableWorkspaceSettings BindableWorkspaceSettings { get; }
     public IPackageService PackageService { get; }
+    public IProjectSecretStore ProjectSecretStore { get; }
     public IResourceService ResourceService { get; }
     public IExplorerService ExplorerService { get; }
     public IDocumentsService DocumentsService { get; }
@@ -54,6 +55,7 @@ public class WorkspaceService : IWorkspaceService, IDisposable
         WorkspaceSettings = serviceProvider.GetRequiredService<IWorkspaceSettingsService>();
         BindableWorkspaceSettings = serviceProvider.GetRequiredService<IBindableWorkspaceSettings>();
         PackageService = serviceProvider.GetRequiredService<IPackageService>();
+        ProjectSecretStore = serviceProvider.GetRequiredService<IProjectSecretStore>();
         ResourceService = serviceProvider.GetRequiredService<IResourceService>();
         ExplorerService = serviceProvider.GetRequiredService<IExplorerService>();
         DocumentsService = serviceProvider.GetRequiredService<IDocumentsService>();

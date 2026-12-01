@@ -28,7 +28,7 @@ editors = ["my-editor.editor.toml"]
 
 **Required:** `name`. **Optional:** `title` and `package-version`. The `title` is the package's display name (the product), shown in Project Settings. Name it distinctly from its editors' `display-name` values, which name each editor for what it *is* (e.g. a `Scratchpad` package shipping a `Scratchpad Editor`), so a single-editor package does not read the same name twice. The `[contributes].editors` array lists the editor manifests (`*.editor.toml`) provided by the package. Every editor declares a `type`: `"document"` editors edit matching files (read `document_editor_contributions` for the manifest, handler, and read-only contract); `"utility"` editors are workspace fixtures that own state files under the hidden `utils:` root (read `utility_documents`).
 
-A package name is lowercase ASCII alphanumeric with single interior hyphens as the only separator, 1-64 characters. The manifest carries no author field.
+A package name uses lowercase ASCII letters and digits, starts with a letter, and separates words with single hyphens. It has 1 to 64 characters. The manifest carries no author field.
 
 The `package-version` is three dot-separated numbers, for example `1.2.0`, written without a `v` prefix or a suffix. A manifest without one is version `1.0.0`. A malformed version stops the package loading, and `app_list_packages` lists it among the load failures.
 

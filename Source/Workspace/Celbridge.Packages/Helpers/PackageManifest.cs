@@ -17,6 +17,23 @@ internal sealed partial record ManifestPackageSection
     // The package's own version, in the three-part form. A manifest that sets none is the default version.
     public string? PackageVersion { get; init; }
 
+    // "allow" or "block". A manifest that sets neither allows Developer Tools.
+    public string? DeveloperTools { get; init; }
+
+    [TomlExtensionData]
+    public Dictionary<string, object?> UnknownKeys { get; init; } = new();
+}
+
+/// <summary>
+/// One [[secrets]] entry. The entry declares a secret for the user to enter. Its display-name and
+/// description are localization keys.
+/// </summary>
+internal sealed partial record ManifestSecretEntry
+{
+    public string? Key { get; init; }
+    public string? DisplayName { get; init; }
+    public string? Description { get; init; }
+
     [TomlExtensionData]
     public Dictionary<string, object?> UnknownKeys { get; init; } = new();
 }
@@ -42,6 +59,7 @@ internal sealed record PackageManifest
 {
     public ManifestPackageSection? Package { get; init; }
     public ManifestContributesSection? Contributes { get; init; }
+    public List<ManifestSecretEntry> Secrets { get; init; } = new();
 
     [TomlExtensionData]
     public Dictionary<string, object?> UnknownKeys { get; init; } = new();

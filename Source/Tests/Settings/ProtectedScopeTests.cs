@@ -133,4 +133,35 @@ public class ProtectedScopeTests
 
         value.Should().Be(TestSecret.DefaultValue);
     }
+
+    [Test]
+    public void TryGetOrAdd_NothingStored_StoresAndReturnsTheValue()
+    {
+        var getResult = _settingsService.TryGetOrAdd(TestSecret, TestSecretValue);
+
+        getResult.IsSuccess.Should().BeTrue();
+        getResult.Value.Should().Be(TestSecretValue);
+        _settingsService.TryGet(TestSecret).Value.Should().Be(TestSecretValue);
+    }
+
+    [Test]
+    public void TryGetOrAdd_ValueStored_KeepsAndReturnsTheStoredValue()
+    {
+        _settingsService.Set(TestSecret, TestSecretValue);
+
+        var getResult = _settingsService.TryGetOrAdd(TestSecret, "another_value");
+
+        getResult.IsSuccess.Should().BeTrue();
+        getResult.Value.Should().Be(TestSecretValue);
+    }
+
+    [Test]
+    public void TryGetOrAdd_StoreUnavailable_Fails()
+    {
+        _credentialStore.Available = false;
+
+        var getResult = _settingsService.TryGetOrAdd(TestSecret, TestSecretValue);
+
+        getResult.IsFailure.Should().BeTrue();
+    }
 }

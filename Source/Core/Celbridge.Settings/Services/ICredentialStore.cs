@@ -18,6 +18,13 @@ internal interface ICredentialStore
     Result StoreCredential(string key, byte[] secret);
 
     /// <summary>
+    /// Stores the secret bytes under the key only when no credential is stored there. A stored credential stays
+    /// in place, and the call still succeeds. The new secret replaces only a stored credential that has become
+    /// unreadable for good.
+    /// </summary>
+    Result AddCredential(string key, byte[] secret);
+
+    /// <summary>
     /// Retrieves the secret bytes previously stored under the key. Fails when no credential is stored.
     /// </summary>
     Result<byte[]> RetrieveCredential(string key);

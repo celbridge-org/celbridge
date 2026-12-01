@@ -91,7 +91,7 @@ public class WebViewServiceSupportTests
     }
 
     [Test]
-    public void GetWebViewToolSupport_CustomEditorWithDevToolsBlocked_NamesThePackageAndPolicy()
+    public void GetWebViewToolSupport_PackageBlocksDeveloperTools_NamesThePackageAndPolicy()
     {
         var resource = new ResourceKey("budget.spreadsheet");
         var editorId = "celbridge.spreadsheet.spreadsheet-document";
@@ -102,7 +102,7 @@ public class WebViewServiceSupportTests
             Info = new PackageInfo
             {
                 Name = "celbridge.spreadsheet",
-                DevToolsBlocked = true
+                DeveloperToolsPolicy = DeveloperToolsPolicy.Block
             }
         };
         _packageService.GetContributingPackage(new EditorId(editorId)).Returns(blockedPackage);
@@ -111,7 +111,7 @@ public class WebViewServiceSupportTests
 
         support.IsSupported.Should().BeFalse();
         support.Reason.Should().Contain("celbridge.spreadsheet");
-        support.Reason.Should().Contain("DevToolsBlocked");
+        support.Reason.Should().Contain("blocks Developer Tools");
         support.Reason.Should().Contain("policy");
     }
 
@@ -140,7 +140,7 @@ public class WebViewServiceSupportTests
             Info = new PackageInfo
             {
                 Name = "celbridge.notes",
-                DevToolsBlocked = false
+                DeveloperToolsPolicy = DeveloperToolsPolicy.Allow
             }
         };
         _packageService.GetContributingPackage(new EditorId(editorId)).Returns(allowedPackage);

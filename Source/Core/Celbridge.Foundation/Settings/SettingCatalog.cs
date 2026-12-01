@@ -170,4 +170,14 @@ public static class SettingCatalog
         public static readonly SettingDescriptor<string> PreviousNewProjectTemplateName =
             new("Project.PreviousNewProjectTemplateName", SettingScope.Application, "");
     }
+
+    /// <summary>
+    /// The key that encrypts the values in every project's secret store.
+    /// </summary>
+    public static class Secrets
+    {
+        // 32 random bytes in base64. The project secret store creates the key at its first save.
+        public static readonly SettingDescriptor<string> EncryptionKey =
+            new("Secrets.EncryptionKey", SettingScope.Protected, "");
+    }
 }

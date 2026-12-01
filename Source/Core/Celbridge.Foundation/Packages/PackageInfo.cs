@@ -18,6 +18,45 @@ public enum PackageOrigin
 }
 
 /// <summary>
+/// Sets whether Developer Tools reach a package's WebViews.
+/// </summary>
+public enum DeveloperToolsPolicy
+{
+    /// <summary>
+    /// Developer Tools follow the user's Developer Tools setting.
+    /// </summary>
+    Allow,
+
+    /// <summary>
+    /// Keeps the browser developer tools, the tools script and the webview_* tools away from the package's
+    /// WebViews, whatever the user's setting says.
+    /// </summary>
+    Block
+}
+
+/// <summary>
+/// One entry of the package manifest's [[secrets]] list. The entry declares a secret for the user to enter.
+/// </summary>
+public sealed partial record SecretDeclaration
+{
+    /// <summary>
+    /// The secret's name, a KeyIdentifier, for example "agent_api_key". A page reads the secret as a property of
+    /// client.secrets.
+    /// </summary>
+    public string Key { get; init; } = string.Empty;
+
+    /// <summary>
+    /// The localization key of the secret's display name.
+    /// </summary>
+    public string DisplayName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// The localization key of the text that tells the user what to enter and where to get it.
+    /// </summary>
+    public string Description { get; init; } = string.Empty;
+}
+
+/// <summary>
 /// Package identity and hosting information.
 /// Shared across all contributions from the same package.
 /// </summary>
@@ -36,16 +75,19 @@ public partial record PackageInfo
     public string Title { get; init; } = string.Empty;
 
     /// <summary>
-    /// Named secrets supplied by the module that bundles this package. Always empty for non-bundled packages.
+    /// Named secret values supplied by the module that bundles this package. Always empty for a project package.
     /// </summary>
     public IReadOnlyDictionary<string, string> Secrets { get; init; } = new Dictionary<string, string>();
 
     /// <summary>
-    /// When true, DevTools are permanently disabled on any WebView hosting this
-    /// package, regardless of the user's feature flag or build configuration.
-    /// Always false for non-bundled packages.
+    /// The package's declared secrets, from the manifest's [[secrets]] list.
     /// </summary>
-    public bool DevToolsBlocked { get; init; }
+    public IReadOnlyList<SecretDeclaration> SecretDeclarations { get; init; } = Array.Empty<SecretDeclaration>();
+
+    /// <summary>
+    /// Sets whether Developer Tools reach the package's WebViews.
+    /// </summary>
+    public DeveloperToolsPolicy DeveloperToolsPolicy { get; init; }
 
     /// <summary>
     /// Whether the package was discovered as a bundled (in-module) or project

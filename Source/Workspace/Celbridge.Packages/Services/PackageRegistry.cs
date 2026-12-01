@@ -751,8 +751,7 @@ public class PackageRegistry
 
             var loadResult = PackageManifestLoader.LoadPackage(
                 manifestPath,
-                descriptor.Secrets,
-                descriptor.DevToolsBlocked,
+                descriptor,
                 origin: PackageOrigin.Bundled,
                 reader: _bundledReader,
                 fileTypeCatalog: _fileTypeCatalog);
@@ -852,7 +851,6 @@ public class PackageRegistry
             // every head.
             var loadResult = PackageManifestLoader.LoadPackage(
                 manifestPath,
-                secrets: null,
                 origin: PackageOrigin.Project,
                 reader: projectReader,
                 fileTypeCatalog: _fileTypeCatalog);

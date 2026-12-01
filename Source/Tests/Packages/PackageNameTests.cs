@@ -10,7 +10,6 @@ public class PackageNameTests
     [TestCase("my-widget", Description = "hyphen separator")]
     [TestCase("my-cool-package", Description = "multiple hyphen separators")]
     [TestCase("package123", Description = "trailing digits")]
-    [TestCase("123package", Description = "leading digits")]
     [TestCase("a1b2c3", Description = "mixed letters and digits")]
     public void IsValid_WellFormedNames_Accepted(string name)
     {
@@ -19,6 +18,7 @@ public class PackageNameTests
 
     [TestCase("", Description = "empty")]
     [TestCase("My-Widget", Description = "uppercase rejected")]
+    [TestCase("123package", Description = "leading digit rejected")]
     [TestCase("-widget", Description = "leading hyphen rejected")]
     [TestCase("widget-", Description = "trailing hyphen rejected")]
     [TestCase("my--widget", Description = "consecutive hyphens rejected")]

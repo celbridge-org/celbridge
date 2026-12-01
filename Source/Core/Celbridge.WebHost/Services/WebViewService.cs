@@ -1,3 +1,4 @@
+using Celbridge.Packages;
 using Celbridge.Settings;
 using Celbridge.Workspace;
 
@@ -64,10 +65,11 @@ public class WebViewService : IWebViewService
         }
 
         var contributingPackage = workspaceService.PackageService.GetContributingPackage(match.EditorId);
-        if (contributingPackage is not null && contributingPackage.Info.DevToolsBlocked)
+        if (contributingPackage is not null
+            && contributingPackage.Info.DeveloperToolsPolicy == DeveloperToolsPolicy.Block)
         {
             return NotSupported(
-                $"Resource '{resource}' is open with the '{match.EditorId}' editor, but the contributing package '{contributingPackage.Info.Name}' has set DevToolsBlocked = true. The webview_* tools are not available for this editor by package policy.");
+                $"Resource '{resource}' is open with the '{match.EditorId}' editor, but the contributing package '{contributingPackage.Info.Name}' blocks Developer Tools. The webview_* tools are not available for this editor by package policy.");
         }
 
         return Supported;

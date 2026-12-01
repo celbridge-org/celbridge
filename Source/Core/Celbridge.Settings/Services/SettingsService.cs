@@ -7,9 +7,9 @@ namespace Celbridge.Settings.Services;
 
 /// <summary>
 /// Routes typed setting reads and writes to the backend named by each
-/// descriptor's scope: the application settings store for Application, the same
-/// store through the credential protector for Protected, and the live per-project
-/// store for Workspace. Reads are synchronous and write-through.
+/// descriptor's scope: the application settings store for Application, the
+/// platform credential store for Protected, and the live per-project store for
+/// Workspace. Reads are synchronous and write-through.
 /// </summary>
 internal sealed class SettingsService : ISettingsService
 {
@@ -152,6 +152,31 @@ internal sealed class SettingsService : ISettingsService
         }
     }
 
+    public Result<T> TryGetOrAdd<T>(SettingDescriptor<T> setting, T value) where T : notnull
+    {
+        if (setting.Scope != SettingScope.Protected)
+        {
+            throw new InvalidOperationException(
+                $"TryGetOrAdd needs a Protected setting, and '{setting.Key}' has the {setting.Scope} scope.");
+        }
+
+        if (!_credentialStore.IsAvailable)
+        {
+            return Result<T>.Fail(ProtectedUnavailableMessage);
+        }
+
+        var plainData = SerializeProtected(value);
+
+        var addResult = _credentialStore.AddCredential(setting.Key, plainData);
+        if (addResult.IsFailure)
+        {
+            return Result<T>.Fail($"Failed to store protected setting '{setting.Key}'")
+                .WithErrors(addResult);
+        }
+
+        return TryGetProtected(setting);
+    }
+
     public void Reset(ISettingDescriptor setting)
     {
         switch (setting.Scope)
@@ -172,9 +197,8 @@ internal sealed class SettingsService : ISettingsService
 
     public Task<Result> FlushAsync()
     {
-        // The Workspace store is flushed through the workspace save path. The Application store also backs
-        // the Windows credential store (DPAPI ciphertext), so flushing it persists those too. The macOS
-        // Keychain writes are immediate and need no flush.
+        // The Workspace store is flushed through the workspace save path. The credential store writes each
+        // credential at once, so it needs no flush.
         return _applicationStore.FlushAsync();
     }
 
@@ -199,8 +223,7 @@ internal sealed class SettingsService : ISettingsService
             throw new InvalidOperationException(ProtectedUnavailableMessage);
         }
 
-        var json = JsonSerializer.Serialize(value);
-        var plainData = Encoding.UTF8.GetBytes(json);
+        var plainData = SerializeProtected(value);
 
         var storeResult = _credentialStore.StoreCredential(setting.Key, plainData);
         if (storeResult.IsFailure)
@@ -208,6 +231,13 @@ internal sealed class SettingsService : ISettingsService
             throw new InvalidOperationException(
                 $"Failed to store protected setting '{setting.Key}': {storeResult.FirstErrorMessage}");
         }
+    }
+
+    private static byte[] SerializeProtected<T>(T value) where T : notnull
+    {
+        var json = JsonSerializer.Serialize(value);
+
+        return Encoding.UTF8.GetBytes(json);
     }
 
     private Result<T> TryGetProtected<T>(SettingDescriptor<T> setting) where T : notnull

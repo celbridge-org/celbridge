@@ -5,7 +5,7 @@ namespace Celbridge.Tests.Settings;
 /// <summary>
 /// In-memory credential store for tests. Round-trips the secret bytes without encryption. Presence and
 /// delete operate on the dictionary. The Available, FailStore, FailRetrieve and FailDelete flags simulate an
-/// unavailable store, a write failure, a read failure and a delete failure.
+/// unavailable store, a write failure, a read failure and a delete failure. RetrieveCount counts the reads.
 /// </summary>
 public sealed class FakeCredentialStore : ICredentialStore
 {
@@ -18,6 +18,8 @@ public sealed class FakeCredentialStore : ICredentialStore
     public bool FailRetrieve { get; set; }
 
     public bool FailDelete { get; set; }
+
+    public int RetrieveCount { get; private set; }
 
     public bool IsAvailable => Available;
 
@@ -33,8 +35,22 @@ public sealed class FakeCredentialStore : ICredentialStore
         return Result.Ok();
     }
 
+    public Result AddCredential(string key, byte[] secret)
+    {
+        if (FailStore)
+        {
+            return Result.Fail("Simulated store failure");
+        }
+
+        _store.TryAdd(key, secret);
+
+        return Result.Ok();
+    }
+
     public Result<byte[]> RetrieveCredential(string key)
     {
+        RetrieveCount++;
+
         if (FailRetrieve)
         {
             return Result<byte[]>.Fail("Simulated retrieve failure");

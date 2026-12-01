@@ -47,6 +47,33 @@ internal sealed class MacOSKeychainCredentialStore : ICredentialStore
         }
     }
 
+    public Result AddCredential(string key, byte[] secret)
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            return Result.Fail("Keychain credential storage is only available on macOS");
+        }
+
+        try
+        {
+            // The Keychain refuses a second item with the same name. So when another instance adds the
+            // credential first, the Keychain keeps that instance's credential.
+            var status = AddItem(key, secret);
+            if (status != ErrSecSuccess
+                && status != ErrSecDuplicateItem)
+            {
+                return Result.Fail($"Failed to add the credential to the Keychain (OSStatus {status})");
+            }
+
+            return Result.Ok();
+        }
+        catch (Exception ex)
+        {
+            return Result.Fail("Failed to add credential data")
+                .WithException(ex);
+        }
+    }
+
     public Result<byte[]> RetrieveCredential(string key)
     {
         if (!OperatingSystem.IsMacOS())
@@ -270,6 +297,7 @@ internal sealed class MacOSKeychainCredentialStore : ICredentialStore
     private const uint kCFStringEncodingUTF8 = 0x08000100;
     private const int ErrSecSuccess = 0;
     private const int ErrSecItemNotFound = -25300;
+    private const int ErrSecDuplicateItem = -25299;
 
     // CFStringRef / CFBooleanRef constants (pointer values stored at the exported symbol) and the dictionary
     // callback structs (the exported symbol is the struct, so its address is passed by reference). Resolved
