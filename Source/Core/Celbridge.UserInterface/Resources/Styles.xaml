@@ -133,6 +133,25 @@
        WinUI's built-in style, which has square corners. -->
   <Style TargetType="controls:SettingCheckBox" BasedOn="{StaticResource DefaultCheckBoxStyle}"/>
 
+  <!-- The ghost that follows the pointer during a drag. Each brush is a theme resource, so the ghost takes the theme
+       the window shows. -->
+  <Style x:Key="DragGhostBorderStyle" TargetType="Border">
+    <Setter Property="Background" Value="{ThemeResource LayerFillColorDefaultBrush}"/>
+    <Setter Property="BorderBrush" Value="{ThemeResource PanelEdgeBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="4"/>
+    <Setter Property="Padding" Value="10,4,10,4"/>
+  </Style>
+
+  <Style x:Key="DragGhostCaptionTextStyle" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+  </Style>
+
+  <Style x:Key="DragGhostLabelTextStyle" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
+  </Style>
+
   <!-- A count carried beside an icon. -->
   <Style x:Key="BadgeCountTextStyle" TargetType="TextBlock">
     <Setter Property="FontSize" Value="{StaticResource FontSizeSmall}"/>

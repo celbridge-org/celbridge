@@ -480,7 +480,7 @@ public sealed partial class TabStripView : UserControl
             return;
         }
 
-        tabList.ItemsPanel = (ItemsPanelTemplate)Resources["NonVirtualizingTabStripPanel"];
+        tabList.ItemsPanel = (ItemsPanelTemplate)Resources[XamlResourceKeys.NonVirtualizingTabStripPanel];
 
         ReserveTabListHeaderAndFooterWidth();
     }

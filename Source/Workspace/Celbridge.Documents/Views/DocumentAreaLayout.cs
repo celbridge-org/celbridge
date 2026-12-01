@@ -353,7 +353,7 @@ public sealed class DocumentAreaLayout
     private Size SectionMinimumSize => _sectionLookup(DocumentArea.Main.GetPrimarySection()).MinimumSize;
 
     // The channel between two areas. The splitter in it takes this size, which is what holds the gap open.
-    private static double GutterSize => (double)Application.Current.Resources["GutterSize"];
+    private static double GutterSize => (double)Application.Current.Resources[XamlResourceKeys.GutterSize];
 
     // The floor a split area's sections are held at, along the axis its split splitter moves.
     private double ResolveSplitSectionMinimum(DocumentArea area)
@@ -631,7 +631,7 @@ public sealed class DocumentAreaLayout
     // rebuild rather than only when the root grid layout changes.
     private void ApplyAreaSectionChrome(DocumentArea area)
     {
-        double cornerRadius = (double)Application.Current.Resources["PanelCornerRadius"];
+        double cornerRadius = (double)Application.Current.Resources[XamlResourceKeys.PanelCornerRadius];
         var areaChrome = _chromeCalculator.CalculateAreaChrome(area, cornerRadius);
 
         var primarySectionView = _sectionLookup(area.GetPrimarySection());

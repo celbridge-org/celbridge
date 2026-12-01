@@ -219,7 +219,7 @@ public sealed partial class CardListView : UserControl
 
     // The shared icon scale, read from the application resources so the cards carry the same glyph size as
     // the rest of the chrome.
-    private static double IconSize => (double)Application.Current.Resources["IconSizeMedium"];
+    private static double IconSize => (double)Application.Current.Resources[XamlResourceKeys.IconSizeMedium];
 
     public CardListView()
     {
@@ -230,6 +230,17 @@ public sealed partial class CardListView : UserControl
         LayoutRoot.PointerMoved += LayoutRoot_PointerMoved;
         LayoutRoot.PointerReleased += LayoutRoot_PointerReleased;
         LayoutRoot.PointerCaptureLost += LayoutRoot_PointerCaptureLost;
+
+        ActualThemeChanged += CardListView_ActualThemeChanged;
+    }
+
+    // A card's outline and grip take the new theme's accent.
+    private void CardListView_ActualThemeChanged(FrameworkElement sender, object args)
+    {
+        foreach (var entry in _cards)
+        {
+            UpdateCardAppearance(entry);
+        }
     }
 
     private static void OnItemsSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -670,7 +681,7 @@ public sealed partial class CardListView : UserControl
             // resolved once the card is in the tree.
             entry.Outline.CornerRadius = entry.Card.CornerRadius;
 
-            entry.Outline.BorderBrush = (Brush)Resources["CardOutlineBrush"];
+            entry.Outline.BorderBrush = DesignTokenBrushes.Get(this, XamlResourceKeys.AccentBrush);
         }
         else
         {
@@ -684,7 +695,7 @@ public sealed partial class CardListView : UserControl
 
         if (isHeld)
         {
-            entry.GripIcon.Foreground = (Brush)Resources["CardDragGripBrush"];
+            entry.GripIcon.Foreground = DesignTokenBrushes.Get(this, XamlResourceKeys.AccentContrastBrush);
             return;
         }
 

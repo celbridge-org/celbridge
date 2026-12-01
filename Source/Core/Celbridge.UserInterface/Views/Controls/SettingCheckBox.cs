@@ -48,13 +48,13 @@ public sealed partial class SettingCheckBox : CheckBox
     {
         _titleText = new TextBlock
         {
-            Style = (Style)Application.Current.Resources["FieldLabelTextStyle"],
+            Style = (Style)Application.Current.Resources[XamlResourceKeys.FieldLabelTextStyle],
             TextWrapping = TextWrapping.Wrap
         };
 
         _descriptionText = new TextBlock
         {
-            Style = (Style)Application.Current.Resources["SupportingTextStyle"],
+            Style = (Style)Application.Current.Resources[XamlResourceKeys.SupportingTextStyle],
             TextWrapping = TextWrapping.Wrap,
             Visibility = Visibility.Collapsed
         };

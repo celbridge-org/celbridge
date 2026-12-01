@@ -50,7 +50,7 @@ public sealed partial class ResourcePickerView : UserControl
 
         this.InitializeComponent();
 
-        var panelCornerRadius = (double)Application.Current.Resources["PanelCornerRadius"];
+        var panelCornerRadius = (double)Application.Current.Resources[XamlResourceKeys.PanelCornerRadius];
         ListArea.CornerRadius = new CornerRadius(panelCornerRadius);
 
         ViewModel.NameField.NameSuggested += NameField_NameSuggested;

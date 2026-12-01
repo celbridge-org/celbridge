@@ -132,7 +132,7 @@ public class DialogFactory : IDialogFactory
         // WinUI applies an implicit style only to the exact type it targets, so the Fluent dialog style skips a
         // subclass of ContentDialog. Without this style, Windows draws the dialog from WinUI's built-in style, which
         // has square corners.
-        dialog.Style = (Style)Application.Current.Resources["DefaultContentDialogStyle"];
+        dialog.Style = (Style)Application.Current.Resources[XamlResourceKeys.DefaultContentDialogStyle];
 
         dialog.Opened += (sender, args) => EnsureInitialFocus(sender);
         return dialog;

@@ -325,7 +325,7 @@ public sealed partial class WorkspaceLayoutContainer : UserControl
     }
 
     // The channel between two areas. The splitter in it takes this size, which is what holds the gap open.
-    private static double GutterSize => (double)Application.Current.Resources["GutterSize"];
+    private static double GutterSize => (double)Application.Current.Resources[XamlResourceKeys.GutterSize];
 
     // Spans the Bottom area, and the splitter that sizes it, across the areas the presentation says
     // it covers, and stops those areas above it. The columns of a hidden area are already zero

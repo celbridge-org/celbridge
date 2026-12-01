@@ -98,7 +98,7 @@ public sealed partial class UtilityPanel : UserControl, IUtilityPanel
     // container, which owns the panel's placement.
     internal void SetBottomEdgePresented(bool isPresented)
     {
-        double panelCornerRadius = (double)Application.Current.Resources["PanelCornerRadius"];
+        double panelCornerRadius = (double)Application.Current.Resources[XamlResourceKeys.PanelCornerRadius];
         double bottomRadius = isPresented ? panelCornerRadius : 0;
 
         double edge = WorkspaceConstants.SectionEdgeThickness;

@@ -546,6 +546,22 @@
           "dark": "#3C1F6FEB",
           "published": true,
           "comment": "The wash over anything selected, whether that is a row in a list or a run of text. Translucent so it reads over whichever surface it lands on, and built from the accent of its own theme, so a selection and a focus ring are the same blue."
+        },
+        "drop-target-background": {
+          "targets": ["xaml"],
+          "xaml": "DropTargetBackgroundColor",
+          "xamlBrush": "DropTargetBackgroundBrush",
+          "light": "#400078D4",
+          "dark": "#401F6FEB",
+          "comment": "The wash over a row that would take a drop, such as a folder in the Explorer during a drag. Stronger than the selection wash, so the row a drop would land on stands out from a selected row."
+        },
+        "drop-area-background": {
+          "targets": ["xaml"],
+          "xaml": "DropAreaBackgroundColor",
+          "xamlBrush": "DropAreaBackgroundBrush",
+          "light": "#280078D4",
+          "dark": "#281F6FEB",
+          "comment": "The wash over a whole area that would take a drop, such as a document section during a tab drag. Lighter than the row wash, since it covers a large surface."
         }
       }
     },

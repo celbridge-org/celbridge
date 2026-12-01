@@ -223,7 +223,7 @@ public sealed class WindowStateHelper
 
     private SizeInt32 ComposeMinimumWindowSize()
     {
-        double gutterSize = (double)Application.Current.Resources["GutterSize"];
+        double gutterSize = (double)Application.Current.Resources[XamlResourceKeys.GutterSize];
         return WindowMinimumSize.Compose(WorkspaceAreaHelper.AllAreasVisible, gutterSize, WindowSizeScale);
     }
 

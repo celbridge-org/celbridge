@@ -31,8 +31,7 @@ public sealed class DragGhost
     {
         _captionText = new TextBlock
         {
-            Foreground = GetThemeBrush("TextFillColorSecondaryBrush", Microsoft.UI.Colors.Gray),
-            FontSize = 11,
+            Style = (Style)Application.Current.Resources[XamlResourceKeys.DragGhostCaptionTextStyle],
             Visibility = Visibility.Collapsed
         };
 
@@ -43,7 +42,7 @@ public sealed class DragGhost
             MaxWidth = LabelMaxWidth,
             TextTrimming = TextTrimming.CharacterEllipsis,
             TextWrapping = TextWrapping.NoWrap,
-            Foreground = GetThemeBrush("TextFillColorPrimaryBrush", Microsoft.UI.Colors.Black)
+            Style = (Style)Application.Current.Resources[XamlResourceKeys.DragGhostLabelTextStyle]
         };
 
         var stack = new StackPanel
@@ -55,11 +54,7 @@ public sealed class DragGhost
 
         _border = new Border
         {
-            Background = GetThemeBrush("LayerFillColorDefaultBrush", Microsoft.UI.Colors.LightGray),
-            BorderBrush = GetThemeBrush("ControlStrokeColorDefaultBrush", Microsoft.UI.Colors.Gray),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
-            Padding = new Thickness(10, 4, 10, 4),
+            Style = (Style)Application.Current.Resources[XamlResourceKeys.DragGhostBorderStyle],
             Opacity = GhostOpacity,
             IsHitTestVisible = false,
             Child = stack
@@ -127,16 +122,5 @@ public sealed class DragGhost
             _labelText = null;
             _captionText = null;
         }
-    }
-
-    private static Brush GetThemeBrush(string resourceKey, Windows.UI.Color fallbackColor)
-    {
-        if (Application.Current.Resources.TryGetValue(resourceKey, out var resource) &&
-            resource is Brush brush)
-        {
-            return brush;
-        }
-
-        return new SolidColorBrush(fallbackColor);
     }
 }
