@@ -6,9 +6,7 @@ import { spawnSync } from 'node:child_process';
 
 // Advisories that GitHub has withdrawn and npm's registry still reports. The script warns once npm stops reporting
 // one, and the entry then goes.
-const withdrawnAdvisories = new Set([
-    'GHSA-fc5q-39xc-vjpf', // picomatch, withdrawn on 2026-11-18
-]);
+const withdrawnAdvisories = new Set([]);
 
 const failingSeverities = new Set(['moderate', 'high', 'critical']);
 
