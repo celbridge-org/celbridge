@@ -24,8 +24,8 @@ public sealed record DesignToken
     public string? XamlBrushKey { get; init; }
 
     /// <summary>
-    /// WinUI control keys that take this token's colour. Each key gets a brush in the light and dark dictionaries of
-    /// the control keys' nested dictionary. Under high contrast, each key keeps WinUI's own colour. Empty when no
+    /// WinUI control keys that take this token's color. Each key gets a brush in the light and dark dictionaries of
+    /// the control keys' nested dictionary. Under high contrast, each key keeps WinUI's own color. Empty when no
     /// native control key redirects onto the token.
     /// </summary>
     public IReadOnlyList<string> XamlAliases { get; init; } = [];

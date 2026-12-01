@@ -185,8 +185,9 @@ public static class DesignTokenSourceLoader
 
         if (!token.EmitsXaml)
         {
-            // Each of these emits into the theme dictionaries over the token's XAML colour, so none of them
-            // has anything to point at without that target.
+            // The brush and the color aliases point at the token's XAML color, and each control key holds the
+            // token's values as XAML colors. Only a token that targets XAML has its values checked as hex, so
+            // each of these needs that target.
             var brushDeclared = token.XamlBrushKey is not null;
             var aliasesDeclared = token.XamlAliases.Count > 0 || token.XamlColorAliases.Count > 0;
 

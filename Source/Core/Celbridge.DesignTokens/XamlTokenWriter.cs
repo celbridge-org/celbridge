@@ -32,7 +32,7 @@ public static class XamlTokenWriter
     {
         "WinUI's own control keys, redirected onto the palette so a native control paints from the same color as the chrome around it. Which key takes which color is a decision about the control rather than a value, so the list is held beside the color in the token source.",
         "A control key left out keeps its WinUI default, which on the accent keys means the color the operating system supplies.",
-        "Under high contrast no control key is redirected. This dictionary's high contrast dictionary is empty, so a lookup misses it and reaches WinUI's own high contrast colors. The keys sit in a dictionary of their own so that the palette's theme dictionaries keep their fallback under high contrast. Each redirect holds its color's value, so this dictionary needs nothing from the palette's dictionaries."
+        "Under high contrast no control key is redirected. This dictionary's high contrast dictionary is empty, so a lookup misses it and reaches WinUI's own high contrast colors. The palette's theme dictionaries have no high contrast dictionary, yet they still answer under high contrast, so a control key placed in them would replace WinUI's high contrast color. That is why the keys sit in a dictionary of their own. Each redirect holds its color's value, so this dictionary needs nothing from the palette's dictionaries."
     };
 
     public static string Write(DesignTokenSource source)
