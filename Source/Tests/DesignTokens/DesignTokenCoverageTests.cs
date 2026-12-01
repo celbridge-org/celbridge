@@ -9,7 +9,7 @@ namespace Celbridge.Tests.DesignTokens;
 /// cannot hold different values. What they can still do is drift apart from the code that uses them: a
 /// token renamed or deleted in the source leaves references behind on either side, and the CSS names are
 /// a contract that packages outside this repository are written against. These tests hold both ends. They also
-/// hold the XAML resource keys that code reads by name. The tokens, a XAML file or WinUI declares the key of each
+/// check the XAML resource keys that code reads by name. The tokens, a XAML file or WinUI declares the key of each
 /// constant in XamlResourceKeys. Code names each key with its constant.
 /// </summary>
 [TestFixture]

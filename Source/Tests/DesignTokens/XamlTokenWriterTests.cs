@@ -5,8 +5,8 @@ namespace Celbridge.Tests.DesignTokens;
 
 /// <summary>
 /// Checks the shape of the generated XAML resource dictionary. The generated file stays out of the repository, so
-/// only these tests see a change to its shape. They hold the shape that leaves WinUI's control keys with WinUI's own
-/// colors under high contrast.
+/// only these tests see a change to its shape. Under high contrast, the shape leaves WinUI's control keys with WinUI's
+/// own colors. Each palette brush contains the color value of the theme dictionary the brush sits in.
 /// </summary>
 [TestFixture]
 public class XamlTokenWriterTests
@@ -15,6 +15,7 @@ public class XamlTokenWriterTests
     private static readonly XNamespace XamlLanguageNamespace = "http://schemas.microsoft.com/winfx/2006/xaml";
 
     private const string ControlKey = "CheckBoxCheckGlyphForegroundChecked";
+    private const string BrushKey = "AccentTextBrush";
     private const string LightValue = "#FF111111";
     private const string DarkValue = "#FF222222";
 
@@ -63,12 +64,27 @@ public class XamlTokenWriterTests
         }
     }
 
+    [Test]
+    public void PaletteBrushes_HoldTheirThemesValue()
+    {
+        var root = WriteDictionary();
+
+        var paletteThemes = root
+            .Element(PresentationNamespace + "ResourceDictionary.ThemeDictionaries")!
+            .Elements(PresentationNamespace + "ResourceDictionary")
+            .ToDictionary(KeyOf);
+
+        AssertPaletteBrush(paletteThemes["Light"], LightValue);
+        AssertPaletteBrush(paletteThemes["Dark"], DarkValue);
+    }
+
     private static XElement WriteDictionary()
     {
         var token = new DesignToken
         {
             Key = "accent-text",
             XamlColorKey = "AccentTextColor",
+            XamlBrushKey = BrushKey,
             LightValue = LightValue,
             DarkValue = DarkValue,
             XamlAliases = [ControlKey]
@@ -92,6 +108,18 @@ public class XamlTokenWriterTests
         brush.Name.Should().Be(PresentationNamespace + "SolidColorBrush");
         KeyOf(brush).Should().Be(ControlKey);
         ((string?)brush.Attribute("Color")).Should().Be(expectedColor);
+    }
+
+    private static void AssertPaletteBrush(XElement themeDictionary, string expectedColor)
+    {
+        var brush = themeDictionary
+            .Elements(PresentationNamespace + "SolidColorBrush")
+            .Single(element => KeyOf(element) == BrushKey);
+
+        ((string?)brush.Attribute("Color")).Should().Be(
+            expectedColor,
+            "on Windows, a StaticResource reference to the color resolved against the application theme when code "
+            + "read the brush first");
     }
 
     private static string KeyOf(XElement element)

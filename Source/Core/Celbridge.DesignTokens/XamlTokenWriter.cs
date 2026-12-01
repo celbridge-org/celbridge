@@ -3,8 +3,9 @@ using System.Text;
 namespace Celbridge.DesignTokens;
 
 /// <summary>
-/// Emits the design tokens as a WinUI resource dictionary. Its theme dictionaries contain the palette's colors
-/// and the brushes over them. A nested dictionary contains the WinUI control keys redirected onto those colors.
+/// Emits the design tokens as a WinUI resource dictionary. Its theme dictionaries contain the palette's colors and
+/// brushes. Each brush contains the color value for its theme, not a reference to the color. A nested dictionary
+/// contains the WinUI control keys redirected onto those colors.
 /// </summary>
 public static class XamlTokenWriter
 {
@@ -185,7 +186,7 @@ public static class XamlTokenWriter
 
         foreach (var token in brushTokens)
         {
-            AppendBrush(builder, token.XamlBrushKey!, token.XamlColorKey!);
+            AppendBrush(builder, token.XamlBrushKey!, token.ValueForTheme(theme));
         }
     }
 
@@ -234,12 +235,12 @@ public static class XamlTokenWriter
         return true;
     }
 
-    // The colour sits in this same dictionary and above this line, so the brush takes its own theme's value
-    // rather than asking the theme system a second time.
-    private static void AppendBrush(StringBuilder builder, string brushKey, string colorKey)
+    // Each brush contains the theme's color value, never a StaticResource reference to the color. On Windows, WinUI
+    // can resolve that reference against the application theme, which follows the operating system. A brush that
+    // code reads first then takes the other theme's color.
+    private static void AppendBrush(StringBuilder builder, string brushKey, string value)
     {
-        builder.Append($"{ThemeDictionaryIndent}<SolidColorBrush x:Key=\"{brushKey}\"\n");
-        builder.Append($"{ThemeDictionaryIndent}                 Color=\"{{StaticResource {colorKey}}}\" />\n");
+        builder.Append($"{ThemeDictionaryIndent}<SolidColorBrush x:Key=\"{brushKey}\" Color=\"{value}\" />\n");
     }
 
     private static void AppendComment(StringBuilder builder, IReadOnlyList<string> paragraphs, string indent)
