@@ -10,21 +10,11 @@
     <converters:StatusSeverityConverter x:Key="StatusSeverityConverter"/>
   </UserControl.Resources>
 
-  <StackPanel Spacing="24">
+  <StackPanel Spacing="20">
 
-    <StackPanel Spacing="2">
-      <TextBlock Text="{x:Bind DeveloperToolsString}"
-                 Style="{StaticResource FieldLabelTextStyle}" />
-      <ToggleSwitch HorizontalAlignment="Left"
-                    MinWidth="0"
-                    OnContent=""
-                    OffContent=""
-                    AutomationProperties.Name="{x:Bind DeveloperToolsString}"
-                    IsOn="{x:Bind ViewModel.DeveloperToolsEnabled, Mode=TwoWay}" />
-      <TextBlock Text="{x:Bind DeveloperToolsDescriptionString}"
-                 Style="{StaticResource SupportingTextStyle}"
-                 TextWrapping="Wrap" />
-    </StackPanel>
+    <controls:SettingCheckBox Title="{x:Bind DeveloperToolsString}"
+                              Description="{x:Bind DeveloperToolsDescriptionString}"
+                              IsChecked="{x:Bind ViewModel.DeveloperToolsEnabled, Mode=TwoWay}" />
 
     <StackPanel Spacing="8">
       <Button Content="{x:Bind ClearBrowsingDataString}"
@@ -67,9 +57,9 @@
         </StackPanel>
       </Border>
 
-      <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                 TextWrapping="Wrap"
-                 Text="{x:Bind ClearBrowsingDataHintString}"/>
+      <TextBlock Text="{x:Bind ClearBrowsingDataDescriptionString}"
+                 Style="{StaticResource SupportingTextStyle}"
+                 TextWrapping="Wrap"/>
     </StackPanel>
 
     <InfoBar IsOpen="{x:Bind ViewModel.IsStatusVisible, Mode=OneWay}"

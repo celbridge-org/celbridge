@@ -1,11 +1,13 @@
 /* One of the shared components celbridge.css links. Link it beside celbridge-tokens.css to take this
    component on its own, without the bare-element control rules. */
 
-/* Settings form field: a label, the control it names, and an optional hint or warning below it. Use as:
+/* Settings form field: the setting's title, an optional description, the control, and an optional message
+   about the value below the control. Use as:
      <label class="field">
-       <span class="field-label">Working directory</span>
-       <input type="text" placeholder="Relative to the project folder">
-       <span class="field-hint">A relative path resolves against the project folder.</span>
+       <span class="field-label">Working Directory</span>
+       <span class="field-description">Relative to the project root. Blank uses the root.</span>
+       <input type="text">
+       <span class="field-hint">The folder does not exist yet.</span>
      </label>
    The control stretches to the field width, which is capped for legibility on a wide panel. */
 .field {
@@ -27,7 +29,26 @@
     margin-bottom: 4px;
 }
 
-/* Explains a field's expected syntax below its control, for the fields that need one. */
+/* A title with a description sits closer to the description than a title sits to a control. */
+.field-label:has(+ .field-description:not(:empty)) {
+    margin-bottom: 2px;
+}
+
+/* The setting's description sits between the title and the control. It says what the setting does, or what
+   to enter. An empty description is hidden, so a page can fill the description from a string that may be
+   blank. */
+.field-description {
+    display: block;
+    font-size: var(--cel-font-size-small);
+    color: var(--cel-text-secondary);
+    margin-bottom: 4px;
+}
+
+.field-description:empty {
+    display: none;
+}
+
+/* A message about the value below the control, for example a count of the value's items. */
 .field-hint {
     display: block;
     font-size: var(--cel-font-size-small);
@@ -43,7 +64,8 @@
     margin-top: 4px;
 }
 
-.field input,
+/* :where() keeps the selector's specificity at .field input, so a page's own width rule still wins. */
+.field input:where(:not([type="checkbox"]):not([type="radio"])),
 .field textarea {
     width: 100%;
 }

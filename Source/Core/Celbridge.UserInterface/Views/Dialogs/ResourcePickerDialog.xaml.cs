@@ -42,7 +42,7 @@ public sealed partial class ResourcePickerDialog : ContentDialog, IResourcePicke
         this.InitializeComponent();
         this.EnableThemeSync();
 
-        var panelCornerRadius = (double)Application.Current.Resources["PanelCornerRadius"];
+        var panelCornerRadius = (double)Application.Current.Resources[XamlResourceKeys.PanelCornerRadius];
         PreviewArea.CornerRadius = new CornerRadius(panelCornerRadius);
 
         ViewModel = PickerView.ViewModel;

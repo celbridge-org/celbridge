@@ -67,7 +67,10 @@ key          = "grid-size"
 type         = "number"
 default      = 16
 display-name = "MyEditor_Config_GridSize"
+description  = "MyEditor_Config_GridSize_Description"
 ```
+
+`display-name` is required and `description` is optional. Each value is a key in the package's `localization/en.json`, or plain text. The Packages section of Project Settings shows the display name as the setting's title, with the description under it.
 
 Types are `bool`, `string`, `number`, `enum` (with `values`), and `string-list`. Contribution tables set these keys; the host type-checks them against the descriptors and delivers the merged config to the editor on the `celbridge.options` channel (manifest `[options]`, overlaid with descriptor defaults, overlaid with the contribution's keys). Descriptor keys must not collide with the reserved deviation-entry keys (`package`, `contribution`, `disabled`, `enabled`).
 
@@ -169,17 +172,19 @@ Core tokens:
 
 Most editors can ignore `--cel-page-zoom`. On Windows the web engine folds the accessibility text size into the scale it renders at, so a CSS pixel in a WebView is larger than a device-independent pixel in the native chrome, and a box declared at 40px lands taller than the 40px XAML panel header beside it. Text is unaffected, because both stacks grow it by the same factor, and so is any box sized by its content. Only a fixed pixel dimension diverges. Where one has to line up with the native chrome, divide it: `height: calc(40px / var(--cel-page-zoom, 1))`. The tokens that mirror a native dimension already do this. A plain `40px` elsewhere is fine and stays consistent with everything else on the page.
 
-The stylesheet also imports the Cascadia Mono face and applies the UI font, base text color, and content background to `body`. It gives common form controls — `<button>`, `<select>`, `<textarea>`, text `<input>`, checkboxes/radios, and range sliders — an approximate native Fluent look with no markup beyond the plain element; add `class="cel-accent"` to a button for the filled accent (primary) variant. Text-level elements are themed too: `<a>` links take the accent color, `<code>`/`<pre>`/`<kbd>` use the mono font, and placeholders, `::selection`, and `<hr>` follow the theme. These are bare-element rules with the lowest specificity, so an editor overrides any of them by id or class. Larger components (tables, dialogs, cards) are intentionally not pre-styled — build them from the tokens. Icons are opt-in: link `/assets/bootstrap-icons/bootstrap-icons.css` and use the `bi` classes (the same icon font the native chrome uses).
+The stylesheet also imports the Cascadia Mono face and applies the UI font, base text color, and content background to `body`. It gives common form controls — `<button>`, `<select>`, `<textarea>`, text `<input>`, checkboxes/radios, and range sliders — an approximate native Fluent look with no markup beyond the plain element. Add `class="cel-accent"` to a button for the filled accent (primary) variant. The stylesheet draws each checkbox and radio button itself, so the control looks like Celbridge's own checkbox or radio button in every state, on every platform. The element stays a plain checkbox or radio button, so the browser still handles the control's events, value and keyboard input. In forced colors mode, for example Windows high contrast, the browser draws both controls in the system's colors. A range slider keeps the browser's drawing, in the accent color. Text-level elements are themed too: `<a>` links take the accent color, `<code>`/`<pre>`/`<kbd>` use the mono font, and placeholders, `::selection`, and `<hr>` follow the theme. These are bare-element rules with the lowest specificity, so an editor overrides any of them by id or class. Larger components (tables, dialogs, cards) are intentionally not pre-styled — build them from the tokens. Icons are opt-in: link `/assets/bootstrap-icons/bootstrap-icons.css` and use the `bi` classes (the same icon font the native chrome uses).
 
 Shared components sit above the bare-element rules. Each component mirrors a native control, so a WebView surface reads as a peer of the XAML panels beside the surface. The components are:
 
 - `.cel-expander`, a collapsible card.
 - `.cel-splitter`, a draggable divider, driven by `attachSplitter()` from `ui/splitter.js`.
 - `.cel-info-bar`, a message with an icon that shows how severe the message is, covered below.
-- `.field`, a settings form row, covered below.
+- `.field`, a setting with a title, a description and a control, covered below.
+- `.cel-setting-checkbox`, an on/off setting, covered below.
+- `.cel-radio-group`, a setting that takes one of a few options, covered below.
 - The section switcher, covered below.
 
-`celbridge.css` links all of them. Each component is also served alone as `ui/<component>.css`. That sheet imports whatever the component is built on, so one link is enough. A component's sheet cannot carry the native look of a form control inside the component, because that look comes from the bare-element rules. The console editor's settings surface is the reference for the rest. The surface is a real settings panel with real settings in it, built from these components and nothing else.
+`celbridge.css` links all of them. Each component is also served alone as `ui/<component>.css`. That sheet imports whatever the component is built on, so one link is enough. A component's sheet cannot carry the native look of a form control inside the component, because that look comes from the bare-element rules. The Utility Demo Editor is the reference for the settings pieces. Its Notes section shows fields, setting checkboxes and a radio group, some with a description and some with only a title. The section also shows a message about a value. A project enables the editor in the Packages section of Project Settings. The console editor's settings surface is the reference for the rest. The surface is a real settings panel with real settings in it, built from these components and nothing else.
 
 ### Info bars
 
@@ -253,29 +258,65 @@ Add a `<span class="cel-section-nav-pip">` inside a row's `.cel-section-nav-icon
 
 ### Settings form fields
 
-A settings row is a `.field`: the label naming the control, the control itself, and an optional hint or warning below it.
+A setting is a `.field`. The setting's title comes first, and the description sits directly under the title. The control comes after the description. A message about the value sits under the control.
 
 ```html
 <label class="field">
-  <span class="field-label">Working directory</span>
-  <input type="text" placeholder="Relative to the project folder">
-  <span class="field-hint">A relative path resolves against the project folder.</span>
+  <span class="field-label">Working Directory</span>
+  <span class="field-description">Relative to the project root. Blank uses the root.</span>
+  <input type="text">
+  <span class="field-hint">The folder does not exist yet.</span>
 </label>
 ```
 
-The label carries the strong weight and the hint the secondary colour, so a form scans by its labels. Use `.field-warning` for a setting the panel will not be able to honour.
+The title carries the strong weight and the description the secondary colour, so a form scans by its titles. An empty `.field-description` is hidden. Use `.field-warning` under the control for a setting the panel will not be able to honour. The native settings pages lay out each setting the same way.
+
+### Setting checkboxes
+
+An on/off setting is a `.cel-setting-checkbox`, which matches the native settings checkbox. The setting's title is the checkbox's label, and the description sits under the title. The whole label toggles the checkbox. An empty description is hidden, and a disabled checkbox dims its text.
+
+```html
+<label class="cel-setting-checkbox">
+  <input type="checkbox">
+  <span class="cel-setting-checkbox-text">
+    <span class="cel-setting-checkbox-title">Compact Prompt</span>
+    <span class="cel-setting-checkbox-description">Shortens the prompt to the current folder's name.</span>
+  </span>
+</label>
+```
+
+A setting that disables an item in a card goes at the top of the card's body, never in the card's header.
+
+### Radio groups
+
+A setting that takes one of a few options is a `.cel-radio-group`. The group is a field, and the field's control is a list of radio buttons. The legend is the setting's title, so a screen reader reads the title with each option. The description is optional, as in any field. The whole label of an option selects the option.
+
+```html
+<fieldset class="field cel-radio-group">
+  <legend class="field-label">Text Size</legend>
+  <label class="cel-radio-option">
+    <input type="radio" name="text-size" value="small">
+    <span class="cel-radio-option-text">Small</span>
+  </label>
+  <label class="cel-radio-option">
+    <input type="radio" name="text-size" value="medium" checked>
+    <span class="cel-radio-option-text">Medium</span>
+  </label>
+</fieldset>
+```
+
+Give each group's radio buttons their own `name`. Set `disabled` on the fieldset to disable every option. A disabled group dims the group's title, description and options.
 
 ### Field help
 
-Three things can explain a settings field, and each has its own job:
+Four things can explain a setting, and each has its own job:
 
-- **Label** — what the setting is.
+- **Title** (`.field-label`) — what the setting is.
+- **Description** (`.field-description`) — what the setting does, or what to enter: syntax, a format constraint, or an example the user has to reproduce. A description that restates the title or the placeholder is the common failure. Delete it.
 - **Placeholder** — the shape of the value: "Comma-separated file extensions", "Shown as the button tooltip".
-- **Inline hint** (`.field-hint`) — syntax, a format constraint, or an example the user has to reproduce, and nothing else. A hint that restates the label or the placeholder is the common failure; delete it.
+- **Hint** (`.field-hint`) — a message about the current value, for example a count of the value's items.
 
-A field whose label and placeholder already say everything gets no hint. That is why the console's shortcut Label and Command carry none while its Icon does: `bs-play-fill` is a naming scheme nobody guesses.
-
-The native XAML settings panels use tooltips for this instead, and an editor panel should not copy them. Their fields hold values you read once, where a tooltip is fine. An editor's settings tend to hold syntax you type, and a tooltip disappears the moment the pointer moves to the field it describes. Keep tooltips for background nobody needs in hand while typing.
+A setting with a title that says enough gets no description. That is why the console's shortcut Label and Command carry none while its Icon does: `bs-play-fill` is a naming scheme nobody guesses. A tooltip says only what the title and the description leave out, for example the setting's default.
 
 ### Inspector rail
 

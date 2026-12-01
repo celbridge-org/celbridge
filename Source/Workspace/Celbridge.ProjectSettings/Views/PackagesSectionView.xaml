@@ -19,8 +19,8 @@
       <Setter Property="Margin" Value="0,0,0,4"/>
     </Style>
 
-    <!-- The link that opens a manifest file, stripped of its padding so it sits on the same baseline as
-         the controls in the neighbouring form rows. -->
+    <!-- The link that opens a manifest file. The style removes the link's padding, so the file name lines up with
+         the setting's title above. -->
     <Style x:Key="OpenManifestLinkStyle" TargetType="HyperlinkButton">
       <Setter Property="Padding" Value="0"/>
       <Setter Property="MinWidth" Value="0"/>
@@ -40,61 +40,52 @@
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
-    <Style x:Key="PropertyLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource FieldLabelTextStyle}">
-      <Setter Property="VerticalAlignment" Value="Center"/>
-      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-    </Style>
-
-    <!-- One config descriptor field: label plus the control chosen by the field type. -->
+    <!-- One config descriptor field. A bool setting is a checkbox, and every other type is a field with the
+         control chosen by the field type. -->
     <DataTemplate x:Key="ConfigFieldTemplate" x:DataType="vm:ConfigFieldViewModel">
-      <Grid Margin="0,3,0,3">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="110"/>
-          <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
+      <StackPanel>
+        <controls:SettingCheckBox Title="{x:Bind DisplayName}"
+                                  Description="{x:Bind Description}"
+                                  Visibility="{x:Bind IsBool, Converter={StaticResource BoolToVisibilityConverter}}"
+                                  IsChecked="{x:Bind BoolValue, Mode=TwoWay}"/>
 
-        <TextBlock Grid.Column="0"
-                   Text="{x:Bind DisplayName}"
-                   Style="{StaticResource PropertyLabelStyle}"/>
+        <controls:SettingField Title="{x:Bind DisplayName}"
+                               Description="{x:Bind Description}"
+                               Visibility="{x:Bind IsBool, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Inverted}">
+          <Grid>
+            <TextBox AutomationProperties.Name="{x:Bind DisplayName}"
+                     Visibility="{x:Bind IsString, Converter={StaticResource BoolToVisibilityConverter}}"
+                     Text="{x:Bind StringValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
 
-        <ToggleSwitch Grid.Column="1"
-                      OnContent=""
-                      OffContent=""
-                      Visibility="{x:Bind IsBool, Converter={StaticResource BoolToVisibilityConverter}}"
-                      IsOn="{x:Bind BoolValue, Mode=TwoWay}"/>
+            <NumberBox AutomationProperties.Name="{x:Bind DisplayName}"
+                       Visibility="{x:Bind IsNumber, Converter={StaticResource BoolToVisibilityConverter}}"
+                       Value="{x:Bind NumberValue, Mode=TwoWay}"/>
 
-        <TextBox Grid.Column="1"
-                 Visibility="{x:Bind IsString, Converter={StaticResource BoolToVisibilityConverter}}"
-                 Text="{x:Bind StringValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
+            <ComboBox AutomationProperties.Name="{x:Bind DisplayName}"
+                      Visibility="{x:Bind IsEnum, Converter={StaticResource BoolToVisibilityConverter}}"
+                      HorizontalAlignment="Stretch"
+                      ItemsSource="{x:Bind EnumValues}"
+                      SelectedItem="{x:Bind StringValue, Mode=TwoWay}"/>
 
-        <NumberBox Grid.Column="1"
-                   Visibility="{x:Bind IsNumber, Converter={StaticResource BoolToVisibilityConverter}}"
-                   Value="{x:Bind NumberValue, Mode=TwoWay}"/>
-
-        <ComboBox Grid.Column="1"
-                  Visibility="{x:Bind IsEnum, Converter={StaticResource BoolToVisibilityConverter}}"
-                  HorizontalAlignment="Stretch"
-                  ItemsSource="{x:Bind EnumValues}"
-                  SelectedItem="{x:Bind StringValue, Mode=TwoWay}"/>
-
-        <TextBox Grid.Column="1"
-                 Visibility="{x:Bind IsStringList, Converter={StaticResource BoolToVisibilityConverter}}"
-                 AcceptsReturn="True"
-                 TextWrapping="Wrap"
-                 MinHeight="54"
-                 PlaceholderText="{x:Bind StringListPlaceholder}"
-                 Text="{x:Bind StringListText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
-      </Grid>
+            <TextBox AutomationProperties.Name="{x:Bind DisplayName}"
+                     Visibility="{x:Bind IsStringList, Converter={StaticResource BoolToVisibilityConverter}}"
+                     AcceptsReturn="True"
+                     TextWrapping="Wrap"
+                     MinHeight="54"
+                     PlaceholderText="{x:Bind StringListPlaceholder}"
+                     Text="{x:Bind StringListText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
+          </Grid>
+        </controls:SettingField>
+      </StackPanel>
     </DataTemplate>
 
     <!-- One discovered contribution card, nested under its package: the identifying header, then the
-         contribution's properties as label-and-control rows, closing with a link to its manifest. The
-         enable row shows only for a curatable (recommended or optional) contribution; a required one is
-         always active. -->
+         contribution's settings, closing with a link to its manifest. The enable checkbox shows only for a
+         curatable (recommended or optional) contribution. A required one is always active. -->
     <DataTemplate x:Key="ContributionCardTemplate" x:DataType="vm:ContributionItemViewModel">
       <Border Style="{StaticResource ContributionCardStyle}"
               ToolTipService.ToolTip="{x:Bind Tooltip}">
-        <StackPanel Spacing="4">
+        <StackPanel Spacing="12">
 
           <Grid>
             <Grid.ColumnDefinitions>
@@ -124,64 +115,48 @@
                    Message="{x:Bind IssuesText}"
                    Visibility="{x:Bind HasIssues, Converter={StaticResource BoolToVisibilityConverter}}"/>
 
-          <StackPanel Margin="0,3,0,3"
-                      Visibility="{x:Bind HasFileExtensions, Converter={StaticResource BoolToVisibilityConverter}}">
-            <TextBlock Text="{x:Bind FileExtensionsLabel}" Style="{StaticResource FieldLabelTextStyle}"/>
-            <TextBlock Text="{x:Bind FileExtensionsText}" Style="{StaticResource SupportingTextStyle}" TextWrapping="Wrap"/>
-          </StackPanel>
+          <controls:SettingCheckBox Title="{x:Bind EnabledLabel}"
+                                    Visibility="{x:Bind CanToggle, Converter={StaticResource BoolToVisibilityConverter}}"
+                                    IsChecked="{x:Bind IsEnabled, Mode=TwoWay}"/>
 
-          <Grid Margin="0,3,0,3"
-                Visibility="{x:Bind CanToggle, Converter={StaticResource BoolToVisibilityConverter}}">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="110"/>
-              <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-
-            <TextBlock Grid.Column="0"
-                       Text="{x:Bind EnabledLabel}"
-                       Style="{StaticResource PropertyLabelStyle}"/>
-
-            <ToggleSwitch Grid.Column="1"
-                          MinWidth="0"
-                          OnContent=""
-                          OffContent=""
-                          ToolTipService.ToolTip="{x:Bind ToggleTooltip}"
-                          IsOn="{x:Bind IsEnabled, Mode=TwoWay}"/>
-          </Grid>
+          <controls:SettingField Title="{x:Bind FileExtensionsLabel}"
+                                 Visibility="{x:Bind HasFileExtensions, Converter={StaticResource BoolToVisibilityConverter}}">
+            <TextBlock Text="{x:Bind FileExtensionsText}"
+                       TextWrapping="Wrap"/>
+          </controls:SettingField>
 
           <ItemsControl Visibility="{x:Bind HasConfigFields, Converter={StaticResource BoolToVisibilityConverter}}"
                         ItemsSource="{x:Bind ConfigFields}"
-                        ItemTemplate="{StaticResource ConfigFieldTemplate}"/>
+                        ItemTemplate="{StaticResource ConfigFieldTemplate}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="12"/>
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+          </ItemsControl>
 
-          <Grid Margin="0,3,0,3"
-                Visibility="{x:Bind CanOpenManifest, Converter={StaticResource BoolToVisibilityConverter}}">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="110"/>
-              <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-
-            <TextBlock Grid.Column="0"
-                       Text="{x:Bind ManifestLabel}"
-                       Style="{StaticResource PropertyLabelStyle}"/>
-
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+          <controls:SettingField Title="{x:Bind ManifestLabel}"
+                                 Visibility="{x:Bind CanOpenManifest, Converter={StaticResource BoolToVisibilityConverter}}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
               <HyperlinkButton Style="{StaticResource OpenManifestLinkStyle}"
                                Content="{x:Bind ManifestFileName}"
                                Command="{x:Bind OpenManifestCommand}"
                                ToolTipService.ToolTip="{x:Bind OpenManifestTooltip}"/>
               <Button Style="{StaticResource RevealManifestButtonStyle}"
                       Command="{x:Bind RevealManifestCommand}"
+                      AutomationProperties.Name="{x:Bind RevealManifestTooltip}"
                       ToolTipService.ToolTip="{x:Bind RevealManifestTooltip}">
                 <controls:Icon Symbol="Reveal" FontSize="14"/>
               </Button>
             </StackPanel>
-          </Grid>
+          </controls:SettingField>
         </StackPanel>
       </Border>
     </DataTemplate>
 
-    <!-- One discovered package, collapsed by default. The header carries the package identity; expanding
-         reveals the enable toggle, a link to the manifest, and the contributions the package ships. -->
+    <!-- One discovered package, collapsed by default. The header carries the package identity. Expanding
+         the card reveals the enable checkbox, a link to the manifest, and the contributions the package
+         ships. -->
     <DataTemplate x:Key="PackageCardTemplate" x:DataType="vm:PackageItemViewModel">
       <Expander HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
@@ -217,51 +192,26 @@
           </Grid>
         </Expander.Header>
 
-        <StackPanel>
+        <StackPanel Spacing="12">
 
-          <Grid Margin="0,0,0,8">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto"/>
-              <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
+          <controls:SettingCheckBox Title="{x:Bind EnabledLabel}"
+                                    IsChecked="{x:Bind IsEnabled, Mode=TwoWay}"/>
 
-            <TextBlock Grid.Row="0" Grid.Column="0"
-                       Text="{x:Bind EnabledLabel}"
-                       Margin="0,0,12,0"
-                       Style="{StaticResource PropertyLabelStyle}"/>
-
-            <ToggleSwitch Grid.Row="0" Grid.Column="1"
-                          MinWidth="0"
-                          OnContent=""
-                          OffContent=""
-                          ToolTipService.ToolTip="{x:Bind ToggleTooltip}"
-                          IsOn="{x:Bind IsEnabled, Mode=TwoWay}"/>
-
-            <TextBlock Grid.Row="1" Grid.Column="0"
-                       Text="{x:Bind ManifestLabel}"
-                       Margin="0,0,12,0"
-                       Style="{StaticResource PropertyLabelStyle}"
-                       Visibility="{x:Bind CanOpenManifest, Converter={StaticResource BoolToVisibilityConverter}}"/>
-
-            <StackPanel Grid.Row="1" Grid.Column="1"
-                        Orientation="Horizontal"
-                        Spacing="4"
-                        Visibility="{x:Bind CanOpenManifest, Converter={StaticResource BoolToVisibilityConverter}}">
+          <controls:SettingField Title="{x:Bind ManifestLabel}"
+                                 Visibility="{x:Bind CanOpenManifest, Converter={StaticResource BoolToVisibilityConverter}}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
               <HyperlinkButton Style="{StaticResource OpenManifestLinkStyle}"
                                Content="{x:Bind ManifestFileName}"
                                Command="{x:Bind OpenManifestCommand}"
                                ToolTipService.ToolTip="{x:Bind OpenManifestTooltip}"/>
               <Button Style="{StaticResource RevealManifestButtonStyle}"
                       Command="{x:Bind RevealManifestCommand}"
+                      AutomationProperties.Name="{x:Bind RevealManifestTooltip}"
                       ToolTipService.ToolTip="{x:Bind RevealManifestTooltip}">
                 <controls:Icon Symbol="Reveal" FontSize="14"/>
               </Button>
             </StackPanel>
-          </Grid>
+          </controls:SettingField>
 
           <!-- A disabled package contributes nothing on reload, so its contributions read as inactive. -->
           <ItemsControl IsEnabled="{x:Bind IsEnabled, Mode=OneWay}"

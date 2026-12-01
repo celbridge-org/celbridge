@@ -8,7 +8,9 @@ namespace Celbridge.Tests.DesignTokens;
 /// The design tokens are generated from one source into a XAML dictionary and a CSS sheet, so the two
 /// cannot hold different values. What they can still do is drift apart from the code that uses them: a
 /// token renamed or deleted in the source leaves references behind on either side, and the CSS names are
-/// a contract that packages outside this repository are written against. These tests hold both ends.
+/// a contract that packages outside this repository are written against. These tests hold both ends. They also
+/// check the XAML resource keys that code reads by name. The tokens, a XAML file or WinUI declares the key of each
+/// constant in XamlResourceKeys. Code names each key with its constant.
 /// </summary>
 [TestFixture]
 public class DesignTokenCoverageTests
@@ -18,6 +20,26 @@ public class DesignTokenCoverageTests
 
     private static readonly Regex XamlReferenceRegex =
         new(@"\{ThemeResource\s+(\w+)\}", RegexOptions.Compiled);
+
+    // A call that reads a brush in its element's theme, capturing the call's arguments.
+    private static readonly Regex ThemeBrushCallRegex =
+        new(@"DesignTokenBrushes\.Get\(([^)]*)\)", RegexOptions.Compiled);
+
+    // The key a call passes after the element, as a XamlResourceKeys constant.
+    private static readonly Regex KeyConstantArgumentRegex =
+        new(@",\s*XamlResourceKeys\.(\w+)\s*$", RegexOptions.Compiled);
+
+    // A lookup of a XAML resource that names its key with a string literal. The pattern covers a lookup through a
+    // Resources property and a call to DesignTokenBrushes. A field named like _utilityResources is not a match.
+    private static readonly Regex LiteralResourceKeyRegex =
+        new(@"(\bResources\s*\[\s*""\w+""|\bResources\.(?:TryGetValue|ContainsKey)\(\s*""\w+""|DesignTokenBrushes\.Get\([^,()]+,\s*""\w+"")", RegexOptions.Compiled);
+
+    // A constant of XamlResourceKeys, capturing the constant's name and the expression that sets the value.
+    private static readonly Regex KeyConstantRegex =
+        new(@"public\s+const\s+string\s+(\w+)\s*=\s*([^;]+);", RegexOptions.Compiled);
+
+    private static readonly Regex XamlKeyDeclarationRegex =
+        new(@"x:Key=""(\w+)""", RegexOptions.Compiled);
 
     private static readonly string[] StyleFileExtensions =
     [
@@ -77,8 +99,8 @@ public class DesignTokenCoverageTests
     [
         "AccentButtonStyle",
         "ApplicationPageBackgroundThemeBrush",
-        "CardBackgroundFillColorDefaultBrush",
-        "CardStrokeColorDefaultBrush",
+        "DefaultButtonStyle",
+        "DefaultContentDialogStyle",
         "LayerFillColorDefaultBrush",
         "OverlayCornerRadius",
         "SubtleFillColorSecondaryBrush",
@@ -376,6 +398,110 @@ public class DesignTokenCoverageTests
             declaredValue,
             $"the fallback stands in for {cssPropertyName} on a page that cannot read it, so the two are "
             + "one number written twice and would otherwise drift apart silently");
+    }
+
+    [Test]
+    public void EveryBrushReadInCode_IsATokenBrush()
+    {
+        var source = LoadTokenSource();
+
+        var brushKeys = source.Tokens
+            .Select(token => token.XamlBrushKey)
+            .OfType<string>()
+            .ToHashSet();
+
+        var calls = FindReferences(ArchitectureHelpers.FindSourceFolder(), ["*.cs"], ThemeBrushCallRegex);
+
+        calls.Should().NotBeEmpty("code reads the accent and divider brushes in its element's theme");
+
+        var failures = new List<string>();
+        foreach (var call in calls)
+        {
+            var keyMatch = KeyConstantArgumentRegex.Match(call.Name);
+            if (!keyMatch.Success)
+            {
+                failures.Add($"A call in {call.RelativePath} passes its key as something other than a XamlResourceKeys constant, so this test cannot check the key");
+                continue;
+            }
+
+            var key = keyMatch.Groups[1].Value;
+            if (!brushKeys.Contains(key))
+            {
+                failures.Add($"{key} read in {call.RelativePath} is not a brush declared in DesignTokens.json");
+            }
+        }
+
+        failures.Should().BeEmpty(string.Join(Environment.NewLine, failures));
+    }
+
+    [Test]
+    public void EveryXamlResourceKey_IsItsOwnNameAndIsDeclared()
+    {
+        var source = LoadTokenSource();
+        var sourceFolder = ArchitectureHelpers.FindSourceFolder();
+
+        var xamlDeclarations = FindReferences(sourceFolder, ["*.xaml"], XamlKeyDeclarationRegex)
+            .Select(reference => reference.Name);
+
+        var declaredKeys = source.Tokens
+            .SelectMany(token => token.XamlAliases
+                .Concat(token.XamlColorAliases)
+                .Append(token.XamlColorKey)
+                .Append(token.XamlBrushKey))
+            .OfType<string>()
+            .Concat(WinUiKeysReadDirectly)
+            .Concat(xamlDeclarations)
+            .ToHashSet();
+
+        var constants = ReadKeyConstants();
+
+        constants.Should().NotBeEmpty("code reads XAML resources through XamlResourceKeys");
+
+        var failures = new List<string>();
+        foreach (var (name, value) in constants)
+        {
+            if (value != $"nameof({name})")
+            {
+                failures.Add($"XamlResourceKeys.{name} is {value}, not nameof({name})");
+            }
+
+            if (!declaredKeys.Contains(name))
+            {
+                failures.Add($"XamlResourceKeys.{name} names no key that DesignTokens.json, a XAML file or WinUiKeysReadDirectly declares");
+            }
+        }
+
+        failures.Should().BeEmpty(string.Join(Environment.NewLine, failures));
+    }
+
+    [Test]
+    public void CodeNamesEachXamlResourceKey_WithItsConstant()
+    {
+        var sourceFolder = ArchitectureHelpers.FindSourceFolder();
+        var repositoryFolder = Path.GetDirectoryName(sourceFolder)!;
+        var testsPrefix = Path.GetRelativePath(repositoryFolder, Path.Combine(sourceFolder, "Tests")) + Path.DirectorySeparatorChar;
+
+        var failures = FindReferences(sourceFolder, ["*.cs"], LiteralResourceKeyRegex)
+            .Where(reference => !reference.RelativePath.StartsWith(testsPrefix, StringComparison.Ordinal))
+            .Select(reference => $"{reference.RelativePath} names a XAML resource key with a string literal: {reference.Name}")
+            .ToList();
+
+        failures.Should().BeEmpty(
+            "code names each XAML resource key with its XamlResourceKeys constant: " + string.Join(Environment.NewLine, failures));
+    }
+
+    // Reads the name and the value expression of each constant in XamlResourceKeys.
+    private static IReadOnlyList<(string Name, string Value)> ReadKeyConstants()
+    {
+        var sourceFolder = ArchitectureHelpers.FindSourceFolder();
+        var keysPath = Path.Combine(sourceFolder, "Core", "Celbridge.UserInterface", "Helpers", "XamlResourceKeys.cs");
+        File.Exists(keysPath).Should().BeTrue($"XamlResourceKeys should be at {keysPath}");
+
+        var content = ArchitectureHelpers.ReadSourceFile(keysPath);
+
+        return KeyConstantRegex.Matches(content)
+            .Select(match => (match.Groups[1].Value, match.Groups[2].Value.Trim()))
+            .ToList();
     }
 
     private static DesignTokenSource LoadTokenSource()

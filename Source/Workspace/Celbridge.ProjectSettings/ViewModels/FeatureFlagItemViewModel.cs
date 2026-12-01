@@ -29,8 +29,8 @@ public sealed record FeatureFlagItemInfo
 }
 
 /// <summary>
-/// One feature flag in the Features section, with a toggle. Each switch reports the new value to the section,
-/// which writes the project file.
+/// One feature flag in the Features section, with a checkbox. The checkbox reports each new value to the
+/// section, and the section writes the project file.
 /// </summary>
 public partial class FeatureFlagItemViewModel : ObservableObject
 {
@@ -54,6 +54,8 @@ public partial class FeatureFlagItemViewModel : ObservableObject
     public string Title => _info.Title;
 
     public string Description => _info.Description;
+
+    public string AutomationId => $"project-settings-feature:{_info.FlagName}";
 
     partial void OnEnabledChanged(bool value)
     {

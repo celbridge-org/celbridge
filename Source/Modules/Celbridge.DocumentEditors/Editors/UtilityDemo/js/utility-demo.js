@@ -11,10 +11,23 @@ import { t } from '/assets/celbridge-client/localization.js';
 const client = celbridge;
 
 const notesInput = document.getElementById('notes-input');
+const notesCount = document.getElementById('notes-count');
+const fontSelect = document.getElementById('font-select');
+const wrapLinesCheckbox = document.getElementById('wrap-lines');
+const checkSpellingCheckbox = document.getElementById('check-spelling');
+const textSizeGroup = document.getElementById('text-size');
+const textSizeRadios = Array.from(textSizeGroup.querySelectorAll('input[type="radio"]'));
 const showNotesButton = document.getElementById('show-notes');
 const togglePipButton = document.getElementById('toggle-pip');
 
 const switcher = attachSectionSwitcher(document.getElementById('demo-switcher'));
+
+// The settings of a file with none recorded. The template records none.
+const DEFAULT_SETTINGS = { font: 'mono', wrapLines: true, checkSpelling: false, textSize: 'medium' };
+
+// A file may record any font the Font dropdown offers, and any size the Text Size group offers.
+const FONTS = Array.from(fontSelect.options, (option) => option.value);
+const TEXT_SIZES = textSizeRadios.map((radio) => radio.value);
 
 // Gates change notifications while the document is read-only or being loaded by the framework, so a
 // non-user write does not schedule an auto-save.
@@ -23,19 +36,92 @@ let suppressChangeNotifications = false;
 function applyReadOnlyState(readOnly) {
     suppressChangeNotifications = readOnly;
     notesInput.readOnly = readOnly;
+    fontSelect.disabled = readOnly;
+    wrapLinesCheckbox.disabled = readOnly;
+    checkSpellingCheckbox.disabled = readOnly;
+    textSizeGroup.disabled = readOnly;
 }
 
-function parseText(content) {
+// Reads the notes and the settings beside them from the file's content. A setting missing from the file, or
+// stored in the wrong shape, takes its default.
+function parseState(content) {
+    const state = { text: '', ...DEFAULT_SETTINGS };
     if (!content) {
-        return '';
+        return state;
     }
+
+    let parsed = null;
     try {
-        const state = JSON.parse(content);
-        return typeof state.text === 'string' ? state.text : '';
+        parsed = JSON.parse(content);
     } catch {
-        // Tolerate a file that is not the JSON envelope (e.g. hand-edited) by treating it as plain text.
-        return content;
+        // The check below treats content that fails to parse as plain text.
     }
+
+    // A file without the JSON envelope, for example one edited by hand, shows its content as plain text.
+    if (parsed === null || typeof parsed !== 'object') {
+        state.text = content;
+        return state;
+    }
+
+    if (typeof parsed.text === 'string') {
+        state.text = parsed.text;
+    }
+    if (FONTS.includes(parsed.font)) {
+        state.font = parsed.font;
+    }
+    if (typeof parsed.wrapLines === 'boolean') {
+        state.wrapLines = parsed.wrapLines;
+    }
+    if (typeof parsed.checkSpelling === 'boolean') {
+        state.checkSpelling = parsed.checkSpelling;
+    }
+    if (TEXT_SIZES.includes(parsed.textSize)) {
+        state.textSize = parsed.textSize;
+    }
+
+    return state;
+}
+
+function serializeState() {
+    return JSON.stringify({
+        text: notesInput.value,
+        font: fontSelect.value,
+        wrapLines: wrapLinesCheckbox.checked,
+        checkSpelling: checkSpellingCheckbox.checked,
+        textSize: selectedTextSize(),
+    });
+}
+
+function selectedTextSize() {
+    return textSizeRadios.find((radio) => radio.checked).value;
+}
+
+function applyState(state) {
+    notesInput.value = state.text;
+    fontSelect.value = state.font;
+    wrapLinesCheckbox.checked = state.wrapLines;
+    checkSpellingCheckbox.checked = state.checkSpelling;
+    for (const radio of textSizeRadios) {
+        radio.checked = radio.value === state.textSize;
+    }
+    applySettings();
+    updateCount();
+}
+
+// Applies the Font, Wrap Lines, Check Spelling and Text Size settings to the Notes text box.
+function applySettings() {
+    const textSize = selectedTextSize();
+    notesInput.classList.toggle('proportional', fontSelect.value === 'ui');
+    notesInput.classList.toggle('no-wrap', !wrapLinesCheckbox.checked);
+    notesInput.classList.toggle('text-small', textSize === 'small');
+    notesInput.classList.toggle('text-large', textSize === 'large');
+    notesInput.spellcheck = checkSpellingCheckbox.checked;
+}
+
+// Shows the length of the notes under the Notes text box, as an example of a message about a value.
+function updateCount() {
+    const count = notesInput.value.length;
+    notesCount.textContent = count === 1 ? '1 character' : `${count} characters`;
 }
 
 // The host resets the document's save timer on every notification, so the write is already debounced.
@@ -47,7 +133,19 @@ function notifyChanged() {
     client.document.notifyChanged();
 }
 
-notesInput.addEventListener('input', notifyChanged);
+notesInput.addEventListener('input', () => {
+    updateCount();
+    notifyChanged();
+});
+
+for (const control of [fontSelect, wrapLinesCheckbox, checkSpellingCheckbox, ...textSizeRadios]) {
+    control.addEventListener('change', () => {
+        applySettings();
+        notifyChanged();
+    });
+}
+
+applyState(parseState(''));
 
 // A bare JavaScript alert() is unhandled and silently does nothing on the macOS head.
 async function showNotes() {
@@ -91,10 +189,10 @@ async function initializeEditor() {
     try {
         await client.initializeDocument({
             onContent: (content) => {
-                notesInput.value = parseText(content);
+                applyState(parseState(content));
             },
             onRequestSave: async () => {
-                const payload = JSON.stringify({ text: notesInput.value });
+                const payload = serializeState();
                 try {
                     await client.document.save(payload);
                 } catch (e) {
@@ -104,7 +202,7 @@ async function initializeEditor() {
             onExternalChange: async () => {
                 try {
                     const { content } = await client.document.load();
-                    notesInput.value = parseText(content);
+                    applyState(parseState(content));
                 } catch (e) {
                     console.error('[UtilityDemo] Failed to reload content:', e);
                 }

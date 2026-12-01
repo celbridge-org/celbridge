@@ -107,8 +107,6 @@ public sealed partial class Splitter : UserControl
 
     private bool _isDragging;
     private double _dragStartPosition;
-    private Brush? _normalBrush;
-    private Brush? _draggingBrush;
     private DateTime _lastDoubleClickTime;
     private ISplitterCursorController? _cursorController;
 
@@ -129,19 +127,17 @@ public sealed partial class Splitter : UserControl
         SplitterBorder.DoubleTapped += OnDoubleTapped;
 
         Loaded += OnLoaded;
+        ActualThemeChanged += OnActualThemeChanged;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         _cursorController = ServiceLocator.AcquireService<ISplitterCursorController>();
 
-        _normalBrush = (Brush)Application.Current.Resources["DividerBrush"];
-        _draggingBrush = (Brush)Application.Current.Resources["AccentBrush"];
-
         // The grab area is the gutter, so it takes the shared size unless this splitter was given one.
         if (ReadLocalValue(GrabAreaSizeProperty) == DependencyProperty.UnsetValue)
         {
-            GrabAreaSize = (double)Application.Current.Resources["GutterSize"];
+            GrabAreaSize = (double)Application.Current.Resources[XamlResourceKeys.GutterSize];
         }
 
         // Apply initial orientation
@@ -339,11 +335,8 @@ public sealed partial class Splitter : UserControl
 
         SplitterBorder.CapturePointer(e.Pointer);
 
-        // Change to accent color and expand width while dragging
-        if (_draggingBrush != null)
-        {
-            SplitterLine.Fill = _draggingBrush;
-        }
+        // Change to the accent color and expand the width while dragging
+        ApplyLineBrush();
 
         // Expand the line to the dragging thickness while dragging
         if (Orientation == Orientation.Vertical)
@@ -403,11 +396,8 @@ public sealed partial class Splitter : UserControl
             // Restore normal z-index
             Canvas.SetZIndex(this, NormalZIndex);
 
-            // Restore normal color and size
-            if (_normalBrush != null)
-            {
-                SplitterLine.Fill = _normalBrush;
-            }
+            // Restore the normal color and size
+            ApplyLineBrush();
 
             // Restore original line thickness
             UpdateLineThickness();
@@ -429,11 +419,8 @@ public sealed partial class Splitter : UserControl
             // Restore normal z-index
             Canvas.SetZIndex(this, NormalZIndex);
 
-            // Restore normal color and size
-            if (_normalBrush != null)
-            {
-                SplitterLine.Fill = _normalBrush;
-            }
+            // Restore the normal color and size
+            ApplyLineBrush();
 
             // Restore original line thickness
             UpdateLineThickness();
@@ -442,6 +429,23 @@ public sealed partial class Splitter : UserControl
 
             DragCompleted?.Invoke(this, EventArgs.Empty);
         }
+    }
+
+    private void OnActualThemeChanged(FrameworkElement sender, object args)
+    {
+        ApplyLineBrush();
+    }
+
+    // The line takes the accent while dragging and the divider color otherwise, each in the theme the splitter shows.
+    private void ApplyLineBrush()
+    {
+        if (_isDragging)
+        {
+            SplitterLine.Fill = DesignTokenBrushes.Get(this, XamlResourceKeys.AccentBrush);
+            return;
+        }
+
+        SplitterLine.Fill = DesignTokenBrushes.Get(this, XamlResourceKeys.DividerBrush);
     }
 
     private SplitterCursorShape ResizeCursorShape => Orientation == Orientation.Vertical

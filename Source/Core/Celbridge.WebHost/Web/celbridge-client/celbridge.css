@@ -25,6 +25,8 @@
 @import url('/assets/celbridge-client/ui/section-switcher.css');
 @import url('/assets/celbridge-client/ui/rail.css');
 @import url('/assets/celbridge-client/ui/field.css');
+@import url('/assets/celbridge-client/ui/setting-checkbox.css');
+@import url('/assets/celbridge-client/ui/radio-group.css');
 @import url('/assets/celbridge-client/ui/icon-field.css');
 
 *,
@@ -86,12 +88,25 @@ select {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%23B0B0B0' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
+/* The rules above give these controls a border. A focused control shows focus by the border's color. */
 button:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
-input:focus-visible {
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):focus-visible {
     outline: none;
     border-color: var(--cel-accent);
+}
+
+/* A checkbox, radio button, slider, color input or file input has no such border. These inputs show focus with an
+   outline instead. The outline takes the text color, which stands out on both themes. The browser's own focus
+   ring is almost black, and is hard to see on the dark theme. */
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible,
+input[type="range"]:focus-visible,
+input[type="color"]:focus-visible,
+input[type="file"]:focus-visible {
+    outline: 2px solid var(--cel-text-primary);
+    outline-offset: 2px;
 }
 
 button {
@@ -104,12 +119,158 @@ button:hover {
     background: var(--cel-control-hover-bg);
 }
 
+/* A disabled checkbox or radio button keeps full opacity. The rules below give it the disabled colors. */
 button:disabled,
 select:disabled,
 textarea:disabled,
-input:disabled {
+input:disabled:not([type="checkbox"]):not([type="radio"]) {
     opacity: 0.5;
     cursor: default;
+}
+
+/* Checkboxes and radio buttons. These rules draw both controls in place of the browser, so each matches the XAML
+   control of the same kind. The browser's own drawing takes only accent-color, and differs from XAML's in size and
+   shape. WebKit also lightens accent-color on the dark theme. The element stays a checkbox or a radio button, so a
+   click, the keyboard, the checked value and the accessible role work as before. The sizes and the check mark's
+   shape are WinUI's. The colors are design tokens, and WinUI's keys for the two controls point at the same tokens. */
+input[type="checkbox"],
+input[type="radio"] {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-grid;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    vertical-align: middle;
+    border: 1px solid var(--cel-control-strong-border);
+    background: var(--cel-control-alt-bg);
+    /* The border colors are translucent, so the fill stops at the border's inner edge. */
+    background-clip: padding-box;
+}
+
+input[type="checkbox"] {
+    border-radius: var(--cel-radius-control);
+}
+
+input[type="radio"] {
+    border-radius: 50%;
+}
+
+/* The ::before element draws the mark: a check mark, a dash for an indeterminate checkbox, or the radio button's
+   dot. The mark fills the box inside the border, and is hidden while the control is unchecked. The percentage
+   sizes keep the mark in place whatever display a page gives the control. */
+input[type="checkbox"]::before,
+input[type="radio"]::before {
+    content: "";
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    background-color: var(--cel-accent-text);
+    visibility: hidden;
+}
+
+/* The path's coordinates are in the 20 pixel box, so the view box starts at the border's width. The check mark is
+   the one WinUI draws, measured from a screen capture. The dash is WinUI's dash, placed the same way. */
+input[type="checkbox"]::before {
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1 1 18 18'%3E%3Cpath d='M3.1 10.7 7.5 15.1 16.9 5.7' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+input[type="checkbox"]:indeterminate::before {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1 1 18 18'%3E%3Cpath d='M4.5 10.4h10.6' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+/* The dot is the ::before element's content box. In the 18 pixel box inside the border, padding of 3 pixels leaves
+   a 12 pixel dot. A percentage padding scales the dot with the control. */
+input[type="radio"]::before {
+    padding: calc(100% * 3 / 18);
+    border-radius: 50%;
+    background-clip: content-box;
+}
+
+/* A checked control is one accent fill, and the border is transparent. */
+input[type="checkbox"]:is(:checked, :indeterminate),
+input[type="radio"]:checked {
+    border-color: transparent;
+    background-color: var(--cel-accent);
+    background-clip: border-box;
+}
+
+input[type="checkbox"]:is(:checked, :indeterminate)::before,
+input[type="radio"]:checked::before {
+    visibility: visible;
+}
+
+/* Under the pointer. A label that contains the control passes the pointer's hover and press to the control. */
+input[type="checkbox"]:enabled:hover,
+input[type="radio"]:enabled:hover {
+    background-color: var(--cel-control-alt-hover-bg);
+}
+
+input[type="checkbox"]:enabled:is(:checked, :indeterminate):hover,
+input[type="radio"]:enabled:checked:hover {
+    background-color: var(--cel-accent-hover);
+}
+
+/* A 14 pixel dot. */
+input[type="radio"]:enabled:checked:hover:not(:active)::before {
+    padding: calc(100% * 2 / 18);
+}
+
+/* Pressed. A pressed unchecked radio button shows a small dot. */
+input[type="checkbox"]:enabled:active,
+input[type="radio"]:enabled:active {
+    border-color: var(--cel-control-strong-border-disabled);
+    background-color: var(--cel-control-alt-pressed-bg);
+}
+
+input[type="checkbox"]:enabled:is(:checked, :indeterminate):active,
+input[type="radio"]:enabled:checked:active {
+    border-color: transparent;
+    background-color: var(--cel-accent-pressed);
+}
+
+/* A 10 pixel dot. */
+input[type="radio"]:enabled:active::before {
+    padding: calc(100% * 4 / 18);
+    visibility: visible;
+}
+
+input[type="checkbox"]:disabled,
+input[type="radio"]:disabled {
+    border-color: var(--cel-control-strong-border-disabled);
+    background-color: transparent;
+}
+
+input[type="checkbox"]:disabled:is(:checked, :indeterminate),
+input[type="radio"]:disabled:checked {
+    border-color: transparent;
+    background-color: var(--cel-accent-disabled);
+}
+
+input[type="checkbox"]:disabled::before,
+input[type="radio"]:disabled::before {
+    background-color: var(--cel-accent-text-disabled);
+}
+
+/* A 14 pixel dot. */
+input[type="radio"]:disabled:checked::before {
+    padding: calc(100% * 2 / 18);
+}
+
+/* In forced colors mode, for example Windows high contrast, the browser draws both controls in the system's
+   colors. */
+@media (forced-colors: active) {
+    input[type="checkbox"],
+    input[type="radio"] {
+        appearance: auto;
+        -webkit-appearance: auto;
+    }
+
+    input[type="checkbox"]::before,
+    input[type="radio"]::before {
+        content: none;
+    }
 }
 
 /* Primary/call-to-action button, filled with the accent color. */

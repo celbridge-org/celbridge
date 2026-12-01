@@ -10,19 +10,21 @@ public sealed class TabInsertionMarker
 {
     private const double MarkerWidth = 2.0;
 
+    private readonly Canvas _overlay;
     private readonly Border _marker;
 
     public TabInsertionMarker(Canvas overlay)
     {
+        _overlay = overlay;
+
         _marker = new Border
         {
             Width = MarkerWidth,
-            Background = GetAccentBrush(),
             IsHitTestVisible = false,
             Visibility = Visibility.Collapsed
         };
 
-        overlay.Children.Add(_marker);
+        _overlay.Children.Add(_marker);
     }
 
     /// <summary>
@@ -33,6 +35,13 @@ public sealed class TabInsertionMarker
     public void Show(Rect stripBounds, IReadOnlyList<Rect> tabBounds, int slot, int draggedIndex)
     {
         var markerX = GetMarkerX(stripBounds, tabBounds, slot, draggedIndex);
+
+        // Takes the accent once per drag, when the divider first shows. The overlay gives the theme, since a collapsed
+        // element can report the application theme.
+        if (_marker.Visibility == Visibility.Collapsed)
+        {
+            _marker.Background = DesignTokenBrushes.Get(_overlay, XamlResourceKeys.AccentBrush);
+        }
 
         _marker.Height = stripBounds.Height;
         Canvas.SetLeft(_marker, markerX - (MarkerWidth / 2));
@@ -83,16 +92,5 @@ public sealed class TabInsertionMarker
         }
 
         return !bounds.IsEmpty;
-    }
-
-    private static Brush GetAccentBrush()
-    {
-        if (Application.Current.Resources.TryGetValue("AccentBrush", out var resource)
-            && resource is Brush brush)
-        {
-            return brush;
-        }
-
-        return new SolidColorBrush(Microsoft.UI.Colors.DodgerBlue);
     }
 }

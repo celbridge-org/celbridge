@@ -60,7 +60,7 @@ public partial class BrowserBookmarkViewModel : ObservableObject
     public string InvalidUrlText => _stringLocalizer.GetString("Browser_InvalidUrl");
     public string OpenTooltip => _stringLocalizer.GetString("Browser_Settings_BookmarkOpenTooltip");
     public string OpenOnStartLabel => _stringLocalizer.GetString("Browser_Settings_BookmarkOpenOnStartLabel");
-    public string OpenOnStartHint => _stringLocalizer.GetString("Browser_Settings_BookmarkOpenOnStartHint");
+    public string OpenOnStartDescription => _stringLocalizer.GetString("Browser_Settings_BookmarkOpenOnStartDescription");
 
     /// <summary>
     /// True when the bookmark names an address the document can navigate to. The bookmark list offers an item only for

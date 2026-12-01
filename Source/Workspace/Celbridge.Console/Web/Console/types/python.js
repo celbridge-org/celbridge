@@ -10,20 +10,20 @@ export default {
     markup: `
         <label class="field">
             <span class="field-label" data-loc-key="Console_Field_PythonVersion"></span>
+            <span class="field-description" data-loc-key="Console_FieldDescription_PythonVersion"></span>
             <input id="python-version" type="text" spellcheck="false" data-loc-key="Console_Placeholder_PythonVersion" data-loc-attr="placeholder">
-            <span class="field-hint" data-loc-key="Console_Hint_PythonVersion"></span>
         </label>
 
         <label class="field">
             <span class="field-label" data-loc-key="Console_Field_Dependencies"></span>
+            <span class="field-description" data-loc-key="Console_FieldDescription_Dependencies"></span>
             <textarea id="dependencies" rows="3" spellcheck="false" data-loc-key="Console_Placeholder_Dependencies" data-loc-attr="placeholder"></textarea>
-            <span class="field-hint" data-loc-key="Console_Hint_Dependencies"></span>
         </label>
 
         <label class="field">
             <span class="field-label" data-loc-key="Console_Field_Script"></span>
+            <span class="field-description" data-loc-key="Console_FieldDescription_PythonScript"></span>
             <textarea id="python-script" rows="3" spellcheck="false" data-loc-key="Console_Placeholder_Script" data-loc-attr="placeholder"></textarea>
-            <span class="field-hint" data-loc-key="Console_Hint_PythonScript"></span>
         </label>
     `,
 

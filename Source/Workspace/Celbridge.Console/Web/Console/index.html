@@ -119,40 +119,38 @@
                             <section class="settings-section" data-section="session">
                                 <label class="field">
                                     <span class="field-label" data-loc-key="Console_Field_Type"></span>
+                                    <span class="field-description" data-loc-key="Console_FieldDescription_Type"></span>
                                     <!-- Options are built from the types the host reports as registered. -->
                                     <select id="session-type"></select>
-                                    <span class="field-hint" data-loc-key="Console_Hint_Type"></span>
                                 </label>
 
                                 <label class="field">
                                     <span class="field-label" data-loc-key="Console_Field_WorkingDirectory"></span>
+                                    <span class="field-description" data-loc-key="Console_FieldDescription_WorkingDirectory"></span>
                                     <input id="working-directory" type="text" spellcheck="false" data-loc-key="Console_Placeholder_WorkingDirectory" data-loc-attr="placeholder">
-                                    <span class="field-hint" data-loc-key="Console_Hint_WorkingDirectory"></span>
                                 </label>
 
                                 <label class="field">
                                     <span class="field-label" data-loc-key="Console_Field_Environment"></span>
+                                    <span class="field-description" data-loc-key="Console_FieldDescription_Environment"></span>
                                     <textarea id="environment" rows="4" spellcheck="false" data-loc-key="Console_Placeholder_Environment" data-loc-attr="placeholder"></textarea>
-                                    <span class="field-hint" data-loc-key="Console_Hint_Environment"></span>
                                 </label>
 
-                                <div class="field">
-                                    <span id="use-shell-profile-label" class="field-label" data-loc-key="Console_Field_UseShellProfile"></span>
-                                    <button id="use-shell-profile" class="toggle-switch" type="button" role="switch"
-                                            aria-checked="true" aria-labelledby="use-shell-profile-label">
-                                        <span class="toggle-switch-thumb"></span>
-                                    </button>
-                                    <span class="field-hint" data-loc-key="Console_Hint_UseShellProfile"></span>
-                                </div>
+                                <label class="cel-setting-checkbox">
+                                    <input id="use-shell-profile" type="checkbox" checked>
+                                    <span class="cel-setting-checkbox-text">
+                                        <span class="cel-setting-checkbox-title" data-loc-key="Console_Field_UseShellProfile"></span>
+                                        <span class="cel-setting-checkbox-description" data-loc-key="Console_FieldDescription_UseShellProfile"></span>
+                                    </span>
+                                </label>
 
-                                <div class="field">
-                                    <span id="compact-prompt-label" class="field-label" data-loc-key="Console_Field_CompactPrompt"></span>
-                                    <button id="compact-prompt" class="toggle-switch" type="button" role="switch"
-                                            aria-checked="true" aria-labelledby="compact-prompt-label">
-                                        <span class="toggle-switch-thumb"></span>
-                                    </button>
-                                    <span class="field-hint" data-loc-key="Console_Hint_CompactPrompt"></span>
-                                </div>
+                                <label class="cel-setting-checkbox">
+                                    <input id="compact-prompt" type="checkbox" checked>
+                                    <span class="cel-setting-checkbox-text">
+                                        <span class="cel-setting-checkbox-title" data-loc-key="Console_Field_CompactPrompt"></span>
+                                        <span class="cel-setting-checkbox-description" data-loc-key="Console_FieldDescription_CompactPrompt"></span>
+                                    </span>
+                                </label>
                             </section>
 
                             <!-- The selected type's fields, injected from its module under types/. Only the
@@ -220,35 +218,34 @@
             <div class="cel-expander-body">
                 <label class="field">
                     <span class="field-label" data-loc-key="Console_Field_RunnerExtensions"></span>
+                    <span class="field-description" data-loc-key="Console_FieldDescription_RunnerExtensions"></span>
                     <input class="runner-extensions" type="text" spellcheck="false" data-loc-key="Console_Placeholder_RunnerExtensions" data-loc-attr="placeholder">
-                    <span class="field-hint" data-loc-key="Console_Hint_RunnerExtensions"></span>
                 </label>
                 <label class="field">
                     <span class="field-label" data-loc-key="Console_Field_RunnerCommand"></span>
+                    <span class="field-description" data-loc-key="Console_FieldDescription_RunnerCommand"></span>
                     <input class="runner-command" type="text" spellcheck="false" data-loc-key="Console_Placeholder_RunnerCommand" data-loc-attr="placeholder">
-                    <span class="field-hint" data-loc-key="Console_Hint_RunnerCommand"></span>
                 </label>
             </div>
         </details>
     </template>
 
-    <!-- One runner the console's session type provides. Its fields are text rather than inputs: they come from
-         the type, not the file, so there is nothing to edit. The switch is the one thing that is writable,
-         recording the runner's id under disabled_runners. It goes in .cel-card-actions, which
-         keeps everything but a delete button reachable on a collapsed card. -->
+    <!-- One runner the console's session type provides. Its fields are read-only text, because they come from
+         the type rather than the file. The checkbox is the one writable control, and records the runner's id
+         under disabled_runners. The checkbox sits at the top of the card's body. -->
     <template id="built-in-runner-template">
         <details class="cel-expander built-in-card">
             <summary>
                 <span class="cel-card-title"></span>
                 <span class="built-in-badge" data-loc-key="Console_Runner_BuiltIn"></span>
-                <span class="cel-card-actions">
-                    <button class="toggle-switch" type="button" role="switch"
-                            data-loc-key="Console_Runner_BuiltInEnabled" data-loc-attr="title,aria-label">
-                        <span class="toggle-switch-thumb"></span>
-                    </button>
-                </span>
             </summary>
             <div class="cel-expander-body">
+                <label class="cel-setting-checkbox">
+                    <input class="built-in-enabled" type="checkbox">
+                    <span class="cel-setting-checkbox-text">
+                        <span class="cel-setting-checkbox-title" data-loc-key="Console_Runner_BuiltInEnabled"></span>
+                    </span>
+                </label>
                 <div class="field">
                     <span class="field-label" data-loc-key="Console_Field_RunnerExtensions"></span>
                     <p class="built-in-value built-in-extensions"></p>
@@ -277,13 +274,13 @@
             <div class="cel-expander-body">
                 <label class="field">
                     <span class="field-label" data-loc-key="Console_Field_TriggerPattern"></span>
+                    <span class="field-description" data-loc-key="Console_FieldDescription_TriggerPattern"></span>
                     <input class="trigger-pattern" type="text" spellcheck="false" data-loc-key="Console_Placeholder_TriggerPattern" data-loc-attr="placeholder">
-                    <span class="field-hint" data-loc-key="Console_Hint_TriggerPattern"></span>
                 </label>
                 <label class="field">
                     <span class="field-label" data-loc-key="Console_Field_TriggerCommand"></span>
+                    <span class="field-description" data-loc-key="Console_FieldDescription_TriggerCommand"></span>
                     <input class="trigger-command" type="text" spellcheck="false" data-loc-key="Console_Placeholder_TriggerCommand" data-loc-attr="placeholder">
-                    <span class="field-hint" data-loc-key="Console_Hint_TriggerCommand"></span>
                 </label>
             </div>
         </details>

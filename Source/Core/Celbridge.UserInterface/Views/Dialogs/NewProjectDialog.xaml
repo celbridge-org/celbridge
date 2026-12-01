@@ -37,7 +37,8 @@
                 Height="110" 
                 Padding="8"
                 CornerRadius="8"
-                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                BorderThickness="1"
+                BorderBrush="{ThemeResource PanelEdgeBrush}">
             <StackPanel VerticalAlignment="Center"
                         HorizontalAlignment="Center"
                         Spacing="4">

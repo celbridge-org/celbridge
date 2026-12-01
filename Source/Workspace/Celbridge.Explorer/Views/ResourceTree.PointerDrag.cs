@@ -208,7 +208,7 @@ public sealed partial class ResourceTree : IResourceDropTarget
         }
 
         ClearDragFeedback();
-        contentGrid.Background = CreateDropHighlightBrush();
+        contentGrid.Background = DesignTokenBrushes.Get(this, XamlResourceKeys.DropTargetBackgroundBrush);
         _dropHighlightElement = contentGrid;
     }
 
@@ -244,24 +244,5 @@ public sealed partial class ResourceTree : IResourceDropTarget
         }
 
         return false;
-    }
-
-    private static Brush CreateDropHighlightBrush()
-    {
-        var color = GetAccentColor();
-        color.A = 0x40;
-
-        return new SolidColorBrush(color);
-    }
-
-    private static Windows.UI.Color GetAccentColor()
-    {
-        if (Application.Current.Resources.TryGetValue("AccentBrush", out var resource) &&
-            resource is SolidColorBrush brush)
-        {
-            return brush.Color;
-        }
-
-        return Microsoft.UI.Colors.DodgerBlue;
     }
 }

@@ -22,7 +22,7 @@ public static class RecentProjectsMenu
         string clearRecentLabel,
         Action onClearRecent)
     {
-        var projectItemStyle = Application.Current.Resources["ProjectMenuItemStyle"] as Style;
+        var projectItemStyle = Application.Current.Resources[XamlResourceKeys.ProjectMenuItemStyle] as Style;
         Guard.IsNotNull(projectItemStyle);
 
         foreach (var recentProject in recentProjects)

@@ -24,9 +24,6 @@ internal static class ProjectSettingsLabels
 
     public static string StringListPlaceholder => Localizer.GetString("ProjectSettings_StringListPlaceholder");
     public static string EditorPickerTooltip => Localizer.GetString("ProjectSettings_EditorPickerTooltip");
-    public static string PackageToggleTooltip => Localizer.GetString("ProjectSettings_PackageToggleTooltip");
-    public static string DocumentToggleTooltip => Localizer.GetString("ProjectSettings_ContributionToggleTooltip_Document");
-    public static string UtilityToggleTooltip => Localizer.GetString("ProjectSettings_ContributionToggleTooltip_Utility");
     public static string PackageEnabledLabel => Localizer.GetString("ProjectSettings_PackageEnabledLabel");
     public static string DocumentEnabledLabel => Localizer.GetString("ProjectSettings_ContributionEnabledLabel_Document");
     public static string UtilityEnabledLabel => Localizer.GetString("ProjectSettings_ContributionEnabledLabel_Utility");
@@ -56,20 +53,22 @@ internal static class ProjectSettingsLabels
     public static string AddShortcut => Localizer.GetString("ProjectSettings_AddShortcut");
     public static string ShortcutUntitled => Localizer.GetString("ProjectSettings_ShortcutUntitled");
     public static string ShortcutResourceLabel => Localizer.GetString("ProjectSettings_ShortcutResourceLabel");
-    public static string ShortcutResourceHint => Localizer.GetString("ProjectSettings_ShortcutResourceHint");
+    public static string ShortcutResourceDescription => Localizer.GetString("ProjectSettings_ShortcutResourceDescription");
     public static string ShortcutInvalidResource => Localizer.GetString("ProjectSettings_ShortcutInvalidResource");
     public static string ShortcutMissingResource => Localizer.GetString("ProjectSettings_ShortcutMissingResource");
     public static string ShortcutBrowseTooltip => Localizer.GetString("ProjectSettings_ShortcutBrowseTooltip");
     public static string ShortcutPickerTitle => Localizer.GetString("ProjectSettings_ShortcutPickerTitle");
     public static string ShortcutOpenTooltip => Localizer.GetString("ProjectSettings_ShortcutOpenTooltip");
     public static string ShortcutAreaLabel => Localizer.GetString("ProjectSettings_ShortcutAreaLabel");
-    public static string ShortcutAreaHint => Localizer.GetString("ProjectSettings_ShortcutAreaHint");
+    public static string ShortcutAreaDescription => Localizer.GetString("ProjectSettings_ShortcutAreaDescription");
     public static string ShortcutOpenOnLoadLabel => Localizer.GetString("ProjectSettings_ShortcutOpenOnLoadLabel");
-    public static string ShortcutOpenOnLoadHint => Localizer.GetString("ProjectSettings_ShortcutOpenOnLoadHint");
+    public static string ShortcutOpenOnLoadDescription => Localizer.GetString("ProjectSettings_ShortcutOpenOnLoadDescription");
     public static string ShortcutOpenOnLoadTooltip => Localizer.GetString("ProjectSettings_ShortcutOpenOnLoadTooltip");
     public static string ShortcutRailButtonLabel => Localizer.GetString("ProjectSettings_ShortcutRailButtonLabel");
-    public static string ShortcutRailButtonHint => Localizer.GetString("ProjectSettings_ShortcutRailButtonHint");
+    public static string ShortcutRailButtonDescription => Localizer.GetString("ProjectSettings_ShortcutRailButtonDescription");
     public static string ShortcutRailButtonTooltip => Localizer.GetString("ProjectSettings_ShortcutRailButtonTooltip");
+    public static string ShortcutIconLabel => Localizer.GetString("IconPicker_FieldLabel");
+    public static string ShortcutIconDescription => Localizer.GetString("IconPicker_FieldDescription");
     public static string DocumentTypeLabel => Localizer.GetString("ProjectSettings_ContributionType_Document");
     public static string UtilityTypeLabel => Localizer.GetString("ProjectSettings_ContributionType_Utility");
 

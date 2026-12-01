@@ -37,92 +37,69 @@
     <DataTemplate x:Key="ShortcutBodyTemplate" x:DataType="vm:DocumentShortcutViewModel">
       <StackPanel Spacing="12">
 
-        <StackPanel Spacing="2">
-          <TextBlock Text="{x:Bind ResourceLabel}"
-                     Style="{StaticResource FieldLabelTextStyle}" />
-          <Grid ColumnSpacing="4">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <controls:SettingField Title="{x:Bind ResourceLabel}"
+                               Description="{x:Bind ResourceDescription}">
+          <StackPanel Spacing="2">
+            <Grid ColumnSpacing="4">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
 
-            <TextBox Grid.Column="0"
-                     IsSpellCheckEnabled="False"
-                     AutomationProperties.Name="{x:Bind ResourceLabel}"
-                     Text="{x:Bind Resource, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                     KeyDown="CommitField_KeyDown" />
+              <TextBox Grid.Column="0"
+                       IsSpellCheckEnabled="False"
+                       AutomationProperties.Name="{x:Bind ResourceLabel}"
+                       Text="{x:Bind Resource, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                       KeyDown="CommitField_KeyDown" />
 
-            <controls:IconButton Grid.Column="1"
-                                 VerticalAlignment="Center"
-                                 AutomationProperties.Name="{x:Bind BrowseTooltip}"
-                                 ToolTipService.ToolTip="{x:Bind BrowseTooltip}"
-                                 Click="BrowseResourceButton_Click">
-              <controls:Icon IconName="bs-three-dots" FontSize="{StaticResource IconSizeMedium}" />
-            </controls:IconButton>
-          </Grid>
-          <TextBlock Text="{x:Bind ResourceHint}"
-                     Style="{StaticResource SupportingTextStyle}"
-                     TextWrapping="Wrap" />
-          <TextBlock Text="{x:Bind InvalidResourceText}"
-                     Style="{StaticResource SupportingTextStyle}"
-                     Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                     TextWrapping="Wrap"
-                     Visibility="{x:Bind IsResourceInvalid, Mode=OneWay}" />
-          <TextBlock Text="{x:Bind MissingResourceText}"
-                     Style="{StaticResource SupportingTextStyle}"
-                     Foreground="{ThemeResource SystemFillColorCautionBrush}"
-                     TextWrapping="Wrap"
-                     Visibility="{x:Bind IsResourceMissing, Mode=OneWay}" />
-        </StackPanel>
+              <controls:IconButton Grid.Column="1"
+                                   VerticalAlignment="Center"
+                                   AutomationProperties.Name="{x:Bind BrowseTooltip}"
+                                   ToolTipService.ToolTip="{x:Bind BrowseTooltip}"
+                                   Click="BrowseResourceButton_Click">
+                <controls:Icon IconName="bs-three-dots" FontSize="{StaticResource IconSizeMedium}" />
+              </controls:IconButton>
+            </Grid>
+            <TextBlock Text="{x:Bind InvalidResourceText}"
+                       Style="{StaticResource SupportingTextStyle}"
+                       Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                       TextWrapping="Wrap"
+                       Visibility="{x:Bind IsResourceInvalid, Mode=OneWay}" />
+            <TextBlock Text="{x:Bind MissingResourceText}"
+                       Style="{StaticResource SupportingTextStyle}"
+                       Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                       TextWrapping="Wrap"
+                       Visibility="{x:Bind IsResourceMissing, Mode=OneWay}" />
+          </StackPanel>
+        </controls:SettingField>
 
-        <StackPanel Spacing="2">
-          <TextBlock Text="{x:Bind AreaLabel}"
-                     Style="{StaticResource FieldLabelTextStyle}" />
+        <controls:SettingField Title="{x:Bind AreaLabel}"
+                               Description="{x:Bind AreaDescription}">
           <ComboBox HorizontalAlignment="Left"
                     MinWidth="128"
                     AutomationProperties.Name="{x:Bind AreaLabel}"
                     ItemsSource="{x:Bind AreaOptions}"
                     SelectedIndex="{x:Bind SelectedAreaIndex, Mode=TwoWay}" />
-          <TextBlock Text="{x:Bind AreaHint}"
-                     Style="{StaticResource SupportingTextStyle}"
-                     TextWrapping="Wrap" />
-        </StackPanel>
+        </controls:SettingField>
 
-        <StackPanel Spacing="2">
-          <TextBlock Text="{x:Bind OpenOnLoadLabel}"
-                     Style="{StaticResource FieldLabelTextStyle}" />
-          <ToggleSwitch HorizontalAlignment="Left"
-                        MinWidth="0"
-                        OnContent=""
-                        OffContent=""
-                        AutomationProperties.Name="{x:Bind OpenOnLoadLabel}"
-                        ToolTipService.ToolTip="{x:Bind OpenOnLoadTooltip}"
-                        IsOn="{x:Bind OpenOnLoad, Mode=TwoWay}" />
-          <TextBlock Text="{x:Bind OpenOnLoadHint}"
-                     Style="{StaticResource SupportingTextStyle}"
-                     TextWrapping="Wrap" />
-        </StackPanel>
+        <controls:SettingCheckBox Title="{x:Bind OpenOnLoadLabel}"
+                                  Description="{x:Bind OpenOnLoadDescription}"
+                                  ToolTipService.ToolTip="{x:Bind OpenOnLoadTooltip}"
+                                  IsChecked="{x:Bind OpenOnLoad, Mode=TwoWay}" />
 
-        <StackPanel Spacing="2">
-          <TextBlock Text="{x:Bind RailButtonLabel}"
-                     Style="{StaticResource FieldLabelTextStyle}" />
-          <ToggleSwitch HorizontalAlignment="Left"
-                        MinWidth="0"
-                        OnContent=""
-                        OffContent=""
-                        AutomationProperties.Name="{x:Bind RailButtonLabel}"
-                        ToolTipService.ToolTip="{x:Bind RailButtonTooltip}"
-                        IsOn="{x:Bind HasRailButton, Mode=TwoWay}" />
-          <TextBlock Text="{x:Bind RailButtonHint}"
-                     Style="{StaticResource SupportingTextStyle}"
-                     TextWrapping="Wrap" />
-        </StackPanel>
+        <controls:SettingCheckBox Title="{x:Bind RailButtonLabel}"
+                                  Description="{x:Bind RailButtonDescription}"
+                                  ToolTipService.ToolTip="{x:Bind RailButtonTooltip}"
+                                  IsChecked="{x:Bind HasRailButton, Mode=TwoWay}" />
 
         <!-- A shortcut with no icon draws the default shortcut icon, so that is what the field previews while
              it is empty. -->
-        <controls:IconPickerField IconName="{x:Bind Icon, Mode=TwoWay}"
-                                  DefaultSymbol="Pin"
-                                  IsEnabled="{x:Bind HasRailButton, Mode=OneWay}" />
+        <controls:SettingField Title="{x:Bind IconLabel}"
+                               Description="{x:Bind IconDescription}"
+                               IsEnabled="{x:Bind HasRailButton, Mode=OneWay}">
+          <controls:IconPickerField IconName="{x:Bind Icon, Mode=TwoWay}"
+                                    DefaultSymbol="Pin" />
+        </controls:SettingField>
 
       </StackPanel>
     </DataTemplate>

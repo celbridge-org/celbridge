@@ -151,7 +151,7 @@ public sealed partial class ProjectSettingsEditorView : UserControl, IDocumentVi
     // A Style cannot be bound in XAML without a converter, so the swap happens here.
     private void ApplyReloadButtonEmphasis()
     {
-        var styleKey = ViewModel.HasPendingChanges ? "AccentButtonStyle" : "DefaultButtonStyle";
+        var styleKey = ViewModel.HasPendingChanges ? XamlResourceKeys.AccentButtonStyle : XamlResourceKeys.DefaultButtonStyle;
         if (Application.Current.Resources.TryGetValue(styleKey, out var style)
             && style is Style buttonStyle)
         {

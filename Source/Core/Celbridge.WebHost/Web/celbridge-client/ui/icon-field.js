@@ -84,7 +84,7 @@ export function createIconField(options) {
     browseButton.dataset.locAttr = 'title,aria-label';
     browseButton.appendChild(createElement('i', 'bi bi-three-dots'));
 
-    const hint = createElement('span', 'field-hint', 'IconPicker_FieldHint');
+    const description = createElement('span', 'field-description', 'IconPicker_FieldDescription');
     const warning = createElement('span', 'field-warning cel-icon-field-warning hidden', 'IconPicker_UnknownIcon');
 
     row.append(preview, input, browseButton);
@@ -92,7 +92,7 @@ export function createIconField(options) {
     // The mount element becomes the field itself rather than holding one, so it sits in its consumer's form
     // as the hand written fields beside it do, and the spacing rules keyed on a field's position reach it.
     container.classList.add('field');
-    container.replaceChildren(label, row, hint, warning);
+    container.replaceChildren(label, description, row, warning);
 
     function updateIconState() {
         const iconName = input.value.trim();

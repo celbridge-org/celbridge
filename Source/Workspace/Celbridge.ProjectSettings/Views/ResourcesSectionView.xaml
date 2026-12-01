@@ -13,124 +13,111 @@
   <ScrollViewer Padding="12">
     <StackPanel Spacing="20">
 
-      <StackPanel Spacing="8">
+      <controls:SettingField Title="{x:Bind ViewModel.ExplorerExcludeTitle, Mode=OneWay}"
+                             Description="{x:Bind ViewModel.ExplorerExcludeSubtitle, Mode=OneWay}">
         <StackPanel Spacing="2">
-          <TextBlock Text="{x:Bind ViewModel.ExplorerExcludeTitle, Mode=OneWay}"
-                     Style="{StaticResource SectionHeadingTextStyle}" />
-          <TextBlock Text="{x:Bind ViewModel.ExplorerExcludeSubtitle, Mode=OneWay}"
-                     Style="{StaticResource SupportingTextStyle}"
-                     TextWrapping="Wrap" />
-        </StackPanel>
-
-        <TextBox AcceptsReturn="True"
-                 TextWrapping="Wrap"
-                 MinHeight="96"
-                 MaxHeight="240"
-                 ScrollViewer.VerticalScrollBarVisibility="Auto"
-                 IsSpellCheckEnabled="False"
-                 PlaceholderText="{x:Bind ViewModel.PatternPlaceholder, Mode=OneWay}"
-                 Text="{x:Bind ViewModel.ExplorerExcludePatternsText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-
-        <TextBlock Text="{x:Bind ViewModel.InvalidPatternText, Mode=OneWay}"
-                   Style="{StaticResource SupportingTextStyle}"
-                   Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+          <TextBox AcceptsReturn="True"
                    TextWrapping="Wrap"
-                   Visibility="{x:Bind ViewModel.HasInvalidExplorerExcludePattern, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
-      </StackPanel>
+                   MinHeight="96"
+                   MaxHeight="240"
+                   ScrollViewer.VerticalScrollBarVisibility="Auto"
+                   IsSpellCheckEnabled="False"
+                   AutomationProperties.Name="{x:Bind ViewModel.ExplorerExcludeTitle, Mode=OneWay}"
+                   PlaceholderText="{x:Bind ViewModel.PatternPlaceholder, Mode=OneWay}"
+                   Text="{x:Bind ViewModel.ExplorerExcludePatternsText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
-      <StackPanel Spacing="8">
-        <StackPanel Spacing="2">
-          <TextBlock Text="{x:Bind ViewModel.SearchExcludeTitle, Mode=OneWay}"
-                     Style="{StaticResource SectionHeadingTextStyle}" />
-          <TextBlock Text="{x:Bind ViewModel.SearchExcludeSubtitle, Mode=OneWay}"
+          <TextBlock Text="{x:Bind ViewModel.InvalidPatternText, Mode=OneWay}"
                      Style="{StaticResource SupportingTextStyle}"
-                     TextWrapping="Wrap" />
+                     Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                     TextWrapping="Wrap"
+                     Visibility="{x:Bind ViewModel.HasInvalidExplorerExcludePattern, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
         </StackPanel>
+      </controls:SettingField>
 
-        <TextBox AcceptsReturn="True"
-                 TextWrapping="Wrap"
-                 MinHeight="96"
-                 MaxHeight="240"
-                 ScrollViewer.VerticalScrollBarVisibility="Auto"
-                 IsSpellCheckEnabled="False"
-                 PlaceholderText="{x:Bind ViewModel.PatternPlaceholder, Mode=OneWay}"
-                 Text="{x:Bind ViewModel.SearchExcludePatternsText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-
-        <TextBlock Text="{x:Bind ViewModel.InvalidPatternText, Mode=OneWay}"
-                   Style="{StaticResource SupportingTextStyle}"
-                   Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+      <controls:SettingField Title="{x:Bind ViewModel.SearchExcludeTitle, Mode=OneWay}"
+                             Description="{x:Bind ViewModel.SearchExcludeSubtitle, Mode=OneWay}">
+        <StackPanel Spacing="2">
+          <TextBox AcceptsReturn="True"
                    TextWrapping="Wrap"
-                   Visibility="{x:Bind ViewModel.HasInvalidSearchExcludePattern, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
-      </StackPanel>
+                   MinHeight="96"
+                   MaxHeight="240"
+                   ScrollViewer.VerticalScrollBarVisibility="Auto"
+                   IsSpellCheckEnabled="False"
+                   AutomationProperties.Name="{x:Bind ViewModel.SearchExcludeTitle, Mode=OneWay}"
+                   PlaceholderText="{x:Bind ViewModel.PatternPlaceholder, Mode=OneWay}"
+                   Text="{x:Bind ViewModel.SearchExcludePatternsText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
-      <StackPanel Spacing="8">
-        <StackPanel Spacing="2">
-          <TextBlock Text="{x:Bind ViewModel.PackageFoldersTitle, Mode=OneWay}"
-                     Style="{StaticResource SectionHeadingTextStyle}" />
-          <TextBlock Text="{x:Bind ViewModel.PackageFoldersSubtitle, Mode=OneWay}"
+          <TextBlock Text="{x:Bind ViewModel.InvalidPatternText, Mode=OneWay}"
                      Style="{StaticResource SupportingTextStyle}"
-                     TextWrapping="Wrap" />
+                     Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                     TextWrapping="Wrap"
+                     Visibility="{x:Bind ViewModel.HasInvalidSearchExcludePattern, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
         </StackPanel>
+      </controls:SettingField>
 
-        <!-- The packages folder is always a package folder, so its row cannot be edited or removed. -->
-        <TextBox IsReadOnly="True"
-                 IsSpellCheckEnabled="False"
-                 AutomationProperties.Name="{x:Bind ViewModel.PackageFoldersTitle, Mode=OneWay}"
-                 ToolTipService.ToolTip="{x:Bind ViewModel.DefaultPackageFolderTooltip, Mode=OneWay}"
-                 Text="{x:Bind ViewModel.DefaultPackageFolder, Mode=OneWay}" />
+      <controls:SettingField Title="{x:Bind ViewModel.PackageFoldersTitle, Mode=OneWay}"
+                             Description="{x:Bind ViewModel.PackageFoldersSubtitle, Mode=OneWay}">
+        <StackPanel Spacing="8">
+          <!-- The packages folder is always a package folder, so its row cannot be edited or removed. -->
+          <TextBox IsReadOnly="True"
+                   IsSpellCheckEnabled="False"
+                   AutomationProperties.Name="{x:Bind ViewModel.PackageFoldersTitle, Mode=OneWay}"
+                   ToolTipService.ToolTip="{x:Bind ViewModel.DefaultPackageFolderTooltip, Mode=OneWay}"
+                   Text="{x:Bind ViewModel.DefaultPackageFolder, Mode=OneWay}" />
 
-        <ItemsControl x:Name="PackageFolderList">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <StackPanel Spacing="8" />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:PackageFolderViewModel">
-              <StackPanel Spacing="2">
-                <Grid ColumnSpacing="4">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
+          <ItemsControl x:Name="PackageFolderList">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:PackageFolderViewModel">
+                <StackPanel Spacing="2">
+                  <Grid ColumnSpacing="4">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                  <TextBox Grid.Column="0"
-                           IsSpellCheckEnabled="False"
-                           AutomationProperties.Name="{x:Bind FolderLabel}"
-                           Text="{x:Bind Path, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Grid.Column="0"
+                             IsSpellCheckEnabled="False"
+                             AutomationProperties.Name="{x:Bind FolderLabel}"
+                             Text="{x:Bind Path, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
-                  <controls:IconButton Grid.Column="1"
-                                       VerticalAlignment="Center"
-                                       AutomationProperties.Name="{x:Bind BrowseTooltip}"
-                                       ToolTipService.ToolTip="{x:Bind BrowseTooltip}"
-                                       Click="BrowsePackageFolderButton_Click">
-                    <controls:Icon IconName="bs-three-dots" FontSize="{StaticResource IconSizeMedium}" />
-                  </controls:IconButton>
+                    <controls:IconButton Grid.Column="1"
+                                         VerticalAlignment="Center"
+                                         AutomationProperties.Name="{x:Bind BrowseTooltip}"
+                                         ToolTipService.ToolTip="{x:Bind BrowseTooltip}"
+                                         Click="BrowsePackageFolderButton_Click">
+                      <controls:Icon IconName="bs-three-dots" FontSize="{StaticResource IconSizeMedium}" />
+                    </controls:IconButton>
 
-                  <controls:IconButton Grid.Column="2"
-                                       VerticalAlignment="Center"
-                                       AutomationProperties.Name="{x:Bind RemoveTooltip}"
-                                       ToolTipService.ToolTip="{x:Bind RemoveTooltip}"
-                                       Click="RemovePackageFolderButton_Click">
-                    <controls:Icon Symbol="Delete" FontSize="{StaticResource IconSizeMedium}" />
-                  </controls:IconButton>
-                </Grid>
+                    <controls:IconButton Grid.Column="2"
+                                         VerticalAlignment="Center"
+                                         AutomationProperties.Name="{x:Bind RemoveTooltip}"
+                                         ToolTipService.ToolTip="{x:Bind RemoveTooltip}"
+                                         Click="RemovePackageFolderButton_Click">
+                      <controls:Icon Symbol="Delete" FontSize="{StaticResource IconSizeMedium}" />
+                    </controls:IconButton>
+                  </Grid>
 
-                <TextBlock Text="{x:Bind ProblemText, Mode=OneWay}"
-                           Style="{StaticResource SupportingTextStyle}"
-                           Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                           TextWrapping="Wrap"
-                           Visibility="{x:Bind HasProblem, Mode=OneWay}" />
-              </StackPanel>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+                  <TextBlock Text="{x:Bind ProblemText, Mode=OneWay}"
+                             Style="{StaticResource SupportingTextStyle}"
+                             Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                             TextWrapping="Wrap"
+                             Visibility="{x:Bind HasProblem, Mode=OneWay}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
 
-        <Button HorizontalAlignment="Left"
-                Content="{x:Bind ViewModel.AddPackageFolderText, Mode=OneWay}"
-                Click="AddPackageFolderButton_Click" />
-      </StackPanel>
+          <Button HorizontalAlignment="Left"
+                  Content="{x:Bind ViewModel.AddPackageFolderText, Mode=OneWay}"
+                  Click="AddPackageFolderButton_Click" />
+        </StackPanel>
+      </controls:SettingField>
 
     </StackPanel>
   </ScrollViewer>

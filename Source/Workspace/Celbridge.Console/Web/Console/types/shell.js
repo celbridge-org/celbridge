@@ -10,20 +10,20 @@ export default {
     markup: `
         <label class="field">
             <span class="field-label" data-loc-key="Console_Field_Executable"></span>
+            <span class="field-description" data-loc-key="Console_FieldDescription_Executable"></span>
             <input id="executable" type="text" spellcheck="false" data-loc-key="Console_Placeholder_Executable" data-loc-attr="placeholder">
-            <span class="field-hint" data-loc-key="Console_Hint_Executable"></span>
         </label>
 
         <label class="field">
             <span class="field-label" data-loc-key="Console_Field_Arguments"></span>
+            <span class="field-description" data-loc-key="Console_FieldDescription_Arguments"></span>
             <textarea id="arguments" rows="2" spellcheck="false" data-loc-key="Console_Placeholder_Arguments" data-loc-attr="placeholder"></textarea>
-            <span class="field-hint" data-loc-key="Console_Hint_Arguments"></span>
         </label>
 
         <label class="field">
             <span class="field-label" data-loc-key="Console_Field_Script"></span>
+            <span class="field-description" data-loc-key="Console_FieldDescription_ShellScript"></span>
             <textarea id="shell-script" rows="3" spellcheck="false" data-loc-key="Console_Placeholder_Script" data-loc-attr="placeholder"></textarea>
-            <span class="field-hint" data-loc-key="Console_Hint_ShellScript"></span>
         </label>
     `,
 

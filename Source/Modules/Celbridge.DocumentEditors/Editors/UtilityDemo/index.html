@@ -43,34 +43,81 @@
 
             <div class="cel-section-content">
 
+                <!-- The reference for the shared settings pieces. A field shows a title, an optional
+                     description, the control and an optional message about the value. A setting checkbox is
+                     an on/off setting. A radio group is a setting that takes one of a few options. A setting
+                     with a title that says enough has no description. -->
                 <section data-section="notes">
                     <label class="field">
                         <span class="field-label">Notes</span>
+                        <span class="field-description">Saved a moment after you stop typing, and again when the
+                            project closes.</span>
                         <textarea id="notes-input" rows="10" spellcheck="false"
                                   placeholder="Anything worth keeping with the project"></textarea>
-                        <span class="field-hint">Saved a moment after you stop typing, and again when the
-                            project closes.</span>
+                        <span id="notes-count" class="field-hint"></span>
                     </label>
+
+                    <label class="field">
+                        <span class="field-label">Font</span>
+                        <select id="font-select">
+                            <option value="mono">Monospace</option>
+                            <option value="ui">Proportional</option>
+                        </select>
+                    </label>
+
+                    <label class="cel-setting-checkbox">
+                        <input id="wrap-lines" type="checkbox" checked>
+                        <span class="cel-setting-checkbox-text">
+                            <span class="cel-setting-checkbox-title">Wrap Lines</span>
+                            <span class="cel-setting-checkbox-description">Wraps long lines to fit the text
+                                box.</span>
+                        </span>
+                    </label>
+
+                    <label class="cel-setting-checkbox">
+                        <input id="check-spelling" type="checkbox">
+                        <span class="cel-setting-checkbox-text">
+                            <span class="cel-setting-checkbox-title">Check Spelling</span>
+                        </span>
+                    </label>
+
+                    <fieldset id="text-size" class="field cel-radio-group">
+                        <legend class="field-label">Text Size</legend>
+                        <label class="cel-radio-option">
+                            <input type="radio" name="text-size" value="small">
+                            <span class="cel-radio-option-text">Small</span>
+                        </label>
+                        <label class="cel-radio-option">
+                            <input type="radio" name="text-size" value="medium" checked>
+                            <span class="cel-radio-option-text">Medium</span>
+                        </label>
+                        <label class="cel-radio-option">
+                            <input type="radio" name="text-size" value="large">
+                            <span class="cel-radio-option-text">Large</span>
+                        </label>
+                    </fieldset>
                 </section>
 
                 <section data-section="storage" hidden>
                     <div class="field">
                         <span class="field-label">Resource</span>
+                        <span class="field-description">A utility's state is a file under the project's utils:
+                            root, one per contribution, created from the editor's template on first open.</span>
                         <p class="storage-value">utils:</p>
-                        <span class="field-hint">A utility's state is a file under the project's utils: root,
-                            one per contribution, created from the editor's template on first open.</span>
                     </div>
                     <div class="field">
                         <span class="field-label">Content</span>
-                        <p class="storage-value">{"text": "..."}</p>
-                        <span class="field-hint">The JSON envelope onRequestSave writes, after an edit calls
-                            document.notifyChanged().</span>
+                        <span class="field-description">The JSON envelope onRequestSave writes, after an edit
+                            calls document.notifyChanged(). It holds the notes and the settings beside
+                            them.</span>
+                        <p class="storage-value">{"text": "...", "font": "mono", "wrapLines": true, "checkSpelling": false,
+                            "textSize": "medium"}</p>
                     </div>
                     <div class="field">
-                        <span class="field-label">View state</span>
+                        <span class="field-label">View State</span>
+                        <span class="field-description">Which section is showing survives a reload, and survives
+                            the utility being docked into a document tab and undocked again.</span>
                         <p class="storage-value">{"activeSection": "...", "scrollTop": 0}</p>
-                        <span class="field-hint">Which section is showing survives a reload, and survives the
-                            utility being docked into a document tab and undocked again.</span>
                     </div>
                 </section>
 

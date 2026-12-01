@@ -65,6 +65,13 @@
     <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
   </Style>
 
+  <!-- The name of a group of settings within a section. -->
+  <Style x:Key="GroupHeadingTextStyle" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="{StaticResource FontSizeBase}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
+  </Style>
+
   <!-- The name of an entry in a list of cards or rows, above its metadata. -->
   <Style x:Key="ListItemTitleTextStyle" TargetType="TextBlock">
     <Setter Property="FontSize" Value="{StaticResource FontSizeBase}"/>
@@ -91,6 +98,58 @@
     <Setter Property="FontSize" Value="{StaticResource FontSizeSmall}"/>
     <Setter Property="FontWeight" Value="Normal"/>
     <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+  </Style>
+
+  <!-- A setting's title and description above the setting's control. SettingField finds the HeaderPanel and
+       DescriptionText parts by name. -->
+  <Style TargetType="controls:SettingField">
+    <Setter Property="IsTabStop" Value="False"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="controls:SettingField">
+          <StackPanel Spacing="6">
+            <StackPanel x:Name="HeaderPanel"
+                        Spacing="2">
+              <TextBlock Text="{TemplateBinding Title}"
+                         Style="{StaticResource FieldLabelTextStyle}"
+                         TextWrapping="Wrap"/>
+              <TextBlock x:Name="DescriptionText"
+                         Text="{TemplateBinding Description}"
+                         Style="{StaticResource SupportingTextStyle}"
+                         TextWrapping="Wrap"/>
+            </StackPanel>
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+          </StackPanel>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- An implicit style applies only to the exact type it targets, so the Fluent checkbox style skips a subclass of
+       CheckBox. This style gives SettingCheckBox the Fluent style. Without it, Windows draws SettingCheckBox from
+       WinUI's built-in style, which has square corners. -->
+  <Style TargetType="controls:SettingCheckBox" BasedOn="{StaticResource DefaultCheckBoxStyle}"/>
+
+  <!-- The ghost that follows the pointer during a drag. Each brush is a theme resource, so the ghost takes the theme
+       the window shows. -->
+  <Style x:Key="DragGhostBorderStyle" TargetType="Border">
+    <Setter Property="Background" Value="{ThemeResource LayerFillColorDefaultBrush}"/>
+    <Setter Property="BorderBrush" Value="{ThemeResource PanelEdgeBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="4"/>
+    <Setter Property="Padding" Value="10,4,10,4"/>
+  </Style>
+
+  <Style x:Key="DragGhostCaptionTextStyle" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+  </Style>
+
+  <Style x:Key="DragGhostLabelTextStyle" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
   </Style>
 
   <!-- A count carried beside an icon. -->

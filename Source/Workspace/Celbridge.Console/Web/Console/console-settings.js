@@ -46,8 +46,8 @@ export function createConsoleSettings({ client }) {
     const typeFieldsElement = document.getElementById('type-fields');
     const workingDirectoryInput = document.getElementById('working-directory');
     const environmentInput = document.getElementById('environment');
-    const useShellProfileSwitch = document.getElementById('use-shell-profile');
-    const compactPromptSwitch = document.getElementById('compact-prompt');
+    const useShellProfileCheckbox = document.getElementById('use-shell-profile');
+    const compactPromptCheckbox = document.getElementById('compact-prompt');
     const reopenSettingsButton = document.getElementById('reopen-settings');
     const builtInRunnerList = document.getElementById('runner-built-in');
     const builtInRunnerTemplate = document.getElementById('built-in-runner-template');
@@ -211,8 +211,8 @@ export function createConsoleSettings({ client }) {
         environmentInput.value = Object.entries(config.environment || {})
             .map(([name, value]) => `${name}=${value}`)
             .join('\n');
-        useShellProfileSwitch.setAttribute('aria-checked', String(config.useShellProfile !== false));
-        compactPromptSwitch.setAttribute('aria-checked', String(config.compactPrompt !== false));
+        useShellProfileCheckbox.checked = config.useShellProfile !== false;
+        compactPromptCheckbox.checked = config.compactPrompt !== false;
         disabledBuiltInRunners = config.disabledBuiltInRunners || [];
         runnerCards.populate(config.runners);
         triggerCards.populate(config.triggers);
@@ -237,17 +237,17 @@ export function createConsoleSettings({ client }) {
             card.querySelector('.built-in-extensions').textContent = extensionList;
             card.querySelector('.built-in-command').textContent = runner.command || '';
 
-            const isOff = isBuiltInRunnerDisabled(runner.builtInId);
-            card.classList.toggle('off', isOff);
+            const isDisabled = isBuiltInRunnerDisabled(runner.builtInId);
+            card.classList.toggle('off', isDisabled);
 
-            const toggle = card.querySelector('.toggle-switch');
-            toggle.setAttribute('aria-checked', String(!isOff));
-            toggle.disabled = !isDocumentWritable();
+            const checkbox = card.querySelector('.built-in-enabled');
+            checkbox.checked = !isDisabled;
+            checkbox.disabled = !isDocumentWritable();
 
-            // The switch sits inside the summary, whose default action would otherwise toggle the card open.
-            toggle.addEventListener('click', (event) => {
-                event.preventDefault();
-                setBuiltInRunnerDisabled(runner.builtInId, !isOff);
+            // The checkbox updates this card in place rather than rebuilding the list, so an open card stays open.
+            checkbox.addEventListener('change', () => {
+                card.classList.toggle('off', !checkbox.checked);
+                setBuiltInRunnerDisabled(runner.builtInId, !checkbox.checked);
             });
 
             builtInRunnerList.appendChild(card);
@@ -262,7 +262,6 @@ export function createConsoleSettings({ client }) {
         const remaining = disabledBuiltInRunners.filter((entry) => entry.toLowerCase() !== (id || '').toLowerCase());
 
         disabledBuiltInRunners = disabled ? remaining.concat(id) : remaining;
-        renderBuiltInRunners();
         onFormInput();
     }
 
@@ -297,8 +296,8 @@ export function createConsoleSettings({ client }) {
         return {
             type,
             workingDirectory: workingDirectoryInput.value.trim(),
-            useShellProfile: useShellProfileSwitch.getAttribute('aria-checked') === 'true',
-            compactPrompt: compactPromptSwitch.getAttribute('aria-checked') === 'true',
+            useShellProfile: useShellProfileCheckbox.checked,
+            compactPrompt: compactPromptCheckbox.checked,
             optionsBySessionType,
             environment: parseEnvironmentLines(environmentInput.value),
             runners: runnerCards.read(),
@@ -487,12 +486,8 @@ export function createConsoleSettings({ client }) {
     for (const field of formFields) {
         field.addEventListener('input', onFormInput);
     }
-    for (const toggleSwitch of [useShellProfileSwitch, compactPromptSwitch]) {
-        toggleSwitch.addEventListener('click', () => {
-            const isOn = toggleSwitch.getAttribute('aria-checked') === 'true';
-            toggleSwitch.setAttribute('aria-checked', String(!isOn));
-            onFormInput();
-        });
+    for (const checkbox of [useShellProfileCheckbox, compactPromptCheckbox]) {
+        checkbox.addEventListener('change', onFormInput);
     }
 
     // The host mirrors the writable state as its enum name, so Writable is the only editable value. A view

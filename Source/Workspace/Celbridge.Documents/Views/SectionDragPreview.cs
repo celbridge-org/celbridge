@@ -1,4 +1,5 @@
 using Celbridge.UserInterface.DragDrop;
+using Celbridge.UserInterface.Helpers;
 using Windows.Foundation;
 
 namespace Celbridge.Documents.Views;
@@ -24,8 +25,6 @@ internal sealed class SectionDragPreview
 
         _highlight = new Border
         {
-            Background = CreateAccentHighlightBrush(),
-            BorderBrush = GetThemeBrush("AccentBrush", Microsoft.UI.Colors.DodgerBlue),
             BorderThickness = new Thickness(1),
             IsHitTestVisible = false,
             Visibility = Visibility.Collapsed
@@ -55,6 +54,13 @@ internal sealed class SectionDragPreview
         // band to avoid tinting it - most visible on an empty section, where the band is otherwise bare.
         var stripBand = ResolveStripBand(sectionView);
         double top = stripBand.IsEmpty ? sectionBounds.Y : stripBand.Bottom;
+
+        // Takes the accent once per drag, when the tint first shows.
+        if (_highlight.Visibility == Visibility.Collapsed)
+        {
+            _highlight.Background = DesignTokenBrushes.Get(_overlay, XamlResourceKeys.DropAreaBackgroundBrush);
+            _highlight.BorderBrush = DesignTokenBrushes.Get(_overlay, XamlResourceKeys.AccentBrush);
+        }
 
         _highlight.Width = sectionBounds.Width;
         _highlight.Height = Math.Max(0, sectionBounds.Bottom - top);
@@ -150,35 +156,5 @@ internal sealed class SectionDragPreview
         }
 
         return Rect.Empty;
-    }
-
-    private static Brush GetThemeBrush(string resourceKey, Windows.UI.Color fallbackColor)
-    {
-        if (Application.Current.Resources.TryGetValue(resourceKey, out var resource) &&
-            resource is Brush brush)
-        {
-            return brush;
-        }
-
-        return new SolidColorBrush(fallbackColor);
-    }
-
-    private static Brush CreateAccentHighlightBrush()
-    {
-        var color = GetThemeColor("AccentBrush", Microsoft.UI.Colors.DodgerBlue);
-        color.A = 0x28;
-
-        return new SolidColorBrush(color);
-    }
-
-    private static Windows.UI.Color GetThemeColor(string resourceKey, Windows.UI.Color fallbackColor)
-    {
-        if (Application.Current.Resources.TryGetValue(resourceKey, out var resource) &&
-            resource is SolidColorBrush brush)
-        {
-            return brush.Color;
-        }
-
-        return fallbackColor;
     }
 }

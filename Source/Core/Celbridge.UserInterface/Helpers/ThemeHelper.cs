@@ -112,7 +112,7 @@ public class ThemeHelper
 
         if (themeDictionaries.TryGetValue(themeKey, out var dict) &&
             dict is ResourceDictionary themeDict &&
-            themeDict.TryGetValue("ChromeBackgroundColor", out var colorObj) &&
+            themeDict.TryGetValue(XamlResourceKeys.ChromeBackgroundColor, out var colorObj) &&
             colorObj is Windows.UI.Color color)
         {
             return color;

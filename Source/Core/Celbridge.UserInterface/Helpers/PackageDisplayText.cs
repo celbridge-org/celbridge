@@ -21,6 +21,21 @@ public static class PackageDisplayText
         }
 
         var localizationStrings = localizationService.LoadStrings(package);
+
+        return Resolve(localizationStrings, value);
+    }
+
+    /// <summary>
+    /// Resolves a manifest string against strings already loaded from the owning package's localization
+    /// files. A caller that resolves several strings of one package loads the files once and passes them here.
+    /// </summary>
+    public static string Resolve(IReadOnlyDictionary<string, string> localizationStrings, string value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return value;
+        }
+
         if (localizationStrings.TryGetValue(value, out var localized))
         {
             return localized;

@@ -189,15 +189,17 @@ public partial class DocumentShortcutViewModel : ObservableObject
     public string OpenTooltip => ProjectSettingsLabels.ShortcutOpenTooltip;
     public string BrowseTooltip => ProjectSettingsLabels.ShortcutBrowseTooltip;
     public string AreaLabel => ProjectSettingsLabels.ShortcutAreaLabel;
-    public string AreaHint => ProjectSettingsLabels.ShortcutAreaHint;
+    public string AreaDescription => ProjectSettingsLabels.ShortcutAreaDescription;
     public string OpenOnLoadLabel => ProjectSettingsLabels.ShortcutOpenOnLoadLabel;
-    public string OpenOnLoadHint => ProjectSettingsLabels.ShortcutOpenOnLoadHint;
+    public string OpenOnLoadDescription => ProjectSettingsLabels.ShortcutOpenOnLoadDescription;
     public string OpenOnLoadTooltip => ProjectSettingsLabels.ShortcutOpenOnLoadTooltip;
     public string RailButtonLabel => ProjectSettingsLabels.ShortcutRailButtonLabel;
-    public string RailButtonHint => ProjectSettingsLabels.ShortcutRailButtonHint;
+    public string RailButtonDescription => ProjectSettingsLabels.ShortcutRailButtonDescription;
     public string RailButtonTooltip => ProjectSettingsLabels.ShortcutRailButtonTooltip;
+    public string IconLabel => ProjectSettingsLabels.ShortcutIconLabel;
+    public string IconDescription => ProjectSettingsLabels.ShortcutIconDescription;
     public string ResourceLabel => ProjectSettingsLabels.ShortcutResourceLabel;
-    public string ResourceHint => ProjectSettingsLabels.ShortcutResourceHint;
+    public string ResourceDescription => ProjectSettingsLabels.ShortcutResourceDescription;
     public string InvalidResourceText => ProjectSettingsLabels.ShortcutInvalidResource;
     public string MissingResourceText => ProjectSettingsLabels.ShortcutMissingResource;
 
