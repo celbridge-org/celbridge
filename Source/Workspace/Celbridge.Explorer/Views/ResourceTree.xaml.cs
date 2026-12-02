@@ -32,6 +32,7 @@ public sealed partial class ResourceTree : UserControl
     private readonly IStringLocalizer _stringLocalizer;
     private double _savedScrollOffset;
     private bool _scrollRestorePending;
+    private ResourceKey? _pendingScrollTarget;
     private bool _treeHadFocusBeforeRebuild;
 
     public ResourceTreeViewModel ViewModel { get; }
@@ -88,6 +89,7 @@ public sealed partial class ResourceTree : UserControl
             _scrollRestorePending = false;
             ResourceListView.LayoutUpdated -= OnResourceListLayoutUpdated;
         }
+        _pendingScrollTarget = null;
 
         UnregisterAsDropTarget();
         ViewModel.OnUnloaded();
@@ -135,6 +137,46 @@ public sealed partial class ResourceTree : UserControl
         _scrollRestorePending = false;
 
         SetScrollOffset(_savedScrollOffset);
+
+        if (_pendingScrollTarget is not null)
+        {
+            // The scroll viewer applies the restored offset on a later frame. The scroll to the row waits for that
+            // frame, so the scroll starts from the restored offset.
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, ScrollToPendingTarget);
+        }
+    }
+
+    // Scrolls the list until the item's row is in view. A rebuild resets the list to the top. The next layout pass
+    // then restores the old offset. While the restore is pending, the scroll to the row waits for the restore. A row
+    // already in view at the old offset then leaves the list at the old offset.
+    private void ScrollItemIntoView(ResourceViewItem item)
+    {
+        if (_scrollRestorePending)
+        {
+            _pendingScrollTarget = item.Resource;
+            return;
+        }
+
+        _pendingScrollTarget = null;
+        ResourceListView.ScrollIntoView(item);
+    }
+
+    private void ScrollToPendingTarget()
+    {
+        // A later rebuild's restore scrolls to the target when that restore runs.
+        if (_scrollRestorePending
+            || _pendingScrollTarget is not ResourceKey target)
+        {
+            return;
+        }
+
+        _pendingScrollTarget = null;
+
+        var items = ViewModel.FindItemsByResourceKeys([target]);
+        if (items.Count > 0)
+        {
+            ResourceListView.ScrollIntoView(items[0]);
+        }
     }
 
     // Whether keyboard focus currently rests on the resource list or one of its rows.
@@ -202,10 +244,9 @@ public sealed partial class ResourceTree : UserControl
             ResourceListView.SelectedItems.Add(item);
         }
 
-        // Scroll the first item into view
         if (items.Count > 0)
         {
-            ResourceListView.ScrollIntoView(items[0]);
+            ScrollItemIntoView(items[0]);
         }
 
         return revealResult;

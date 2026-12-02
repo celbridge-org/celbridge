@@ -214,8 +214,8 @@ internal sealed class DpapiCredentialStore : ICredentialStore
         return Result.Ok();
     }
 
-    // Names a credential's file after its key in lowercase snake case. For example, the key
-    // "Secrets.EncryptionKey" gets the file "secrets_encryption_key.bin".
+    // Names a credential's file after its key exactly. For example, the key "Secrets.EncryptionKey" gets the file
+    // "Secrets.EncryptionKey.bin". A key uses only ASCII letters, digits and dots, so the key never leaves the folder.
     private Result<string> GetCredentialPath(string key)
     {
         if (string.IsNullOrEmpty(key))
@@ -223,38 +223,15 @@ internal sealed class DpapiCredentialStore : ICredentialStore
             return Result<string>.Fail("A credential key must not be empty");
         }
 
-        var fileName = new StringBuilder();
-        var previousCharacter = '\0';
         foreach (var character in key)
         {
-            if (character == '.')
-            {
-                fileName.Append('_');
-            }
-            else if (char.IsAsciiLetterUpper(character))
-            {
-                if (char.IsAsciiLetterLower(previousCharacter)
-                    || char.IsAsciiDigit(previousCharacter))
-                {
-                    fileName.Append('_');
-                }
-                fileName.Append(char.ToLowerInvariant(character));
-            }
-            else if (char.IsAsciiLetterLower(character)
-                || char.IsAsciiDigit(character))
-            {
-                fileName.Append(character);
-            }
-            else
+            if (!char.IsAsciiLetterOrDigit(character)
+                && character != '.')
             {
                 return Result<string>.Fail($"Credential key '{key}' must use only ASCII letters, digits and dots");
             }
-
-            previousCharacter = character;
         }
 
-        fileName.Append(CredentialFileExtension);
-
-        return Path.Combine(_credentialsFolder, fileName.ToString());
+        return Path.Combine(_credentialsFolder, key + CredentialFileExtension);
     }
 }

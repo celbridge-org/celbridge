@@ -221,8 +221,25 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         }
 
         // Fire and forget: a page that misses the notice gets the new secrets when the page next loads.
-        var context = BuildCelbridgeContext();
-        _ = host.NotifyContextChangedAsync(context);
+        _ = SendContextChangedAsync(host);
+    }
+
+    private async Task SendContextChangedAsync(CelbridgeHost host)
+    {
+        Guard.IsNotNull(_contribution);
+
+        try
+        {
+            _logger.LogDebug("Sending the editor page its new capability context: {Package}", _contribution.Package.Name);
+            await host.NotifyContextChangedAsync(BuildCelbridgeContext());
+        }
+        catch (Exception ex)
+        {
+            // The secrets are already stored, so a page that cannot be reached is logged. The log line names only the
+            // package, never a secret.
+            _logger.LogWarning(ex, "Failed to send the editor page its new capability context: {Package}",
+                _contribution.Package.Name);
+        }
     }
 
     /// <summary>

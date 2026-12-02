@@ -162,6 +162,31 @@ describe('Celbridge', () => {
             expect(client.tools).toBe(tools);
             expect(seenValues).toEqual(['first:new', 'second:new']);
         });
+
+        it('calls the later handlers and logs the error when a host/contextChanged handler throws', () => {
+            const { client, simulateNotification } = createTestClient();
+            const failure = new Error('handler failed');
+            const seenValues = [];
+            client.onContextChanged(() => {
+                throw failure;
+            });
+            client.onContextChanged(() => seenValues.push(client.secrets.api_key));
+
+            // Silence console.error so the expected diagnostic does not pollute the test log, and assert the
+            // diagnostic fired.
+            const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
+            try {
+                simulateNotification('host/contextChanged', { secrets: { api_key: 'new' }, options: {} });
+
+                expect(seenValues).toEqual(['new']);
+                expect(errorSpy).toHaveBeenCalledWith(
+                    expect.stringContaining('onContextChanged'),
+                    failure
+                );
+            } finally {
+                errorSpy.mockRestore();
+            }
+        });
     });
 
     describe('request/response correlation', () => {

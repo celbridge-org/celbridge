@@ -89,6 +89,7 @@
 
   <!-- Resource List View styled as a tree -->
   <controls:MultiSelectListView x:Name="ResourceListView"
+            AutomationProperties.AutomationId="explorer-tree"
             ItemsSource="{x:Bind ViewModel.TreeItems, Mode=OneWay}"
             ItemTemplate="{StaticResource TreeListItemTemplate}"
             SelectionMode="Extended"

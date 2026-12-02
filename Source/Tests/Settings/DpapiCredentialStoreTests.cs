@@ -13,7 +13,7 @@ namespace Celbridge.Tests.Settings;
 public class DpapiCredentialStoreTests
 {
     private const string TestKey = "Test.Secret";
-    private const string TestFileName = "test_secret.bin";
+    private const string TestFileName = "Test.Secret.bin";
     private static readonly byte[] TestSecret = Encoding.UTF8.GetBytes("abc123_supersecretvalue");
     private static readonly byte[] OtherSecret = Encoding.UTF8.GetBytes("other_value");
 
@@ -146,5 +146,27 @@ public class DpapiCredentialStoreTests
 
         _store.RetrieveCredential(TestKey).Value.Should().Equal(OtherSecret);
         Directory.GetFiles(_credentialsFolder).Should().ContainSingle();
+    }
+
+    [Test]
+    [Platform("Win")]
+    public void StoreCredential_KeysThatDifferOnlyByADot_KeepSeparateCredentials()
+    {
+        _store.StoreCredential("Secrets.EncryptionKey", TestSecret).IsSuccess.Should().BeTrue();
+        _store.StoreCredential("SecretsEncryptionKey", OtherSecret).IsSuccess.Should().BeTrue();
+
+        _store.RetrieveCredential("Secrets.EncryptionKey").Value.Should().Equal(TestSecret);
+        _store.RetrieveCredential("SecretsEncryptionKey").Value.Should().Equal(OtherSecret);
+        Directory.GetFiles(_credentialsFolder).Should().HaveCount(2);
+    }
+
+    [Test]
+    [Platform("Win")]
+    public void StoreCredential_KeyWithAPathCharacter_Fails()
+    {
+        _store.StoreCredential("Test/Secret", TestSecret).IsFailure.Should().BeTrue();
+        _store.StoreCredential(@"..\Secret", TestSecret).IsFailure.Should().BeTrue();
+
+        Directory.Exists(_credentialsFolder).Should().BeFalse();
     }
 }

@@ -185,8 +185,13 @@ export class Celbridge {
             this.options = context.options;
             this.#contextChangedCount++;
 
+            // A handler that throws is logged, and the later handlers still run.
             for (const handler of this.#contextChangedHandlers) {
-                handler();
+                try {
+                    handler();
+                } catch (error) {
+                    console.error('[Celbridge] Error in an onContextChanged handler:', error);
+                }
             }
         });
 

@@ -252,6 +252,21 @@ public class ProjectSecretStoreTests
     }
 
     [Test]
+    public async Task SetValue_FirstSaveCreatesTheKey_GetSecretsReturnsTheValue()
+    {
+        // A page of the package reads the store before any key exists, and again after the first save.
+        var store = CreateStore();
+        store.GetSecrets(PackageName).Should().BeEmpty();
+
+        await store.SetValueAsync(new SecretId(PackageName, SecretKey), SecretValue);
+
+        store.GetSecrets(PackageName).Should().Equal(new Dictionary<string, string>
+        {
+            [SecretKey] = SecretValue
+        });
+    }
+
+    [Test]
     public async Task SetValue_WriteFails_LeavesTheStoreUnchanged()
     {
         // A folder at the path of secrets.json makes the store's write fail.
