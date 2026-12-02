@@ -41,7 +41,7 @@ public class PackageLocalizationService : IPackageLocalizationService
         _bundledReader = new DirectPackageReader(fileSystem);
     }
 
-    public Dictionary<string, string> LoadStrings(PackageInfo package, string? locale = null)
+    public IPackageStrings LoadStrings(PackageInfo package, string? locale = null)
     {
         locale ??= CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
 
@@ -52,7 +52,7 @@ public class PackageLocalizationService : IPackageLocalizationService
         var result = TryLoadJsonFile(reader, localePath);
         if (result is not null)
         {
-            return result;
+            return new PackageStrings(result);
         }
 
         if (locale != FallbackLocale)
@@ -61,11 +61,11 @@ public class PackageLocalizationService : IPackageLocalizationService
             result = TryLoadJsonFile(reader, fallbackPath);
             if (result is not null)
             {
-                return result;
+                return new PackageStrings(result);
             }
         }
 
-        return new Dictionary<string, string>();
+        return PackageStrings.Empty;
     }
 
     // Project packages route through the gateway by reverse-resolving the path

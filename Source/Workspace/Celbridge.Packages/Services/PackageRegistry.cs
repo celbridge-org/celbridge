@@ -217,17 +217,8 @@ public class PackageRegistry
                 continue;
             }
 
-            var localizationStrings = _localizationService.LoadStrings(contribution.Package);
-            var displayKey = contribution.FileTypes[0].DisplayName;
-            string displayName;
-            if (localizationStrings.TryGetValue(displayKey, out var localizedName))
-            {
-                displayName = localizedName;
-            }
-            else
-            {
-                displayName = displayKey;
-            }
+            var packageStrings = _localizationService.LoadStrings(contribution.Package);
+            var displayName = packageStrings.Resolve(contribution.FileTypes[0].DisplayName);
 
             var fileExtensions = contribution.FileTypes.Select(ft => ft.FileExtension).ToList().AsReadOnly();
 

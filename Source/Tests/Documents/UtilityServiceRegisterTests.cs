@@ -55,10 +55,11 @@ public class UtilityServiceRegisterTests
         _serviceProvider.GetService(typeof(IWorkshopService)).Returns(workshopService);
         _serviceProvider.GetService(typeof(IStringLocalizer)).Returns(stringLocalizer);
         _serviceProvider.GetService(typeof(IIconService)).Returns(new IconService());
-        // Resolve() reads this dictionary directly, so it has to be a real one rather than a default null.
+        // An unconfigured substitute would return strings that resolve every value to an empty string. The stub
+        // returns strings with no entries, so each value resolves to itself.
         var packageLocalizationService = Substitute.For<IPackageLocalizationService>();
         packageLocalizationService.LoadStrings(Arg.Any<PackageInfo>(), Arg.Any<string?>())
-            .Returns(new Dictionary<string, string>());
+            .Returns(PackageStrings.Empty);
         _serviceProvider.GetService(typeof(IPackageLocalizationService)).Returns(packageLocalizationService);
         _serviceProvider.GetService(typeof(ILogger<UtilityResourceSeeder>)).Returns(Substitute.For<ILogger<UtilityResourceSeeder>>());
 

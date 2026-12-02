@@ -22,7 +22,8 @@ namespace Celbridge.ProjectSettings.ViewModels;
 /// <summary>
 /// Coordinates the Project Settings editor: the section rail, the pending-changes state shared by every
 /// section, the save tick that writes the draft to the project file, and the reload gesture. The running
-/// workspace only reflects a saved change after a reload, whichever section made it.
+/// workspace reflects a saved change only after a reload. Secrets are the exception. The Secrets section stores
+/// each secret in the project secret store, outside the draft, and the change applies at once.
 /// </summary>
 public partial class ProjectSettingsEditorViewModel : ObservableObject
 {
@@ -117,6 +118,7 @@ public partial class ProjectSettingsEditorViewModel : ObservableObject
     public InformationSectionViewModel InformationSection { get; }
     public ResourcesSectionViewModel ResourcesSection { get; }
     public PackagesSectionViewModel PackagesSection { get; }
+    public SecretsSectionViewModel SecretsSection { get; }
     public FileEditorsSectionViewModel FileEditorsSection { get; }
     public DocumentShortcutsSectionViewModel DocumentShortcutsSection { get; }
     public FeatureFlagsSectionViewModel FeatureFlagsSection { get; }
@@ -189,6 +191,7 @@ public partial class ProjectSettingsEditorViewModel : ObservableObject
         InformationSection = new InformationSectionViewModel(_context, projectLoadReporter);
         ResourcesSection = new ResourcesSectionViewModel(_context, dialogService);
         PackagesSection = new PackagesSectionViewModel(_context, packageLocalization);
+        SecretsSection = new SecretsSectionViewModel(_context, packageLocalization);
         FileEditorsSection = new FileEditorsSectionViewModel(_context, fileTypeCatalog);
         DocumentShortcutsSection = new DocumentShortcutsSectionViewModel(_context, iconService, dialogService);
         FeatureFlagsSection = new FeatureFlagsSectionViewModel(_context, _stringLocalizer);
@@ -354,6 +357,7 @@ public partial class ProjectSettingsEditorViewModel : ObservableObject
         InformationSection.Load();
         ResourcesSection.Load();
         PackagesSection.Load();
+        SecretsSection.Load();
         FileEditorsSection.Load();
         DocumentShortcutsSection.Load();
         FeatureFlagsSection.Load();
@@ -377,6 +381,7 @@ public partial class ProjectSettingsEditorViewModel : ObservableObject
         InformationSection.Load();
         ResourcesSection.Load();
         PackagesSection.Load();
+        SecretsSection.Load();
         FileEditorsSection.Load();
         DocumentShortcutsSection.Load();
         FeatureFlagsSection.Load();

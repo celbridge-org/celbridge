@@ -59,9 +59,8 @@ public class PackageLocalizationServiceTests
 
         var result = _service.LoadStrings(_bundledPackage, "fr");
 
-        result.Should().HaveCount(2);
-        result["Greeting"].Should().Be("Bonjour");
-        result["Farewell"].Should().Be("Au revoir");
+        result.Resolve("Greeting").Should().Be("Bonjour");
+        result.Resolve("Farewell").Should().Be("Au revoir");
     }
 
     [Test]
@@ -78,32 +77,31 @@ public class PackageLocalizationServiceTests
 
         var result = _service.LoadStrings(_bundledPackage, "ja");
 
-        result.Should().HaveCount(2);
-        result["Hello"].Should().Be("Hello");
-        result["Bye"].Should().Be("Goodbye");
+        result.Resolve("Hello").Should().Be("Hello");
+        result.Resolve("Bye").Should().Be("Goodbye");
     }
 
     [Test]
-    public void LoadStrings_NoLocaleFiles_ReturnsEmptyDictionary()
+    public void LoadStrings_NoLocaleFiles_ResolvesEachKeyToItself()
     {
         var localizationFolder = Path.Combine(_tempFolder, PackageLocalizationService.LocalizationFolder);
         Directory.CreateDirectory(localizationFolder);
 
         var result = _service.LoadStrings(_bundledPackage, "de");
 
-        result.Should().BeEmpty();
+        result.Resolve("Greeting").Should().Be("Greeting");
     }
 
     [Test]
-    public void LoadStrings_NoLocalizationFolder_ReturnsEmptyDictionary()
+    public void LoadStrings_NoLocalizationFolder_ResolvesEachKeyToItself()
     {
         var result = _service.LoadStrings(_bundledPackage, "en");
 
-        result.Should().BeEmpty();
+        result.Resolve("Greeting").Should().Be("Greeting");
     }
 
     [Test]
-    public void LoadStrings_InvalidJson_ReturnsEmptyDictionary()
+    public void LoadStrings_InvalidJson_ResolvesEachKeyToItself()
     {
         var localizationFolder = Path.Combine(_tempFolder, PackageLocalizationService.LocalizationFolder);
         Directory.CreateDirectory(localizationFolder);
@@ -111,7 +109,7 @@ public class PackageLocalizationServiceTests
 
         var result = _service.LoadStrings(_bundledPackage, "en");
 
-        result.Should().BeEmpty();
+        result.Resolve("Greeting").Should().Be("Greeting");
     }
 
     [Test]
@@ -127,8 +125,7 @@ public class PackageLocalizationServiceTests
 
         var result = _service.LoadStrings(_bundledPackage, "en");
 
-        result.Should().HaveCount(1);
-        result["Key"].Should().Be("Value");
+        result.Resolve("Key").Should().Be("Value");
     }
 
     [Test]
@@ -146,7 +143,7 @@ public class PackageLocalizationServiceTests
 
         var result = _service.LoadStrings(_bundledPackage, "en");
 
-        result.Should().HaveCount(2);
-        result["Key1"].Should().Be("Value1");
+        result.Resolve("Key1").Should().Be("Value1");
+        result.Resolve("Key2").Should().Be("Value2");
     }
 }

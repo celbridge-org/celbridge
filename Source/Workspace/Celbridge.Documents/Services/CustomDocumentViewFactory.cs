@@ -1,6 +1,5 @@
 using Celbridge.Documents.Views;
 using Celbridge.Packages;
-using Celbridge.UserInterface.Helpers;
 
 namespace Celbridge.Documents.Services;
 
@@ -49,8 +48,9 @@ public class CustomDocumentViewFactory : DocumentEditorFactoryBase
     {
         _serviceProvider = serviceProvider;
         _resolvedEditor = resolvedEditor;
-        _resolvedDisplayName = PackageDisplayText.Resolve(localizationService, resolvedEditor.Contribution.Package, resolvedEditor.Contribution.DisplayName);
-        _resolvedDescription = PackageDisplayText.Resolve(localizationService, resolvedEditor.Contribution.Package, resolvedEditor.Contribution.Description);
+        var packageStrings = localizationService.LoadStrings(resolvedEditor.Contribution.Package);
+        _resolvedDisplayName = packageStrings.Resolve(resolvedEditor.Contribution.DisplayName);
+        _resolvedDescription = packageStrings.Resolve(resolvedEditor.Contribution.Description);
 
         // A utility owns one backing state file, routed by editor id. Its
         // factory claims that exact filename rather than a project-wide extension.

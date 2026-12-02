@@ -6,6 +6,8 @@ The `webview_*` tools give the agent a feedback loop into a running contribution
 
 Every `webview_*` tool needs Developer Tools, an application setting in the Web section of Settings. Developer Tools is disabled by default. Only the user can enable Developer Tools. A project file cannot change the setting. Safe Mode keeps Developer Tools disabled, whatever the setting says. While Developer Tools is disabled, each `webview_*` tool fails with an error that says why. Read `developerTools` from `app_get_state` before calling a `webview_*` tool. A change to the setting applies to the tools at once.
 
+A package's manifest can set `developer-tools = "block"`, usually because the package's pages get secrets (see `packages_overview`). The `webview_*` tools then fail on that package's pages, whatever the setting says. The error names the package.
+
 ## Edit-reload-inspect loop
 
 1. Edit the package's HTML/CSS/JS files with `document_*` or `file_*` tools.

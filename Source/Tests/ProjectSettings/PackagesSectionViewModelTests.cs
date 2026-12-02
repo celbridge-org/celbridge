@@ -13,7 +13,8 @@ namespace Celbridge.Tests.ProjectSettings;
 
 /// <summary>
 /// Covers which package rows in the Packages section show a version beside the package name. Also covers the
-/// title and the description of each setting of a contribution.
+/// title and the description of each setting of a contribution, and that the section reads each package's strings
+/// once.
 /// </summary>
 [TestFixture]
 public class PackagesSectionViewModelTests
@@ -122,11 +123,12 @@ public class PackagesSectionViewModelTests
         _packageService.GetAllPackages().Returns([package]);
 
         var packageLocalization = Substitute.For<IPackageLocalizationService>();
-        packageLocalization.LoadStrings(Arg.Any<PackageInfo>(), Arg.Any<string?>()).Returns(new Dictionary<string, string>
-        {
-            ["AcmeWidget_GridSize"] = "Cell Size",
-            ["AcmeWidget_GridSize_Description"] = "The size of each grid cell, in pixels."
-        });
+        packageLocalization.LoadStrings(Arg.Any<PackageInfo>(), Arg.Any<string?>()).Returns(new PackageStrings(
+            new Dictionary<string, string>
+            {
+                ["AcmeWidget_GridSize"] = "Cell Size",
+                ["AcmeWidget_GridSize_Description"] = "The size of each grid cell, in pixels."
+            }));
 
         var viewModel = CreateViewModel(packageLocalization);
         viewModel.Load();
@@ -143,13 +145,39 @@ public class PackagesSectionViewModelTests
         _packageService.GetAllPackages().Returns([package]);
 
         var packageLocalization = Substitute.For<IPackageLocalizationService>();
-        packageLocalization.LoadStrings(Arg.Any<PackageInfo>(), Arg.Any<string?>()).Returns(new Dictionary<string, string>());
+        packageLocalization.LoadStrings(Arg.Any<PackageInfo>(), Arg.Any<string?>()).Returns(PackageStrings.Empty);
 
         var viewModel = CreateViewModel(packageLocalization);
         viewModel.Load();
 
         var field = viewModel.Packages.Single().Contributions.Single().ConfigFields.Should().ContainSingle().Subject;
         field.Description.Should().BeEmpty();
+    }
+
+    [Test]
+    public void Load_PackageWithSeveralContributions_ReadsThePackageStringsOnce()
+    {
+        var package = CreatePackage("acme-widget", PackageOrigin.Project, SemanticVersion.Default);
+        var first = new EditorContribution
+        {
+            Package = package.Info,
+            Id = "widget"
+        };
+        var second = new EditorContribution
+        {
+            Package = package.Info,
+            Id = "gadget"
+        };
+        _packageService.GetAllPackages().Returns([package with { Editors = [first, second] }]);
+
+        var packageLocalization = Substitute.For<IPackageLocalizationService>();
+        packageLocalization.LoadStrings(Arg.Any<PackageInfo>(), Arg.Any<string?>()).Returns(PackageStrings.Empty);
+
+        var viewModel = CreateViewModel(packageLocalization);
+        viewModel.Load();
+
+        viewModel.Packages.Single().Contributions.Should().HaveCount(2);
+        packageLocalization.Received(1).LoadStrings(package.Info, Arg.Any<string?>());
     }
 
     private PackagesSectionViewModel CreateViewModel(IPackageLocalizationService? packageLocalization = null)
