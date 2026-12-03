@@ -1596,13 +1596,13 @@ Open with default application instead?</value>
     <value>Newer Version Required</value>
   </data>
   <data name="ProjectNewerVersionAlert_Message" xml:space="preserve">
-    <value>The project "{0}" was last opened with Celbridge v{1}, which is newer than this version (v{2}). Install Celbridge v{1} or later to open it.</value>
+    <value>'{0}' needs Celbridge {1} or later. This is Celbridge {2}.</value>
   </data>
   <data name="ProjectUnsupportedVersionAlert_Title" xml:space="preserve">
     <value>Project Not Supported</value>
   </data>
   <data name="ProjectUnsupportedVersionAlert_Message" xml:space="preserve">
-    <value>The project "{0}" was last opened with Celbridge v{1}. This version of Celbridge cannot open projects from before v{2}. Open it with Celbridge v{1}, or start a new project.</value>
+    <value>'{0}' needs Celbridge {1}. This version of Celbridge opens projects from {2} or later.</value>
   </data>
   <data name="DialogButton_Create" xml:space="preserve">
     <value>Create</value>

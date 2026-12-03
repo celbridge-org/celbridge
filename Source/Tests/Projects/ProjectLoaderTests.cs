@@ -392,10 +392,7 @@ public class ProjectLoaderTests
 
         await _dialogService.Received(1).ShowAlertDialogAsync(
             "Newer Version Required",
-            Arg.Is<string>(message =>
-                message.Contains("\"Acme\"") &&
-                message.Contains("v1.4.0 or later") &&
-                message.Contains("(v1.3.0)")));
+            "'Acme' needs Celbridge 1.4.0 or later. This is Celbridge 1.3.0.");
 
         await _projectService.DidNotReceiveWithAnyArgs().LoadProjectAsync(default!, default!, default);
     }
@@ -411,10 +408,8 @@ public class ProjectLoaderTests
 
         await _dialogService.Received(1).ShowAlertDialogAsync(
             "Project Not Supported",
-            Arg.Is<string>(message =>
-                message.Contains("\"Acme\"") &&
-                message.Contains("v0.3.0") &&
-                message.Contains($"before v{ProjectConstants.MinimumSupportedCelbridgeVersion}")));
+            "'Acme' needs Celbridge 0.3.0. This version of Celbridge opens projects from "
+                + $"{ProjectConstants.MinimumSupportedCelbridgeVersion} or later.");
 
         await _projectService.DidNotReceiveWithAnyArgs().LoadProjectAsync(default!, default!, default);
     }
