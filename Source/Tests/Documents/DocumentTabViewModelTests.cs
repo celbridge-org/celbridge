@@ -508,6 +508,17 @@ public class DocumentTabViewModelTests
     }
 
     [Test]
+    public void TabTooltip_ShowsTheShortcutTooltip_InPlaceOfTheFilePath()
+    {
+        var viewModel = CreateViewModel(new ResourceKey("temp:workshop.browser"));
+        viewModel.FilePath = "C:/data/temp/workshop.browser";
+
+        viewModel.ShortcutTooltip = "Workshop";
+
+        viewModel.TabTooltip.Should().Be("Workshop");
+    }
+
+    [Test]
     public void TabTooltip_SaysTheFileCouldNotBeSaved_BelowThePipLabel()
     {
         var fileResource = new ResourceKey("notes.md");

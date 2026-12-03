@@ -118,9 +118,10 @@ public sealed partial class WorkspacePanel
         UpdateAllTabDisplayNames();
     }
 
-    // Decides what a tab is called: a utility's manifest title, the title its editor gives its tabs, or
-    // the file name. Idempotent, because a caller that does not name the editor applies it again once the
-    // created view reports which editor it is.
+    // Decides what a tab is called. The title comes from a utility's manifest, from a rail shortcut that opens a
+    // file outside the project, or from the editor. Otherwise the tab shows the file name. The method is
+    // idempotent. A caller that does not name the editor calls the method again once the created view reports
+    // the editor.
     private void ApplyEditorTabMetadata(DocumentTab documentTab, EditorId editorId)
     {
         var utilityInfo = ViewModel.ResolveUtilityTabInfo(editorId);
@@ -135,6 +136,17 @@ public sealed partial class WorkspacePanel
         }
 
         documentTab.ViewModel.IsUtilityEditor = false;
+
+        var shortcutInfo = ViewModel.ResolveShortcutTabInfo(documentTab.ViewModel.FileResource);
+        if (shortcutInfo is not null)
+        {
+            documentTab.ViewModel.HasFixedTitle = true;
+            documentTab.ViewModel.DocumentName = shortcutInfo.Title;
+            documentTab.ViewModel.ShortcutTooltip = shortcutInfo.Tooltip;
+            return;
+        }
+
+        documentTab.ViewModel.ShortcutTooltip = string.Empty;
 
         var editorTabTitle = ViewModel.ResolveEditorTabTitle(editorId);
         documentTab.ViewModel.HasFixedTitle = !string.IsNullOrEmpty(editorTabTitle);

@@ -39,6 +39,9 @@ public partial class DocumentShortcutViewModel : ObservableObject
     private string _resource = string.Empty;
 
     [ObservableProperty]
+    private string _description = string.Empty;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IconName))]
     private string _icon = string.Empty;
 
@@ -200,6 +203,8 @@ public partial class DocumentShortcutViewModel : ObservableObject
     public string IconDescription => ProjectSettingsLabels.ShortcutIconDescription;
     public string ResourceLabel => ProjectSettingsLabels.ShortcutResourceLabel;
     public string ResourceDescription => ProjectSettingsLabels.ShortcutResourceDescription;
+    public string DescriptionLabel => ProjectSettingsLabels.ShortcutDescriptionLabel;
+    public string DescriptionDescription => ProjectSettingsLabels.ShortcutDescriptionDescription;
     public string InvalidResourceText => ProjectSettingsLabels.ShortcutInvalidResource;
     public string MissingResourceText => ProjectSettingsLabels.ShortcutMissingResource;
 
@@ -243,6 +248,7 @@ public partial class DocumentShortcutViewModel : ObservableObject
         return new DocumentShortcut
         {
             Resource = Resource.Trim(),
+            Description = Description.Trim(),
             Icon = Icon.Trim(),
             Area = Area,
             HasRailButton = HasRailButton,

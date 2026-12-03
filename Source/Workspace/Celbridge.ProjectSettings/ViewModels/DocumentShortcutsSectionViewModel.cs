@@ -133,6 +133,7 @@ public class DocumentShortcutsSectionViewModel : ProjectSettingsSectionViewModel
         var shortcut = new DocumentShortcutViewModel(_iconService, ResourceExistsAsync)
         {
             Resource = documentShortcut.Resource,
+            Description = documentShortcut.Description,
             Icon = documentShortcut.Icon,
             Area = documentShortcut.Area,
             OpenOnLoad = documentShortcut.OpenOnLoad,
@@ -183,6 +184,7 @@ public class DocumentShortcutsSectionViewModel : ProjectSettingsSectionViewModel
         // The stored properties only. A card also reports the display properties derived from these,
         // which carry no edit of their own.
         if (e.PropertyName != nameof(DocumentShortcutViewModel.Resource)
+            && e.PropertyName != nameof(DocumentShortcutViewModel.Description)
             && e.PropertyName != nameof(DocumentShortcutViewModel.Icon)
             && e.PropertyName != nameof(DocumentShortcutViewModel.Area)
             && e.PropertyName != nameof(DocumentShortcutViewModel.OpenOnLoad)

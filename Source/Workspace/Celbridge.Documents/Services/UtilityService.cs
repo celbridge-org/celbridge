@@ -188,7 +188,7 @@ public class UtilityService : IUtilityService, IDisposable
 
             var packageStrings = localizationService.LoadStrings(contribution.Package);
             var displayName = packageStrings.Resolve(contribution.DisplayName);
-            var tooltip = packageStrings.Resolve(contribution.Description);
+            var description = packageStrings.Resolve(contribution.Description);
 
             var panelViewResult = await CreateUtilityViewAsync(resolvedEditor, resource, displayName);
             if (panelViewResult.IsFailure)
@@ -204,7 +204,7 @@ public class UtilityService : IUtilityService, IDisposable
             var railPanelView = new UtilityRailPanelView(panelView, panelView.FocusPanel, FocusPanelId.CustomUtility);
 
             var railItem = UtilityRailItem.CreateContributedUtility(
-                utilityId, landmarkId, descriptor.Icon, displayName, tooltip,
+                utilityId, landmarkId, descriptor.Icon, displayName, displayName, description,
                 resource, resolvedEditor.EditorId, railPanelView, descriptor.DockArea);
 
             _contributedItems.Add(railItem);
@@ -278,7 +278,7 @@ public class UtilityService : IUtilityService, IDisposable
             var landmarkId = $"document-shortcut-{shortcutNumber}-utility-button";
 
             var displayName = fileResource.ResourceName;
-            var tooltip = stringLocalizer.GetString("UtilityPanel_DocumentShortcutTooltip", displayName);
+            var label = stringLocalizer.GetString("UtilityPanel_DocumentShortcutLabel", displayName);
             var iconName = DocumentShortcutIcon.Resolve(iconService, documentShortcut.Icon);
 
             // The editor is left unnamed so the shortcut opens the file in whichever editor its extension
@@ -289,7 +289,8 @@ public class UtilityService : IUtilityService, IDisposable
                 landmarkId,
                 iconName,
                 displayName,
-                tooltip,
+                label,
+                documentShortcut.Description,
                 fileResource,
                 EditorId.Empty,
                 documentShortcut.Area);
@@ -316,7 +317,7 @@ public class UtilityService : IUtilityService, IDisposable
         var project = projectService.CurrentProject;
         if (project is not null)
         {
-            string projectSettingsName = stringLocalizer.GetString("UtilityPanel_ProjectSettingsTooltip");
+            string projectSettingsName = stringLocalizer.GetString("UtilityPanel_ProjectSettingsLabel");
 
             var projectSettingsItem = UtilityRailItem.CreateDocumentShortcut(
                 RailItemGroup.BuiltInShortcut,
@@ -325,6 +326,7 @@ public class UtilityService : IUtilityService, IDisposable
                 iconService.GetIconName(IconSymbol.Sliders),
                 projectSettingsName,
                 projectSettingsName,
+                string.Empty,
                 project.ProjectFileResource,
                 BuiltInEditors.ProjectSettingsEditorId,
                 WorkspaceArea.Main);
@@ -332,7 +334,7 @@ public class UtilityService : IUtilityService, IDisposable
             shortcutItems.Add(projectSettingsItem);
         }
 
-        string workshopName = stringLocalizer.GetString("UtilityPanel_WorkshopTooltip");
+        string workshopName = stringLocalizer.GetString("UtilityPanel_WorkshopLabel");
 
         var workshopItem = UtilityRailItem.CreateDocumentShortcut(
             RailItemGroup.BuiltInShortcut,
@@ -341,6 +343,7 @@ public class UtilityService : IUtilityService, IDisposable
             iconService.GetIconName(IconSymbol.Workshop),
             workshopName,
             workshopName,
+            string.Empty,
             workshopService.DocumentResource,
             BuiltInEditors.BrowserEditorId,
             WorkspaceArea.Main);

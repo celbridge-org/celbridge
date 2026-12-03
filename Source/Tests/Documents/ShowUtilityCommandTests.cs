@@ -202,6 +202,7 @@ public class ShowUtilityCommandTests
             "hammer",
             "Workshop",
             "Workshop",
+            string.Empty,
             new ResourceKey("temp:workshop.browser"),
             BuiltInEditors.BrowserEditorId,
             WorkspaceArea.Main);

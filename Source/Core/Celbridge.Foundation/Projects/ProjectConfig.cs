@@ -60,6 +60,12 @@ public sealed record DocumentShortcut
     public required string Resource { get; init; }
 
     /// <summary>
+    /// A line of plain text that says what the shortcut is for. The rail button's tooltip shows it. Empty when
+    /// the entry has no description.
+    /// </summary>
+    public string Description { get; init; } = string.Empty;
+
+    /// <summary>
     /// Prefixed icon name for the rail button. Empty takes the default shortcut icon.
     /// </summary>
     public string Icon { get; init; } = string.Empty;

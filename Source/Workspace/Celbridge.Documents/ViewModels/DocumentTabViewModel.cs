@@ -93,6 +93,13 @@ public partial class DocumentTabViewModel : ObservableObject
     private string _utilityTooltip = string.Empty;
 
     /// <summary>
+    /// The tooltip of a tab titled by a rail shortcut: the shortcut's description, or the shortcut's name
+    /// when the shortcut has no description. Empty for every other tab.
+    /// </summary>
+    [ObservableProperty]
+    private string _shortcutTooltip = string.Empty;
+
+    /// <summary>
     /// The editor that created this tab's document view.
     /// </summary>
     public EditorId EditorId { get; set; }
@@ -126,9 +133,9 @@ public partial class DocumentTabViewModel : ObservableObject
 
     /// <summary>
     /// Tooltip text for the tab. A utility tab shows its manifest description, falling back to its title
-    /// when none is declared. An ordinary tab shows its file path plus the editor name when multiple
-    /// editors are available. The label of the editor's pip goes on the line below. A last line says when the
-    /// tab's file cannot be written.
+    /// when none is declared. A tab titled by a rail shortcut shows ShortcutTooltip. An ordinary tab shows
+    /// its file path plus the editor name when multiple editors are available. The label of the editor's pip
+    /// goes on the line below. A last line says when the tab's file cannot be written.
     /// </summary>
     public string TabTooltip
     {
@@ -157,6 +164,11 @@ public partial class DocumentTabViewModel : ObservableObject
             return string.IsNullOrEmpty(UtilityTooltip) ? DocumentName : UtilityTooltip;
         }
 
+        if (!string.IsNullOrEmpty(ShortcutTooltip))
+        {
+            return ShortcutTooltip;
+        }
+
         if (string.IsNullOrEmpty(EditorDisplayName))
         {
             return FilePath;
@@ -171,6 +183,11 @@ public partial class DocumentTabViewModel : ObservableObject
     }
 
     partial void OnUtilityTooltipChanged(string value)
+    {
+        OnPropertyChanged(nameof(TabTooltip));
+    }
+
+    partial void OnShortcutTooltipChanged(string value)
     {
         OnPropertyChanged(nameof(TabTooltip));
     }

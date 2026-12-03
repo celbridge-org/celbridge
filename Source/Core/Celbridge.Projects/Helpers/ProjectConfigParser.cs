@@ -33,6 +33,7 @@ public static class ProjectConfigParser
     private const string DisabledPackagesKey = "disabled";
 
     private const string DocumentShortcutResourceKey = "resource";
+    private const string DocumentShortcutDescriptionKey = "description";
     private const string DocumentShortcutIconKey = "icon";
     private const string DocumentShortcutAreaKey = "area";
     private const string DocumentShortcutRailButtonKey = "rail-button";
@@ -69,6 +70,7 @@ public static class ProjectConfigParser
     private static readonly IReadOnlySet<string> KnownDocumentShortcutKeys = new HashSet<string>(StringComparer.Ordinal)
     {
         DocumentShortcutResourceKey,
+        DocumentShortcutDescriptionKey,
         DocumentShortcutIconKey,
         DocumentShortcutAreaKey,
         DocumentShortcutRailButtonKey,
@@ -645,6 +647,7 @@ public static class ProjectConfigParser
             return null;
         }
 
+        var description = ReadString(entryTable, DocumentShortcutDescriptionKey);
         var icon = ReadString(entryTable, DocumentShortcutIconKey);
         var area = ReadDocumentShortcutArea(entryTable, entryName, entryErrors);
         var hasRailButton = ReadOptionalBool(entryTable, DocumentShortcutRailButtonKey, entryName, entryErrors) ?? true;
@@ -653,6 +656,7 @@ public static class ProjectConfigParser
         return new DocumentShortcut
         {
             Resource = resource,
+            Description = description?.Trim() ?? string.Empty,
             Icon = icon ?? string.Empty,
             Area = area,
             HasRailButton = hasRailButton,

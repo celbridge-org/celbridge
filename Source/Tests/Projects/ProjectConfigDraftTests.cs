@@ -263,7 +263,15 @@ public class ProjectConfigDraftTests
         // entries keep the order the section set.
         var documentShortcuts = new List<DocumentShortcut>
         {
-            new() { Resource = "docs/guide.md", Icon = "bs-book", Area = WorkspaceArea.Bottom, HasRailButton = false, OpenOnLoad = true },
+            new()
+            {
+                Resource = "docs/guide.md",
+                Description = "How to build the project.",
+                Icon = "bs-book",
+                Area = WorkspaceArea.Bottom,
+                HasRailButton = false,
+                OpenOnLoad = true
+            },
             new() { Resource = "readme.md" },
         };
 
@@ -271,11 +279,13 @@ public class ProjectConfigDraftTests
 
         config.DocumentShortcuts.Should().HaveCount(2);
         config.DocumentShortcuts[0].Resource.Should().Be("docs/guide.md");
+        config.DocumentShortcuts[0].Description.Should().Be("How to build the project.");
         config.DocumentShortcuts[0].Icon.Should().Be("bs-book");
         config.DocumentShortcuts[0].Area.Should().Be(WorkspaceArea.Bottom);
         config.DocumentShortcuts[0].HasRailButton.Should().BeFalse();
         config.DocumentShortcuts[0].OpenOnLoad.Should().BeTrue();
         config.DocumentShortcuts[1].Resource.Should().Be("readme.md");
+        config.DocumentShortcuts[1].Description.Should().BeEmpty();
         config.DocumentShortcuts[1].Icon.Should().BeEmpty();
         config.DocumentShortcuts[1].Area.Should().Be(WorkspaceArea.Main);
         config.DocumentShortcuts[1].HasRailButton.Should().BeTrue();

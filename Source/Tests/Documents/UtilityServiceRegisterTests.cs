@@ -49,6 +49,12 @@ public class UtilityServiceRegisterTests
             var key = (string)callInfo[0];
             return new LocalizedString(key, $"localized:{key}");
         });
+        stringLocalizer[Arg.Any<string>(), Arg.Any<object[]>()].Returns(callInfo =>
+        {
+            var key = (string)callInfo[0];
+            var arguments = string.Join(", ", (object[])callInfo[1]);
+            return new LocalizedString(key, $"localized:{key}({arguments})");
+        });
 
         _serviceProvider = Substitute.For<IServiceProvider>();
         _serviceProvider.GetService(typeof(IProjectService)).Returns(projectService);
@@ -110,6 +116,7 @@ public class UtilityServiceRegisterTests
             "folder",
             displayName,
             displayName,
+            string.Empty,
             new UtilityRailPanelView(new object(), () => { }, FocusPanelId.Explorer));
     }
 
@@ -215,6 +222,39 @@ public class UtilityServiceRegisterTests
     }
 
     [Test]
+    public async Task CreateUtilitiesAsync_ProjectShortcut_TakesAnOpenLabelAndTheShortcutsDescription()
+    {
+        var project = Substitute.For<IProject>();
+        project.ProjectFileResource.Returns(ProjectFileResource);
+        project.Config.Returns(new ProjectConfig
+        {
+            DocumentShortcuts = new List<DocumentShortcut>
+            {
+                new() { Resource = "Notes.md", Description = "The team's notes." },
+                new() { Resource = "Todo.md" }
+            }
+        });
+
+        var projectService = Substitute.For<IProjectService>();
+        projectService.CurrentProject.Returns(project);
+        _serviceProvider.GetService(typeof(IProjectService)).Returns(projectService);
+
+        var service = CreateService();
+
+        await service.CreateUtilitiesAsync(Array.Empty<ResolvedEditor>());
+
+        var projectItems = service.GetRailItems()
+            .Where(railItem => railItem.Group == RailItemGroup.ProjectItem)
+            .ToList();
+
+        projectItems.Should().HaveCount(2);
+        projectItems[0].DisplayName.Should().Be("Notes.md");
+        projectItems[0].Label.Should().Be("localized:UtilityPanel_DocumentShortcutLabel(Notes.md)");
+        projectItems[0].Description.Should().Be("The team's notes.");
+        projectItems[1].Description.Should().BeEmpty();
+    }
+
+    [Test]
     public async Task CreateUtilitiesAsync_InSafeMode_BuildsOnlyTheItemsOnTheList()
     {
         // The project has one shortcut, and a package contributes a utility.
@@ -276,11 +316,15 @@ public class UtilityServiceRegisterTests
 
         var projectSettings = railItems.Single(railItem => railItem.ItemId == BuiltInShortcutIds.ProjectSettings);
         projectSettings.FileResource.Should().Be(ProjectFileResource);
-        projectSettings.DisplayName.Should().Be("localized:UtilityPanel_ProjectSettingsTooltip");
+        projectSettings.DisplayName.Should().Be("localized:UtilityPanel_ProjectSettingsLabel");
+        projectSettings.Label.Should().Be("localized:UtilityPanel_ProjectSettingsLabel");
+        projectSettings.Description.Should().BeEmpty();
 
         var workshop = railItems.Single(railItem => railItem.ItemId == BuiltInShortcutIds.Workshop);
         workshop.FileResource.Should().Be(WorkshopResource);
-        workshop.DisplayName.Should().Be("localized:UtilityPanel_WorkshopTooltip");
+        workshop.DisplayName.Should().Be("localized:UtilityPanel_WorkshopLabel");
+        workshop.Label.Should().Be("localized:UtilityPanel_WorkshopLabel");
+        workshop.Description.Should().BeEmpty();
 
         // A document shortcut opens a document and never occupies the panel, which is what makes it one.
         workshop.PanelView.Should().BeNull();

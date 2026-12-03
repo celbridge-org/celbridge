@@ -83,7 +83,7 @@ dock-area = "main"                         # optional; where "Open as Document" 
 | `template` | no | empty file | Package-relative path to a file that seeds a utility's backing resource when it is absent. |
 | `dock-area` | no | `main` | The document area the "Open as Document" control and the `"document"` tool alias send the utility to: `main`, `bottom` or `side`. Declare `none` for a utility that stays in the Utility Panel, which hides that control. A utility always occupies the Utility Panel, so `utility` is not a dock area. |
 
-`display-name` in `[editor]` is required (as for any editor) and labels the rail button and the docked tab. The tooltip comes from `[editor].description` — the same field a document editor uses — so a utility's rail-button and docked-tab tooltip are authored once there, not in `[utility]`.
+`display-name` in `[editor]` is required (as for any editor) and labels the rail button and the docked tab. The tooltip comes from `[editor].description`, the same field a document editor uses. So a utility's rail-button and docked-tab tooltips are authored once there, not in `[utility]`. Without a description, both tooltips show the display name.
 
 ### The manifest declares the constraint, not the position
 

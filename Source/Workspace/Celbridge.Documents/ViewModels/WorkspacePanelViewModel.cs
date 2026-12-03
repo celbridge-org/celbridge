@@ -14,6 +14,7 @@ public partial class WorkspacePanelViewModel : ObservableObject
     private readonly IMessengerService _messengerService;
     private readonly ICommandService _commandService;
     private readonly IDocumentsService _documentsService;
+    private readonly IUtilityService _utilityService;
     private readonly IWorkspaceWrapper _workspaceWrapper;
     private readonly ILayoutService _layoutService;
 
@@ -28,6 +29,7 @@ public partial class WorkspacePanelViewModel : ObservableObject
         _layoutService = layoutService;
         _workspaceWrapper = workspaceWrapper;
         _documentsService = workspaceWrapper.WorkspaceService.DocumentsService;
+        _utilityService = workspaceWrapper.WorkspaceService.UtilityService;
 
         // The Reset Layout command and the splitter double-click both write the area size through the
         // settings facade, so the live layout follows the stored value.
@@ -270,6 +272,36 @@ public partial class WorkspacePanelViewModel : ObservableObject
     }
 
     public record class UtilityTabInfo(string IconName, string Title, string Tooltip);
+
+    public record class ShortcutTabInfo(string Title, string Tooltip);
+
+    // Finds the rail shortcut that opens a file outside the project, so the file's tab can take the shortcut's
+    // name. Returns null for a file inside the project. The Explorer shows that file by the file's own name.
+    public ShortcutTabInfo? ResolveShortcutTabInfo(ResourceKey fileResource)
+    {
+        if (fileResource.IsEmpty
+            || fileResource.Root == ResourceKey.DefaultRoot)
+        {
+            return null;
+        }
+
+        var railItems = _utilityService.GetRailItems();
+        var shortcutItem = railItems.FirstOrDefault(railItem =>
+            railItem.Kind == RailItemKind.DocumentShortcut
+            && railItem.FileResource == fileResource);
+        if (shortcutItem is null)
+        {
+            return null;
+        }
+
+        var tooltip = shortcutItem.Description;
+        if (string.IsNullOrEmpty(tooltip))
+        {
+            tooltip = shortcutItem.DisplayName;
+        }
+
+        return new ShortcutTabInfo(shortcutItem.DisplayName, tooltip);
+    }
 
     // Looks up the title the named editor gives its document tabs. Returns an empty title when the editor
     // names its tabs after their file, which is every editor bar those bound to one fixed file.

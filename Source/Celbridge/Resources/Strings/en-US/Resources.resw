@@ -1131,6 +1131,12 @@ Open with default application instead?</value>
   <data name="ProjectSettings_ShortcutResourceDescription" xml:space="preserve">
     <value>The file to open, as a path from the project root.</value>
   </data>
+  <data name="ProjectSettings_ShortcutDescriptionLabel" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="ProjectSettings_ShortcutDescriptionDescription" xml:space="preserve">
+    <value>What the shortcut is for. The shortcut's Utility Rail button shows this as a tooltip.</value>
+  </data>
   <data name="ProjectSettings_ShortcutInvalidResource" xml:space="preserve">
     <value>This is not a valid file path, so the shortcut is ignored.</value>
   </data>
@@ -1817,19 +1823,19 @@ Open with default application instead?</value>
   <data name="SearchPanel_StatusResultsCapped" xml:space="preserve">
     <value>{0} (results capped)</value>
   </data>
-  <data name="UtilityPanel_ExplorerTooltip" xml:space="preserve">
+  <data name="UtilityPanel_ExplorerLabel" xml:space="preserve">
     <value>Explorer</value>
   </data>
-  <data name="UtilityPanel_SearchTooltip" xml:space="preserve">
+  <data name="UtilityPanel_SearchLabel" xml:space="preserve">
     <value>Search</value>
   </data>
-  <data name="UtilityPanel_ProjectSettingsTooltip" xml:space="preserve">
+  <data name="UtilityPanel_ProjectSettingsLabel" xml:space="preserve">
     <value>Project Settings</value>
   </data>
-  <data name="UtilityPanel_DocumentShortcutTooltip" xml:space="preserve">
-    <value>Open '{0}'</value>
+  <data name="UtilityPanel_DocumentShortcutLabel" xml:space="preserve">
+    <value>Open {0}</value>
   </data>
-  <data name="UtilityPanel_WorkshopTooltip" xml:space="preserve">
+  <data name="UtilityPanel_WorkshopLabel" xml:space="preserve">
     <value>Workshop</value>
   </data>
   <data name="Workshop_BookmarkName" xml:space="preserve">

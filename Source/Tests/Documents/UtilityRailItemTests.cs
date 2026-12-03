@@ -5,7 +5,7 @@ namespace Celbridge.Tests.Documents;
 
 /// <summary>
 /// Covers the rail item factories: the kind a contributed utility takes from the dock area its manifest
-/// declares, and the rail band each item is built into.
+/// declares, the label and description each item carries, and the rail band each item is built into.
 /// </summary>
 [TestFixture]
 public class UtilityRailItemTests
@@ -13,7 +13,7 @@ public class UtilityRailItemTests
     private static readonly EditorId NotepadId = EditorId.Create("acme", "notepad");
     private static readonly ResourceKey NotepadResource = new("utils:acme.notepad._notepad");
 
-    private static UtilityRailItem CreateContributedUtility(WorkspaceArea? dockArea)
+    private static UtilityRailItem CreateContributedUtility(WorkspaceArea? dockArea, string description = "")
     {
         var panelView = new UtilityRailPanelView(new object(), () => { }, FocusPanelId.CustomUtility);
 
@@ -23,6 +23,7 @@ public class UtilityRailItemTests
             "sticky",
             "Notepad",
             "Notepad",
+            description,
             NotepadResource,
             NotepadId,
             panelView,
@@ -62,13 +63,26 @@ public class UtilityRailItemTests
     }
 
     [Test]
+    public void ContributedUtility_CarriesItsLabelAndDescription_WhicheverKindItTakes()
+    {
+        var dockableItem = CreateContributedUtility(WorkspaceArea.Bottom, "Jot down notes.");
+        var panelItem = CreateContributedUtility(null, "Jot down notes.");
+
+        dockableItem.Label.Should().Be("Notepad");
+        dockableItem.Description.Should().Be("Jot down notes.");
+        panelItem.Label.Should().Be("Notepad");
+        panelItem.Description.Should().Be("Jot down notes.");
+    }
+
+    [Test]
     public void BuiltInPanelUtility_CarriesNoFile()
     {
         var panelView = new UtilityRailPanelView(new object(), () => { }, FocusPanelId.Explorer);
 
         var railItem = UtilityRailItem.CreatePanelUtility(
             RailItemGroup.BuiltInUtility,
-            BuiltInUtilityIds.Explorer, "explorer-utility-button", "folder", "Explorer", "Explorer", panelView);
+            BuiltInUtilityIds.Explorer, "explorer-utility-button", "folder", "Explorer", "Explorer", string.Empty,
+            panelView);
 
         railItem.Kind.Should().Be(RailItemKind.PanelUtility);
         railItem.Group.Should().Be(RailItemGroup.BuiltInUtility);
@@ -87,6 +101,7 @@ public class UtilityRailItemTests
             "hammer",
             "Workshop",
             "Workshop",
+            string.Empty,
             new ResourceKey("temp:workshop.browser"),
             BuiltInEditors.BrowserEditorId,
             WorkspaceArea.Main);

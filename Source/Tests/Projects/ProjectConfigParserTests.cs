@@ -637,6 +637,34 @@ public class ProjectConfigParserTests
     }
 
     [Test]
+    public void ParseFromText_ShortcutDescription_IsReadAndTrimmed()
+    {
+        // An empty description reads as an empty string, the same as an entry that leaves the key out.
+        var content = """
+            [celbridge]
+
+            [[shortcut]]
+            resource = "notes.md"
+            description = "  The team's notes.  "
+
+            [[shortcut]]
+            resource = "todo.md"
+            description = ""
+
+            [[shortcut]]
+            resource = "readme.md"
+            """;
+
+        var result = ProjectConfigParser.ParseFromText(content);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.DocumentShortcuts[0].Description.Should().Be("The team's notes.");
+        result.Value.DocumentShortcuts[1].Description.Should().BeEmpty();
+        result.Value.DocumentShortcuts[2].Description.Should().BeEmpty();
+        result.Value.EntryErrors.Should().BeEmpty();
+    }
+
+    [Test]
     public void ParseFromText_ShortcutFlagThatIsNotABoolean_IsReportedAndDefaulted()
     {
         var content = """
