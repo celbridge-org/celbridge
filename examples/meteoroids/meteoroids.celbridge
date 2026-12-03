@@ -1,5 +1,5 @@
 [celbridge]
-celbridge-version = "1.9.0"
+celbridge-version = "1.10.0"
 features = { consoles = true, python = true }
 
 [celbridge.explorer]
