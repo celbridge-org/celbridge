@@ -1,12 +1,14 @@
 using Celbridge.Packages;
 using Celbridge.ProjectSettings.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 
 namespace Celbridge.Tests.ProjectSettings;
 
 /// <summary>
 /// Covers the "name the one, count the many" rule for issue messages. The rule is tested through the
 /// message choice rather than the rendered string, because looking a string up needs a localizer that
-/// the test host does not provide.
+/// the test host does not provide. Also covers which localizer the labels use.
 /// </summary>
 [TestFixture]
 public class ProjectSettingsLabelsTests
@@ -76,6 +78,47 @@ public class ProjectSettingsLabelsTests
 
         message.ResourceKey.Should().Be("ProjectSettings_PackageIssue_Multiple");
         message.Argument.Should().Be("2");
+    }
+
+    /// <summary>
+    /// Each test fixture puts its own localizer in the ServiceLocator. Each label must use the current localizer.
+    /// Otherwise the label text depends on which fixture ran first.
+    /// </summary>
+    [Test]
+    public void Label_AfterTheLocalizerChanges_UsesTheNewLocalizer()
+    {
+        var previousServiceProvider = ServiceLocator.ServiceProvider;
+        try
+        {
+            ServiceLocator.Initialize(CreateServiceProvider("First"));
+            _ = ProjectSettingsLabels.SecretsEmpty;
+
+            ServiceLocator.Initialize(CreateServiceProvider("Second"));
+
+            ProjectSettingsLabels.SecretsEmpty.Should().Be("Second");
+        }
+        finally
+        {
+            if (previousServiceProvider is not null)
+            {
+                ServiceLocator.Initialize(previousServiceProvider);
+            }
+            else
+            {
+                ServiceLocator.Reset();
+            }
+        }
+    }
+
+    private static IServiceProvider CreateServiceProvider(string text)
+    {
+        var stringLocalizer = Substitute.For<IStringLocalizer>();
+        stringLocalizer[Arg.Any<string>()].Returns(callInfo => new LocalizedString(callInfo.Arg<string>(), text));
+
+        var services = new ServiceCollection();
+        services.AddSingleton(stringLocalizer);
+
+        return services.BuildServiceProvider();
     }
 
     /// <summary>

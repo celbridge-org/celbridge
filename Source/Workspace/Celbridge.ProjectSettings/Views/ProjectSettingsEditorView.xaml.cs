@@ -75,6 +75,11 @@ public sealed partial class ProjectSettingsEditorView : UserControl, IDocumentVi
             ViewModel = ViewModel.PackagesSection
         };
 
+        var secretsView = new SecretsSectionView
+        {
+            ViewModel = ViewModel.SecretsSection
+        };
+
         var documentShortcutsView = new DocumentShortcutsSectionView
         {
             ViewModel = ViewModel.DocumentShortcutsSection
@@ -117,6 +122,12 @@ public sealed partial class ProjectSettingsEditorView : UserControl, IDocumentVi
                 _stringLocalizer.GetString("ProjectSettings_PackagesDescription"),
                 packagesView,
                 ProjectSettingsLabels.PackagesSectionIssue),
+            new(
+                "Secrets",
+                "bs-key",
+                _stringLocalizer.GetString("ProjectSettings_SecretsHeader"),
+                _stringLocalizer.GetString("ProjectSettings_SecretsDescription"),
+                secretsView),
             new(
                 "Shortcuts",
                 _iconService.GetIconName(IconSymbol.Pin),

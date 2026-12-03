@@ -8,5 +8,6 @@ public static class ServiceConfiguration
         services.AddSingleton<IFileTypeCatalog, FileTypeCatalog>();
         services.AddTransient<PackageRegistry>();
         services.AddTransient<IPackageService, PackageService>();
+        services.AddTransient<IProjectSecretStore, ProjectSecretStore>();
     }
 }

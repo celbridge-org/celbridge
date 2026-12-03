@@ -1,23 +1,19 @@
-using Celbridge.Settings;
+using Celbridge.UserInterface.Views.Controls;
 
 namespace Celbridge.UserInterface.ViewModels.Controls;
 
 /// <summary>
-/// The state of a SecretField, which stores one secret in a Protected setting. The field never reads the
-/// secret back, and shows only whether a secret is stored.
+/// The state of a SecretField, which stores one secret in an ISecretSlot. The field never reads the secret
+/// back, and shows only whether a secret is stored.
 /// </summary>
 public partial class SecretFieldViewModel : ObservableObject
 {
     private const string MaskedSecretDisplay = "********";
 
     private readonly Logging.ILogger<SecretFieldViewModel> _logger;
-    private readonly ISettingsService _settingsService;
     private readonly IStringLocalizer _stringLocalizer;
 
-    private SettingDescriptor<string>? _setting;
-
-    [ObservableProperty]
-    private bool _isStoreAvailable;
+    private ISecretSlot? _slot;
 
     [ObservableProperty]
     private bool _isSetVisible;
@@ -62,41 +58,24 @@ public partial class SecretFieldViewModel : ObservableObject
 
     public SecretFieldViewModel(
         Logging.ILogger<SecretFieldViewModel> logger,
-        ISettingsService settingsService,
         IStringLocalizer stringLocalizer)
     {
         _logger = logger;
-        _settingsService = settingsService;
         _stringLocalizer = stringLocalizer;
     }
 
     /// <summary>
-    /// Points the field at a Protected setting, and loads whether a secret is stored in the setting.
+    /// Points the field at a slot, and reads whether the slot has a stored secret.
     /// </summary>
-    public void Initialize(SettingDescriptor<string> setting)
+    public void Initialize(ISecretSlot slot)
     {
-        if (setting.Scope != SettingScope.Protected)
-        {
-            throw new ArgumentException($"A secret field stores only a Protected setting, and '{setting.Key}' has another scope", nameof(setting));
-        }
-
-        _setting = setting;
+        _slot = slot;
         _isEditing = false;
         _isConfirmingRemove = false;
         SecretInput = string.Empty;
         IsStatusVisible = false;
 
-        IsStoreAvailable = _settingsService.IsScopeAvailable(SettingScope.Protected);
-        if (!IsStoreAvailable)
-        {
-            _isSecretStored = false;
-            ShowStatus(StatusSeverity.Error, _stringLocalizer.GetString("SecretField_StoreUnavailable"));
-            UpdateViewState();
-            return;
-        }
-
-        // The settings service answers this without reading or decrypting the secret.
-        _isSecretStored = _settingsService.IsConfigured(setting);
+        _isSecretStored = slot.HasValue();
         UpdateViewState();
     }
 
@@ -104,7 +83,7 @@ public partial class SecretFieldViewModel : ObservableObject
     [RelayCommand]
     private void BeginChange()
     {
-        if (!IsStoreAvailable)
+        if (_slot is null)
         {
             return;
         }
@@ -125,11 +104,13 @@ public partial class SecretFieldViewModel : ObservableObject
         UpdateViewState();
     }
 
+    // While a save runs, the command's CanExecute returns false. The Save button and the Enter key both check
+    // CanExecute.
     [RelayCommand]
-    private void Save()
+    private async Task SaveAsync()
     {
-        if (!IsStoreAvailable
-            || _setting is null)
+        var slot = _slot;
+        if (slot is null)
         {
             return;
         }
@@ -140,11 +121,21 @@ public partial class SecretFieldViewModel : ObservableObject
             return;
         }
 
-        var storeResult = StoreSecret(_setting, secret);
-        if (storeResult.IsFailure)
+        var setResult = await slot.SetValueAsync(secret);
+        if (setResult.IsFailure)
+        {
+            _logger.LogError(setResult, "Failed to store the secret");
+        }
+
+        // The field may have moved to another slot while the save ran.
+        if (!ReferenceEquals(slot, _slot))
+        {
+            return;
+        }
+
+        if (setResult.IsFailure)
         {
             // The field keeps what was typed, so the user can try again.
-            _logger.LogError(storeResult, $"Failed to store the secret for '{_setting.Key}'");
             ShowStatus(StatusSeverity.Error, _stringLocalizer.GetString("SecretField_SaveFailed"));
             return;
         }
@@ -161,7 +152,7 @@ public partial class SecretFieldViewModel : ObservableObject
     [RelayCommand]
     private void BeginRemove()
     {
-        if (!IsStoreAvailable)
+        if (_slot is null)
         {
             return;
         }
@@ -181,56 +172,49 @@ public partial class SecretFieldViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ConfirmRemove()
+    private async Task ConfirmRemoveAsync()
     {
-        if (_setting is null)
+        var slot = _slot;
+        if (slot is null)
         {
             return;
         }
 
-        _settingsService.Reset(_setting);
+        var removeResult = await slot.RemoveValueAsync();
+        if (removeResult.IsFailure)
+        {
+            _logger.LogError(removeResult, "Failed to remove the secret");
+        }
 
-        // Reset reports no failure, so check whether the secret is gone.
-        _isSecretStored = _settingsService.IsConfigured(_setting);
+        // The field may have moved to another slot while the removal ran.
+        if (!ReferenceEquals(slot, _slot))
+        {
+            return;
+        }
+
         _isConfirmingRemove = false;
 
-        if (_isSecretStored)
+        if (removeResult.IsFailure)
         {
-            _logger.LogError($"Failed to remove the secret for '{_setting.Key}'");
             ShowStatus(StatusSeverity.Error, _stringLocalizer.GetString("SecretField_RemoveFailed"));
         }
         else
         {
+            _isSecretStored = false;
             IsStatusVisible = false;
         }
 
         UpdateViewState();
     }
 
-    private Result StoreSecret(SettingDescriptor<string> setting, string secret)
-    {
-        try
-        {
-            _settingsService.Set(setting, secret);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Result.Fail($"Failed to store the secret for '{setting.Key}'").WithException(ex);
-        }
-
-        return Result.Ok();
-    }
-
     private void UpdateViewState()
     {
-        IsEditVisible = IsStoreAvailable
-            && _isEditing;
-        IsRemoveConfirmVisible = IsStoreAvailable
-            && _isConfirmingRemove;
+        IsEditVisible = _isEditing;
+        IsRemoveConfirmVisible = _isConfirmingRemove;
 
         // The Set button and the mask are the resting states. One of them shows while the entry field and the
         // removal confirmation are both hidden.
-        bool isResting = IsStoreAvailable
+        bool isResting = _slot is not null
             && !_isEditing
             && !_isConfirmingRemove;
 

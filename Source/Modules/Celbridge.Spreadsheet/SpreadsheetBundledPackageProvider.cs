@@ -59,9 +59,9 @@ public sealed class SpreadsheetBundledPackageProvider : IBundledPackageProvider
         // webview_* tools away from it. A debug build is the developer's own machine, where reaching the
         // page is what makes the integration workable.
 #if DEBUG
-        const bool devToolsBlocked = false;
+        const DeveloperToolsPolicy developerToolsPolicy = DeveloperToolsPolicy.Allow;
 #else
-        const bool devToolsBlocked = true;
+        const DeveloperToolsPolicy developerToolsPolicy = DeveloperToolsPolicy.Block;
 #endif
 
         return new[]
@@ -71,7 +71,7 @@ public sealed class SpreadsheetBundledPackageProvider : IBundledPackageProvider
             {
                 Folder = packageFolder,
                 Secrets = secrets,
-                DevToolsBlocked = devToolsBlocked,
+                DeveloperToolsPolicy = developerToolsPolicy,
             }
         };
     }

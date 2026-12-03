@@ -17,8 +17,8 @@ public sealed record BundledPackageDescriptor
     public IReadOnlyDictionary<string, string> Secrets { get; init; } = new Dictionary<string, string>();
 
     /// <summary>
-    /// When true, DevTools are permanently disabled on any WebView hosting this package,
-    /// regardless of the user's feature flag or build configuration.
+    /// Sets whether Developer Tools reach the package's WebViews. The package blocks Developer Tools when
+    /// either this policy or the package manifest asks for the block.
     /// </summary>
-    public bool DevToolsBlocked { get; init; }
+    public DeveloperToolsPolicy DeveloperToolsPolicy { get; init; }
 }

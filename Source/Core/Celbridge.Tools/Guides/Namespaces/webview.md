@@ -4,7 +4,7 @@ The `webview` namespace drives WebView-backed editors: contribution document edi
 
 ## Must-knows
 
-- **Every tool needs Developer Tools.** Developer Tools is an application setting in the Web section of Settings, disabled by default. Only the user can enable the setting. Safe Mode keeps Developer Tools disabled. Read `developerTools` from `app_get_state` before calling. See `webview_devtools`.
+- **Every tool needs Developer Tools.** Developer Tools is an application setting in the Web section of Settings, disabled by default. Only the user can enable the setting. Safe Mode keeps Developer Tools disabled. A package can block the tools on the package's pages. Read `developerTools` from `app_get_state` before calling. See `webview_devtools`.
 - **The right editor must have opened the document.** `document_get_state` returns an `editorId` per open document. A `.html` page can be inspected in the HTML editor, but not in the general code editor, which shows only the source. See `webview_devtools`.
 - **A call acts on one frame.** With no `frame`, it acts on the page's content frame, such as the page the HTML editor previews, or else on the page itself. `frame: "top"` names the page itself. Every result names the frame it acted on. See `webview_devtools`.
 - **`webview_screenshot` requires the document to be on screen.** Its tab must be the one its section is showing, in an area that is showing. A tab behind another tab is not drawn, so it cannot be captured. The document does not need to be the active one. `selectedDocuments` in `document_get_state` names the tab each section is showing, and `document_activate` brings a tab to the front.

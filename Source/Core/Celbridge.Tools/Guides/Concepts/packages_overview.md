@@ -28,9 +28,38 @@ editors = ["my-editor.editor.toml"]
 
 **Required:** `name`. **Optional:** `title` and `package-version`. The `title` is the package's display name (the product), shown in Project Settings. Name it distinctly from its editors' `display-name` values, which name each editor for what it *is* (e.g. a `Scratchpad` package shipping a `Scratchpad Editor`), so a single-editor package does not read the same name twice. The `[contributes].editors` array lists the editor manifests (`*.editor.toml`) provided by the package. Every editor declares a `type`: `"document"` editors edit matching files (read `document_editor_contributions` for the manifest, handler, and read-only contract); `"utility"` editors are workspace fixtures that own state files under the hidden `utils:` root (read `utility_documents`).
 
-A package name is lowercase ASCII alphanumeric with single interior hyphens as the only separator, 1-64 characters. The manifest carries no author field.
+A package name uses lowercase ASCII letters and digits, starts with a letter, and separates words with single hyphens. It has 1 to 64 characters. The manifest carries no author field.
 
 The `package-version` is three dot-separated numbers, for example `1.2.0`, written without a `v` prefix or a suffix. A manifest without one is version `1.0.0`. A malformed version stops the package loading, and `app_list_packages` lists it among the load failures.
+
+## Secrets
+
+A package can need a secret from the user, for example an API key for a cloud service. The package declares the secret in a `[[secrets]]` list in `package.toml`:
+
+```toml
+[package]
+name = "agent-editor"
+title = "Agent_Package_Name"
+developer-tools = "block"
+
+[[secrets]]
+key = "agent_api_key"
+display-name = "Agent_Secret_ApiKey_Name"
+description = "Agent_Secret_ApiKey_Description"
+```
+
+Each entry needs all three keys. The `key` names the secret. The key uses lowercase ASCII letters and digits, starts with a letter, and separates words with single underscores. A page reads the secret as a property, for example `client.secrets.agent_api_key`. The `display-name` and the `description` are localization keys, or plain text. The description tells the user what to enter and where to get it. A key of the wrong form stops the package loading. So does a repeated key, or an entry that leaves out one of the three keys.
+
+The user enters each value in the Secrets section of Project Settings. Each project keeps its own values, encrypted on the user's computer. Only the package's own pages get the values, and no tool reads them. When a package needs a secret, point the user to the Secrets section. Never ask the user to paste a secret into a file or into the chat.
+
+## Developer Tools policy
+
+The `developer-tools` key in the `[package]` table sets whether Developer Tools reach the package's pages:
+
+- `"allow"` follows the user's Developer Tools setting. A package without the key allows Developer Tools.
+- `"block"` keeps the browser developer tools and every `webview_*` tool away from the package's pages, whatever the setting says.
+
+Any other value stops the package loading. With Developer Tools on, an agent can read a secret from a page's network activity, or run script that reads `client.secrets`. So a package with secrets usually blocks Developer Tools.
 
 ## Installed packages
 

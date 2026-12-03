@@ -129,6 +129,64 @@ describe('Celbridge', () => {
             await client.ready();
             expect(sentMessages).toHaveLength(0);
         });
+
+        it('keeps a host/contextChanged notice that arrives while ready() waits for host/getContext', async () => {
+            const { client, sentMessages, simulateResponse, simulateNotification } = createTestClient({ context: null });
+
+            const readyPromise = client.ready();
+            const sent = JSON.parse(sentMessages[0]);
+
+            simulateNotification('host/contextChanged', { secrets: { api_key: 'new' }, options: {} });
+            simulateResponse(sent.id, { secrets: { api_key: 'old' }, options: {} });
+            await readyPromise;
+
+            expect(client.secrets.api_key).toBe('new');
+        });
+
+        it('replaces the secrets and options, keeps the tools and calls each handler on host/contextChanged', () => {
+            const { client, simulateNotification } = createTestClient({
+                context: { secrets: { api_key: 'old' }, options: { mode: 'a' } }
+            });
+            const tools = client.tools;
+            const seenValues = [];
+            client.onContextChanged(() => seenValues.push(`first:${client.secrets.api_key}`));
+            client.onContextChanged(() => seenValues.push(`second:${client.secrets.api_key}`));
+
+            simulateNotification('host/contextChanged', {
+                secrets: { api_key: 'new' },
+                options: { mode: 'b' }
+            });
+
+            expect(client.secrets.api_key).toBe('new');
+            expect(client.options.mode).toBe('b');
+            expect(client.tools).toBe(tools);
+            expect(seenValues).toEqual(['first:new', 'second:new']);
+        });
+
+        it('calls the later handlers and logs the error when a host/contextChanged handler throws', () => {
+            const { client, simulateNotification } = createTestClient();
+            const failure = new Error('handler failed');
+            const seenValues = [];
+            client.onContextChanged(() => {
+                throw failure;
+            });
+            client.onContextChanged(() => seenValues.push(client.secrets.api_key));
+
+            // Silence console.error so the expected diagnostic does not pollute the test log, and assert the
+            // diagnostic fired.
+            const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
+            try {
+                simulateNotification('host/contextChanged', { secrets: { api_key: 'new' }, options: {} });
+
+                expect(seenValues).toEqual(['new']);
+                expect(errorSpy).toHaveBeenCalledWith(
+                    expect.stringContaining('onContextChanged'),
+                    failure
+                );
+            } finally {
+                errorSpy.mockRestore();
+            }
+        });
     });
 
     describe('request/response correlation', () => {

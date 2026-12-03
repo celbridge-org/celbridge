@@ -79,6 +79,10 @@ public class PackagesSectionViewModel : ProjectSettingsSectionViewModel
 
             var isEnabled = !disabledPackages.Contains(name);
 
+            // The package's title and its contributions all resolve against the package's strings, so the strings
+            // load once per package.
+            var packageStrings = _packageLocalization.LoadStrings(package.Info);
+
             ResourceKey? manifestResource = null;
             string? version = null;
             if (package.Info.Origin == PackageOrigin.Project)
@@ -98,7 +102,7 @@ public class PackagesSectionViewModel : ProjectSettingsSectionViewModel
             {
                 Name = name,
                 NameLabel = PackageNameLabel(package),
-                DisplayName = PackageDisplayName(package),
+                DisplayName = ProjectSettingsLabels.PackageTitle(packageStrings, package.Info),
                 ManifestResource = manifestResource,
                 Version = version,
             };
@@ -113,7 +117,7 @@ public class PackagesSectionViewModel : ProjectSettingsSectionViewModel
                     ? contributionOverride?.Enabled ?? false
                     : !(contributionOverride?.Disabled ?? false);
 
-                var row = BuildContributionRow(contribution, contributionOverride, contributionEnabled, issuesByEditorId);
+                var row = BuildContributionRow(contribution, packageStrings, contributionOverride, contributionEnabled, issuesByEditorId);
                 packageItem.Contributions.Add(row);
             }
 
@@ -123,13 +127,13 @@ public class PackagesSectionViewModel : ProjectSettingsSectionViewModel
 
     private ContributionItemViewModel BuildContributionRow(
         EditorContribution contribution,
+        IPackageStrings packageStrings,
         ContributionOverride? contributionOverride,
         bool isEnabled,
         IReadOnlyDictionary<string, IReadOnlyList<ContributionIssue>> issuesByEditorId)
     {
         var packageName = contribution.Package.Name;
-        var localizationStrings = _packageLocalization.LoadStrings(contribution.Package);
-        var displayName = ContributionDisplayName(contribution, localizationStrings);
+        var displayName = ContributionDisplayName(contribution, packageStrings);
         var fileExtensions = contribution.FileTypes
             .Select(fileType => fileType.FileExtension.ToLowerInvariant())
             .ToArray();
@@ -141,7 +145,7 @@ public class PackagesSectionViewModel : ProjectSettingsSectionViewModel
         var description = string.Empty;
         if (!string.IsNullOrWhiteSpace(contribution.Description))
         {
-            description = PackageDisplayText.Resolve(localizationStrings, contribution.Description);
+            description = packageStrings.Resolve(contribution.Description);
         }
 
         ResourceKey? manifestResource = null;
@@ -175,8 +179,8 @@ public class PackagesSectionViewModel : ProjectSettingsSectionViewModel
                 Descriptor = descriptor,
                 PackageName = packageName,
                 ContributionId = contribution.Id,
-                DisplayName = PackageDisplayText.Resolve(localizationStrings, descriptor.DisplayName),
-                Description = PackageDisplayText.Resolve(localizationStrings, descriptor.Description)
+                DisplayName = packageStrings.Resolve(descriptor.DisplayName),
+                Description = packageStrings.Resolve(descriptor.Description)
             };
 
             object? rawValue = null;
@@ -238,23 +242,6 @@ public class PackagesSectionViewModel : ProjectSettingsSectionViewModel
         EditConfig(draft => draft.SetContributionValue(packageName, contributionId, key, value));
     }
 
-    private string PackageDisplayName(Package package)
-    {
-        var title = package.Info.Title;
-
-        string name;
-        if (string.IsNullOrWhiteSpace(title))
-        {
-            name = PackageDisplayText.Humanize(package.Info.Name);
-        }
-        else
-        {
-            name = PackageDisplayText.Resolve(_packageLocalization, package.Info, title);
-        }
-
-        return ProjectSettingsLabels.PackageName(name);
-    }
-
     private string PackageNameLabel(Package package)
     {
         var name = package.Info.Name;
@@ -266,7 +253,7 @@ public class PackagesSectionViewModel : ProjectSettingsSectionViewModel
         return name;
     }
 
-    private static string ContributionDisplayName(EditorContribution contribution, IReadOnlyDictionary<string, string> localizationStrings)
+    private static string ContributionDisplayName(EditorContribution contribution, IPackageStrings packageStrings)
     {
         var displayName = contribution.DisplayName;
         if (string.IsNullOrWhiteSpace(displayName))
@@ -274,6 +261,6 @@ public class PackagesSectionViewModel : ProjectSettingsSectionViewModel
             return PackageDisplayText.Humanize(contribution.Id);
         }
 
-        return PackageDisplayText.Resolve(localizationStrings, displayName);
+        return packageStrings.Resolve(displayName);
     }
 }

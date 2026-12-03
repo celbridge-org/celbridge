@@ -10,8 +10,8 @@ public static class PlatformServiceConfiguration
 {
     public static void ConfigureServices(IServiceCollection services)
     {
-        // The credential store is platform-specific: macOS keeps the secret in the login Keychain, other
-        // heads encrypt it with DPAPI and persist the ciphertext in the application settings store.
+        // The credential store is platform-specific. macOS keeps the secret in the login Keychain. Other
+        // heads encrypt it with DPAPI, and keep the ciphertext in a file for each credential.
         if (OperatingSystem.IsMacOS())
         {
             services.AddSingleton<ICredentialStore, MacOSKeychainCredentialStore>();

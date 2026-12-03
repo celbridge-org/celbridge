@@ -189,6 +189,7 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         _viewModel.ReloadRequested += ViewModel_ReloadRequested;
 
         _messengerService.Register<LanguageChangedMessage>(this, OnLanguageChanged);
+        _messengerService.Register<ProjectSecretsChangedMessage>(this, OnProjectSecretsChanged);
     }
 
     private void OnLanguageChanged(object recipient, LanguageChangedMessage message)
@@ -202,6 +203,43 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         // Fire and forget: an editor that fails to re-localize keeps working in the previous language, which
         // is not worth failing a language change over.
         _ = host.NotifyLanguageChangedAsync(message.Language);
+    }
+
+    private void OnProjectSecretsChanged(object recipient, ProjectSecretsChangedMessage message)
+    {
+        var host = Host;
+        if (host is null
+            || _contribution is null
+            || _resolvedEditor is null)
+        {
+            return;
+        }
+
+        if (!string.Equals(message.PackageName, _contribution.Package.Name, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        // Fire and forget: a page that misses the notice gets the new secrets when the page next loads.
+        _ = SendContextChangedAsync(host);
+    }
+
+    private async Task SendContextChangedAsync(CelbridgeHost host)
+    {
+        Guard.IsNotNull(_contribution);
+
+        try
+        {
+            _logger.LogDebug("Sending the editor page its new capability context: {Package}", _contribution.Package.Name);
+            await host.NotifyContextChangedAsync(BuildCelbridgeContext());
+        }
+        catch (Exception ex)
+        {
+            // The secrets are already stored, so a page that cannot be reached is logged. The log line names only the
+            // package, never a secret.
+            _logger.LogWarning(ex, "Failed to send the editor page its new capability context: {Package}",
+                _contribution.Package.Name);
+        }
     }
 
     /// <summary>
@@ -449,7 +487,7 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         // DevTools is off when the hosting package blocks it (sensitive material), or while Developer Tools is
         // unavailable.
         var developerToolsAvailable = _webViewService.GetDeveloperToolsAvailability() == DeveloperToolsAvailability.Enabled;
-        var devToolsEnabled = !_contribution.Package.DevToolsBlocked
+        var devToolsEnabled = _contribution.Package.DeveloperToolsPolicy == DeveloperToolsPolicy.Allow
             && developerToolsAvailable;
 
         // A custom editor is application chrome, not a browsable page, so zoom is off. It follows OS display
@@ -468,7 +506,7 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         Guard.IsNotNull(_webView);
 
         var webView = _webView;
-        var devToolsBlocked = _contribution.Package.DevToolsBlocked;
+        var devToolsBlocked = _contribution.Package.DeveloperToolsPolicy == DeveloperToolsPolicy.Block;
 
         // Register this editor's web surface. It hosts an edit target (this) for the Edit commands.
         RegisterWebSurfaceFocus();
@@ -484,8 +522,8 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         WarnOnEmptyPackageSecrets();
 
         // Inject the in-page tool bridge shim for the webview_* MCP tool namespace.
-        // Skipped when the package opts out via DevToolsBlocked (sensitive material)
-        // so that no tool surface is exposed for those packages.
+        // Skip the shim for a package that blocks Developer Tools. Such a package exposes no tool
+        // surface.
         if (!devToolsBlocked)
         {
             await TryInjectToolBridgeShimAsync(webView);
@@ -701,6 +739,7 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
 
         _viewModel.ReloadRequested -= ViewModel_ReloadRequested;
         _messengerService.Unregister<LanguageChangedMessage>(this);
+        _messengerService.Unregister<ProjectSecretsChangedMessage>(this);
 
         _page.Reset();
 
@@ -1641,10 +1680,14 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         Guard.IsNotNull(_resolvedEditor);
         Guard.IsNotNull(_contribution);
 
+        var workspaceWrapper = _serviceProvider.GetRequiredService<IWorkspaceWrapper>();
+        var secretStore = workspaceWrapper.WorkspaceService.ProjectSecretStore;
+        var secrets = PackageSecrets.Build(_contribution.Package, secretStore);
+
         // The editor's effective config (manifest options overlaid with descriptor defaults
         // and its project-config keys) rides the Options channel.
         return new CelbridgeContext(
-            _contribution.Package.Secrets,
+            secrets,
             _resolvedEditor.Config);
     }
 }

@@ -898,7 +898,7 @@ public class ManifestTests
     }
 
     [Test]
-    public void LoadPackage_SecretsParameter_PopulatesPackageInfo()
+    public void LoadPackage_DescriptorSecrets_PopulatesPackageInfo()
     {
         WritePackageToml("""
             [package]
@@ -914,9 +914,14 @@ public class ManifestTests
             ["designer_license"] = "def456",
         };
 
+        var descriptor = new BundledPackageDescriptor
+        {
+            Secrets = suppliedSecrets
+        };
+
         var result = PackageManifestLoader.LoadPackage(
             Path.Combine(_tempFolder, "package.toml"),
-            secrets: suppliedSecrets);
+            descriptor);
 
         result.IsSuccess.Should().BeTrue();
         var info = result.Value.Info;
@@ -926,7 +931,7 @@ public class ManifestTests
     }
 
     [Test]
-    public void LoadPackage_NoSecretsParameter_LeavesSecretsEmpty()
+    public void LoadPackage_NoDescriptor_LeavesSecretsEmpty()
     {
         WritePackageToml("""
             [package]
@@ -940,6 +945,201 @@ public class ManifestTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Info.Secrets.Should().BeEmpty();
+    }
+
+    [Test]
+    public void LoadPackage_SecretsList_PopulatesSecretDeclarations()
+    {
+        WritePackageToml("""
+            [package]
+            name = "test-agent"
+            title = "Agent"
+
+            [[secrets]]
+            key = "agent_api_key"
+            display-name = "Agent_Secret_ApiKey_Name"
+            description = "Agent_Secret_ApiKey_Description"
+
+            [[secrets]]
+            key = "region2"
+            display-name = "Agent_Secret_Region_Name"
+            description = "Agent_Secret_Region_Description"
+            """);
+
+        var result = LoadPackage();
+
+        result.IsSuccess.Should().BeTrue();
+        var declarations = result.Value.Info.SecretDeclarations;
+        declarations.Select(declaration => declaration.Key).Should().Equal("agent_api_key", "region2");
+        declarations[0].DisplayName.Should().Be("Agent_Secret_ApiKey_Name");
+        declarations[0].Description.Should().Be("Agent_Secret_ApiKey_Description");
+        result.Value.UnknownFields.Should().BeEmpty();
+    }
+
+    [Test]
+    public void LoadPackage_DuplicateSecretKey_ReturnsFailure()
+    {
+        WritePackageToml("""
+            [package]
+            name = "test-agent"
+
+            [[secrets]]
+            key = "agent_api_key"
+            display-name = "First_Name"
+            description = "First_Description"
+
+            [[secrets]]
+            key = "agent_api_key"
+            display-name = "Second_Name"
+            description = "Second_Description"
+            """);
+
+        var result = LoadPackage();
+
+        result.IsFailure.Should().BeTrue();
+        result.FirstErrorMessage.Should().Contain("Duplicate secret key 'agent_api_key'");
+    }
+
+    [TestCase("Agent_Key")]
+    [TestCase("agent-key")]
+    [TestCase("1key")]
+    [TestCase("_key")]
+    [TestCase("key_")]
+    [TestCase("agent__key")]
+    public void LoadPackage_SecretKeyOfTheWrongForm_ReturnsFailure(string key)
+    {
+        WritePackageToml($"""
+            [package]
+            name = "test-agent"
+
+            [[secrets]]
+            key = "{key}"
+            display-name = "Secret_Name"
+            description = "Secret_Description"
+            """);
+
+        var result = LoadPackage();
+
+        result.IsFailure.Should().BeTrue();
+        result.FirstErrorMessage.Should().Contain(KeyIdentifier.Rule);
+    }
+
+    [Test]
+    public void LoadPackage_SecretWithoutDescription_ReturnsFailure()
+    {
+        WritePackageToml("""
+            [package]
+            name = "test-agent"
+
+            [[secrets]]
+            key = "agent_api_key"
+            display-name = "Secret_Name"
+            """);
+
+        var result = LoadPackage();
+
+        result.IsFailure.Should().BeTrue();
+        result.FirstErrorMessage.Should().Contain("'description'");
+    }
+
+    [Test]
+    public void LoadPackage_DeclaredKeyMatchesADescriptorSecret_ReturnsFailure()
+    {
+        WritePackageToml("""
+            [package]
+            name = "test-bundled"
+
+            [[secrets]]
+            key = "license_key"
+            display-name = "Secret_Name"
+            description = "Secret_Description"
+            """);
+
+        var descriptor = new BundledPackageDescriptor
+        {
+            Secrets = new Dictionary<string, string>
+            {
+                ["license_key"] = "abc123"
+            }
+        };
+
+        var result = PackageManifestLoader.LoadPackage(Path.Combine(_tempFolder, "package.toml"), descriptor);
+
+        result.IsFailure.Should().BeTrue();
+        result.FirstErrorMessage.Should().Contain("'license_key'");
+    }
+
+    [Test]
+    public void LoadPackage_UnknownKeyInASecretEntry_IsRecordedAsAnUnknownField()
+    {
+        WritePackageToml("""
+            [package]
+            name = "test-agent"
+
+            [[secrets]]
+            key = "agent_api_key"
+            display-name = "Secret_Name"
+            description = "Secret_Description"
+            title = "Secret_Title"
+            """);
+
+        var result = LoadPackage();
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.UnknownFields.Should().Equal("secrets.title");
+    }
+
+    [TestCase(null, DeveloperToolsPolicy.Allow)]
+    [TestCase("allow", DeveloperToolsPolicy.Allow)]
+    [TestCase("block", DeveloperToolsPolicy.Block)]
+    public void LoadPackage_DeveloperToolsKey_SetsThePolicy(string? value, DeveloperToolsPolicy expectedPolicy)
+    {
+        var developerToolsLine = value is null ? string.Empty : $"developer-tools = \"{value}\"";
+        WritePackageToml($"""
+            [package]
+            name = "test-agent"
+            {developerToolsLine}
+            """);
+
+        var result = LoadPackage();
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Info.DeveloperToolsPolicy.Should().Be(expectedPolicy);
+    }
+
+    [Test]
+    public void LoadPackage_UnknownDeveloperToolsValue_ReturnsFailure()
+    {
+        WritePackageToml("""
+            [package]
+            name = "test-agent"
+            developer-tools = "off"
+            """);
+
+        var result = LoadPackage();
+
+        result.IsFailure.Should().BeTrue();
+        result.FirstErrorMessage.Should().Contain("'developer-tools'");
+    }
+
+    [Test]
+    public void LoadPackage_DescriptorBlocksDeveloperTools_BlocksWhateverTheManifestSays()
+    {
+        WritePackageToml("""
+            [package]
+            name = "test-bundled"
+            developer-tools = "allow"
+            """);
+
+        var descriptor = new BundledPackageDescriptor
+        {
+            DeveloperToolsPolicy = DeveloperToolsPolicy.Block
+        };
+
+        var result = PackageManifestLoader.LoadPackage(Path.Combine(_tempFolder, "package.toml"), descriptor);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Info.DeveloperToolsPolicy.Should().Be(DeveloperToolsPolicy.Block);
     }
 
     [Test]

@@ -1,31 +1,31 @@
 using System.ComponentModel;
-using Celbridge.Settings;
 using Celbridge.UserInterface.ViewModels.Controls;
 using Microsoft.Extensions.Localization;
 
 namespace Celbridge.UserInterface.Views.Controls;
 
 /// <summary>
-/// A field for entering a secret, for example an API key. The field stores the secret in a Protected
-/// setting, and never shows the secret again.
+/// A field for entering a secret, for example an API key. The field stores the secret in an ISecretSlot, and
+/// never shows the secret again. The password box takes the field's accessible name. Each control's automation ID
+/// starts with the field's automation ID.
 /// </summary>
 public sealed partial class SecretField : UserControl
 {
     private readonly IStringLocalizer _stringLocalizer;
 
-    public static readonly DependencyProperty SettingProperty = DependencyProperty.Register(
-        nameof(Setting),
-        typeof(SettingDescriptor<string>),
+    public static readonly DependencyProperty SlotProperty = DependencyProperty.Register(
+        nameof(Slot),
+        typeof(ISecretSlot),
         typeof(SecretField),
-        new PropertyMetadata(null, OnSettingChanged));
+        new PropertyMetadata(null, OnSlotChanged));
 
     /// <summary>
-    /// The Protected setting where the field stores its secret.
+    /// The slot where the field stores its secret.
     /// </summary>
-    public SettingDescriptor<string>? Setting
+    public ISecretSlot? Slot
     {
-        get => (SettingDescriptor<string>?)GetValue(SettingProperty);
-        set => SetValue(SettingProperty, value);
+        get => (ISecretSlot?)GetValue(SlotProperty);
+        set => SetValue(SlotProperty, value);
     }
 
     public SecretFieldViewModel ViewModel { get; }
@@ -50,12 +50,12 @@ public sealed partial class SecretField : UserControl
         Unloaded += OnUnloaded;
     }
 
-    private static void OnSettingChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    private static void OnSlotChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is SecretField field
             && field.IsLoaded)
         {
-            field.LoadSetting();
+            field.LoadSlot();
         }
     }
 
@@ -66,7 +66,31 @@ public sealed partial class SecretField : UserControl
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
 
-        LoadSetting();
+        ApplyAutomationProperties();
+        LoadSlot();
+    }
+
+    // The password box has no visible label, so the box takes the field's accessible name. A page can list many
+    // secret fields, so each control's automation ID starts with the field's own ID. A test can then reach the
+    // controls of one field.
+    private void ApplyAutomationProperties()
+    {
+        AutomationProperties.SetName(SecretPasswordBox, AutomationProperties.GetName(this));
+
+        var fieldId = AutomationProperties.GetAutomationId(this);
+        if (string.IsNullOrEmpty(fieldId))
+        {
+            return;
+        }
+
+        AutomationProperties.SetAutomationId(SetButton, $"{fieldId}:set");
+        AutomationProperties.SetAutomationId(ChangeButton, $"{fieldId}:change");
+        AutomationProperties.SetAutomationId(RemoveButton, $"{fieldId}:remove");
+        AutomationProperties.SetAutomationId(SecretPasswordBox, $"{fieldId}:value");
+        AutomationProperties.SetAutomationId(SaveButton, $"{fieldId}:save");
+        AutomationProperties.SetAutomationId(CancelChangeButton, $"{fieldId}:cancel-change");
+        AutomationProperties.SetAutomationId(ConfirmRemoveButton, $"{fieldId}:confirm-remove");
+        AutomationProperties.SetAutomationId(CancelRemoveButton, $"{fieldId}:cancel-remove");
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -74,12 +98,12 @@ public sealed partial class SecretField : UserControl
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
     }
 
-    private void LoadSetting()
+    private void LoadSlot()
     {
-        var setting = Setting;
-        if (setting is not null)
+        var slot = Slot;
+        if (slot is not null)
         {
-            ViewModel.Initialize(setting);
+            ViewModel.Initialize(slot);
         }
     }
 
@@ -104,8 +128,10 @@ public sealed partial class SecretField : UserControl
 
     private void SecretPasswordBox_KeyDown(object sender, KeyRoutedEventArgs e)
     {
+        // Enter saves only when no earlier save is still running.
         if (e.Key == Windows.System.VirtualKey.Enter
-            && ViewModel.IsSaveEnabled)
+            && ViewModel.IsSaveEnabled
+            && ViewModel.SaveCommand.CanExecute(null))
         {
             ViewModel.SaveCommand.Execute(null);
             e.Handled = true;

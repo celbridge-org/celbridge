@@ -41,6 +41,11 @@ public interface IWorkspaceService
     IPackageService PackageService { get; }
 
     /// <summary>
+    /// Returns the loaded project's secret store.
+    /// </summary>
+    IProjectSecretStore ProjectSecretStore { get; }
+
+    /// <summary>
     /// Returns the Resource Service associated with the workspace.
     /// </summary>
     IResourceService ResourceService { get; }

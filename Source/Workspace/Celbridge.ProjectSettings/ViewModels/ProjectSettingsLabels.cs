@@ -1,4 +1,5 @@
 using Celbridge.Packages;
+using Celbridge.UserInterface.Helpers;
 using Celbridge.Workspace;
 using Microsoft.Extensions.Localization;
 
@@ -18,9 +19,9 @@ internal sealed record IssueMessage(string ResourceKey, string Argument);
 /// </summary>
 internal static class ProjectSettingsLabels
 {
-    private static IStringLocalizer? _localizer;
-
-    private static IStringLocalizer Localizer => _localizer ??= ServiceLocator.AcquireService<IStringLocalizer>();
+    // Each label reads the localizer from the ServiceLocator. A cached localizer would outlive a test fixture that
+    // replaces the ServiceLocator's services.
+    private static IStringLocalizer Localizer => ServiceLocator.AcquireService<IStringLocalizer>();
 
     public static string StringListPlaceholder => Localizer.GetString("ProjectSettings_StringListPlaceholder");
     public static string EditorPickerTooltip => Localizer.GetString("ProjectSettings_EditorPickerTooltip");
@@ -50,6 +51,8 @@ internal static class ProjectSettingsLabels
     public static string ReservedPackageFolder => Localizer.GetString("ProjectSettings_ReservedPackageFolder");
     public static string RepeatedPackageFolder => Localizer.GetString("ProjectSettings_RepeatedPackageFolder");
     public static string ShortcutsEmpty => Localizer.GetString("ProjectSettings_ShortcutsEmpty");
+    public static string SecretsEmpty => Localizer.GetString("ProjectSettings_SecretsEmpty");
+    public static string SecretsUnavailable => Localizer.GetString("ProjectSettings_SecretsUnavailable");
     public static string AddShortcut => Localizer.GetString("ProjectSettings_AddShortcut");
     public static string ShortcutUntitled => Localizer.GetString("ProjectSettings_ShortcutUntitled");
     public static string ShortcutResourceLabel => Localizer.GetString("ProjectSettings_ShortcutResourceLabel");
@@ -89,7 +92,24 @@ internal static class ProjectSettingsLabels
     /// </summary>
     public static string UnavailableEditor(string editorId) => Localizer.GetString("ProjectSettings_UnavailableEditorFormat", editorId);
 
-    public static string PackageName(string name) => Localizer.GetString("ProjectSettings_PackageNameFormat", name);
+    /// <summary>
+    /// Formats a package's title for the Packages and Secrets sections, from the package's loaded strings. A
+    /// package without a title gets a title made from the package's name.
+    /// </summary>
+    public static string PackageTitle(IPackageStrings packageStrings, PackageInfo package)
+    {
+        string name;
+        if (string.IsNullOrWhiteSpace(package.Title))
+        {
+            name = PackageDisplayText.Humanize(package.Name);
+        }
+        else
+        {
+            name = packageStrings.Resolve(package.Title);
+        }
+
+        return Localizer.GetString("ProjectSettings_PackageNameFormat", name);
+    }
 
     public static string PackageVersion(string version) => Localizer.GetString("ProjectSettings_PackageVersionFormat", version);
 

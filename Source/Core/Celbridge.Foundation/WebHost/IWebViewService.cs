@@ -6,7 +6,7 @@ namespace Celbridge.WebHost;
 /// Whether the webview_* tools support a particular resource. When IsSupported
 /// is false, Reason carries a human-readable explanation (e.g. document not
 /// open, opened with the wrong editor, a .browser document, or the
-/// contributing package opts out via DevToolsBlocked). Reason is null when
+/// contributing package blocks Developer Tools). Reason is null when
 /// IsSupported is true.
 /// </summary>
 public sealed record WebViewToolSupport(bool IsSupported, string? Reason);

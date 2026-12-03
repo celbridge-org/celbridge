@@ -1107,6 +1107,18 @@ Open with default application instead?</value>
   <data name="ProjectSettings_ShortcutsEmpty" xml:space="preserve">
     <value>No shortcuts yet.</value>
   </data>
+  <data name="ProjectSettings_SecretsHeader" xml:space="preserve">
+    <value>Secrets</value>
+  </data>
+  <data name="ProjectSettings_SecretsDescription" xml:space="preserve">
+    <value>Enter the API keys and other secrets that packages in this project need.</value>
+  </data>
+  <data name="ProjectSettings_SecretsEmpty" xml:space="preserve">
+    <value>No packages in this project need secrets.</value>
+  </data>
+  <data name="ProjectSettings_SecretsUnavailable" xml:space="preserve">
+    <value>Secure storage is not available, so secrets can't be entered.</value>
+  </data>
   <data name="ProjectSettings_AddShortcut" xml:space="preserve">
     <value>Add Shortcut</value>
   </data>
@@ -1708,9 +1720,6 @@ Open with default application instead?</value>
   </data>
   <data name="SecretField_RemoveFailed" xml:space="preserve">
     <value>Could not remove the stored value.</value>
-  </data>
-  <data name="SecretField_StoreUnavailable" xml:space="preserve">
-    <value>This platform has no secure storage, so this setting is unavailable.</value>
   </data>
   <data name="Validation_FileNameRequired" xml:space="preserve">
     <value>A file name is required</value>

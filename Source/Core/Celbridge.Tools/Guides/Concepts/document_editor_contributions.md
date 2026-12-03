@@ -635,7 +635,7 @@ Apply at every framework-driven `setContent` site.
 ## Cross-references
 
 - **Localization** — `t('MyEditor_Editor_Name')` after `await client.initialize()`; strings live in `localization/<locale>.json` next to `index.html`.
-- **Secrets** — bundled-package descriptors can inject `client.secrets.<name>`. Non-bundled packages see an empty map.
+- **Secrets** — `client.secrets` maps each secret's key to the secret's value, once `ready()` or `initializeDocument()` has resolved. A package's manifest declares the secrets that the user enters (see `packages_overview`). A declared secret without a value is missing from the map. A bundled package's module can also supply secrets, for example a license key. When the user changes a value, the host sends the page a new context. The client then replaces `client.secrets` and `client.options`, and calls each handler registered with `client.onContextChanged`. The page never reloads for a changed secret. Never store a secret in `localStorage` or IndexedDB. Every package page shares one origin, so any package can read that storage.
 - **`cel.*` tools** — available without declaration; the proxy is built from what the host offers. See `agent_instructions`.
 
 ## Reference contributions

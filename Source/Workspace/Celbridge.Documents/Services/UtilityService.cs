@@ -186,8 +186,9 @@ public class UtilityService : IUtilityService, IDisposable
                 continue;
             }
 
-            var displayName = PackageDisplayText.Resolve(localizationService, contribution.Package, contribution.DisplayName);
-            var tooltip = PackageDisplayText.Resolve(localizationService, contribution.Package, contribution.Description);
+            var packageStrings = localizationService.LoadStrings(contribution.Package);
+            var displayName = packageStrings.Resolve(contribution.DisplayName);
+            var tooltip = packageStrings.Resolve(contribution.Description);
 
             var panelViewResult = await CreateUtilityViewAsync(resolvedEditor, resource, displayName);
             if (panelViewResult.IsFailure)

@@ -27,24 +27,31 @@ public static class PackageManifestLoader
 {
     private const string PackageSection = "package";
     private const string ContributesSection = "contributes";
+    private const string SecretsSection = "secrets";
 
     private const string NameKey = "name";
     private const string PackageVersionKey = "package-version";
+    private const string DeveloperToolsKey = "developer-tools";
+    private const string KeyKey = "key";
+    private const string DisplayNameKey = "display-name";
+    private const string DescriptionKey = "description";
+
+    private const string AllowValue = "allow";
+    private const string BlockValue = "block";
 
     private static readonly IReadOnlyDictionary<string, string> EmptySecrets = new Dictionary<string, string>();
 
     /// <summary>
     /// Loads a package from a package.toml file, including all referenced editor contributions.
-    /// secrets populates PackageInfo.Secrets for WebView injection.
-    /// devToolsBlocked permanently disables DevTools on the package's WebViews.
+    /// descriptor supplies a bundled package's secret values and Developer Tools policy, and is null for a
+    /// project package.
     /// origin tags PackageInfo so downstream read sites pick the right IO path.
     /// reader is the file-read primitive. Null selects DirectPackageReader (direct disk) for callers with no
     /// IResourceFileSystem to route through, such as tests and bundled discovery.
     /// </summary>
     public static Result<Package> LoadPackage(
         string packageTomlPath,
-        IReadOnlyDictionary<string, string>? secrets = null,
-        bool devToolsBlocked = false,
+        BundledPackageDescriptor? descriptor = null,
         PackageOrigin origin = PackageOrigin.Bundled,
         IPackageReader? reader = null,
         IFileTypeCatalog? fileTypeCatalog = null)
@@ -86,7 +93,7 @@ public static class PackageManifestLoader
             // bundled package, so a project package cannot impersonate one.
             if (!PackageName.IsValid(packageName))
             {
-                return Result.Fail($"Package has invalid '{NameKey}' value '{packageName}': {packageTomlPath}. Package names must be lowercase ASCII letters and digits with single interior hyphens, at most {PackageConstants.MaxNameLength} characters.");
+                return Result.Fail($"Package has invalid '{NameKey}' value '{packageName}': {packageTomlPath}. A package name must have at most {PackageConstants.MaxNameLength} characters, and must {NameIdentifier.Rule}.");
             }
 
             // A manifest that sets no version is the default version, and a malformed one fails the package.
@@ -97,7 +104,29 @@ public static class PackageManifestLoader
             }
             var packageVersion = packageVersionResult.Value;
 
-            var packageSecrets = secrets ?? EmptySecrets;
+            var manifestPolicyResult = ParseDeveloperToolsPolicy(packageSection.DeveloperTools, packageTomlPath);
+            if (manifestPolicyResult.IsFailure)
+            {
+                return Result.Fail(manifestPolicyResult.FirstErrorMessage);
+            }
+            var manifestPolicy = manifestPolicyResult.Value;
+
+            // The block wins when either the manifest or the bundling module asks for it.
+            var developerToolsPolicy = DeveloperToolsPolicy.Allow;
+            if (manifestPolicy == DeveloperToolsPolicy.Block
+                || descriptor?.DeveloperToolsPolicy == DeveloperToolsPolicy.Block)
+            {
+                developerToolsPolicy = DeveloperToolsPolicy.Block;
+            }
+
+            var packageSecrets = descriptor?.Secrets ?? EmptySecrets;
+
+            var declarationsResult = ParseSecretDeclarations(manifest.Secrets, packageSecrets, packageTomlPath);
+            if (declarationsResult.IsFailure)
+            {
+                return Result.Fail(declarationsResult.FirstErrorMessage);
+            }
+            var secretDeclarations = declarationsResult.Value;
 
             var packageInfo = new PackageInfo
             {
@@ -105,7 +134,8 @@ public static class PackageManifestLoader
                 Title = packageSection.Title ?? string.Empty,
                 PackageFolder = packageFolder,
                 Secrets = packageSecrets,
-                DevToolsBlocked = devToolsBlocked,
+                SecretDeclarations = secretDeclarations.AsReadOnly(),
+                DeveloperToolsPolicy = developerToolsPolicy,
                 Origin = origin,
                 PackageVersion = packageVersion
             };
@@ -181,6 +211,82 @@ public static class PackageManifestLoader
         return editors;
     }
 
+    private static Result<DeveloperToolsPolicy> ParseDeveloperToolsPolicy(string? value, string packageTomlPath)
+    {
+        if (value is null)
+        {
+            return DeveloperToolsPolicy.Allow;
+        }
+
+        if (string.Equals(value, AllowValue, StringComparison.Ordinal))
+        {
+            return DeveloperToolsPolicy.Allow;
+        }
+
+        if (string.Equals(value, BlockValue, StringComparison.Ordinal))
+        {
+            return DeveloperToolsPolicy.Block;
+        }
+
+        return Result<DeveloperToolsPolicy>.Fail(
+            $"Package has invalid '{DeveloperToolsKey}' value '{value}': {packageTomlPath}. Use \"{AllowValue}\" or \"{BlockValue}\".");
+    }
+
+    private static Result<List<SecretDeclaration>> ParseSecretDeclarations(
+        List<ManifestSecretEntry> entries,
+        IReadOnlyDictionary<string, string> descriptorSecrets,
+        string packageTomlPath)
+    {
+        var declarations = new List<SecretDeclaration>();
+
+        foreach (var entry in entries)
+        {
+            var key = entry.Key;
+            if (string.IsNullOrEmpty(key))
+            {
+                return Result.Fail($"Secret declaration missing required '{KeyKey}' field: {packageTomlPath}");
+            }
+
+            if (!KeyIdentifier.IsValid(key))
+            {
+                return Result.Fail($"Secret key '{key}' must {KeyIdentifier.Rule}: {packageTomlPath}");
+            }
+
+            if (declarations.Any(declaration => string.Equals(declaration.Key, key, StringComparison.Ordinal)))
+            {
+                return Result.Fail($"Duplicate secret key '{key}': {packageTomlPath}");
+            }
+
+            if (descriptorSecrets.ContainsKey(key))
+            {
+                return Result.Fail(
+                    $"Secret key '{key}' matches a secret that the bundling module supplies: {packageTomlPath}");
+            }
+
+            var displayName = entry.DisplayName;
+            if (string.IsNullOrEmpty(displayName))
+            {
+                return Result.Fail($"Secret '{key}' missing required '{DisplayNameKey}' field: {packageTomlPath}");
+            }
+
+            var description = entry.Description;
+            if (string.IsNullOrEmpty(description))
+            {
+                return Result.Fail($"Secret '{key}' missing required '{DescriptionKey}' field: {packageTomlPath}");
+            }
+
+            var declaration = new SecretDeclaration
+            {
+                Key = key,
+                DisplayName = displayName,
+                Description = description
+            };
+            declarations.Add(declaration);
+        }
+
+        return declarations;
+    }
+
     // Every field the manifest declares that the host does not define, named by its section.
     private static IReadOnlyList<string> CollectUnknownFields(PackageManifest manifest)
     {
@@ -189,6 +295,11 @@ public static class PackageManifestLoader
         unknownFields.AddRange(manifest.UnknownKeys.Keys);
         AddUnknownKeys(manifest.Package?.UnknownKeys, PackageSection, unknownFields);
         AddUnknownKeys(manifest.Contributes?.UnknownKeys, ContributesSection, unknownFields);
+
+        foreach (var entry in manifest.Secrets)
+        {
+            AddUnknownKeys(entry.UnknownKeys, SecretsSection, unknownFields);
+        }
 
         return unknownFields.AsReadOnly();
     }
