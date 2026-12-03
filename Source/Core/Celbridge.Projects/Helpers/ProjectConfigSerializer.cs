@@ -132,6 +132,11 @@ public static class ProjectConfigSerializer
 
             WriteKeyValue(builder, "resource", TomlStringEncoder.EncodeBasicString(documentShortcut.Resource));
 
+            if (!string.IsNullOrEmpty(documentShortcut.Description))
+            {
+                WriteKeyValue(builder, "description", TomlStringEncoder.EncodeBasicString(documentShortcut.Description));
+            }
+
             if (!string.IsNullOrEmpty(documentShortcut.Icon))
             {
                 WriteKeyValue(builder, "icon", TomlStringEncoder.EncodeBasicString(documentShortcut.Icon));

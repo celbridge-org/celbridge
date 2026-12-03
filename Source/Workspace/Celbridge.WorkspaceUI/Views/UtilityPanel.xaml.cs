@@ -159,7 +159,7 @@ public sealed partial class UtilityPanel : UserControl, IUtilityPanel
     // panel builds them rather than the utility service, which does not exist yet when the panel is constructed.
     private void BuildBuiltInUtilityItems()
     {
-        var explorerName = _stringLocalizer.GetString("UtilityPanel_ExplorerTooltip");
+        var explorerName = _stringLocalizer.GetString("UtilityPanel_ExplorerLabel");
 
         var explorerView = new UtilityRailPanelView(
             ExplorerPanel,
@@ -174,9 +174,10 @@ public sealed partial class UtilityPanel : UserControl, IUtilityPanel
             _iconService.GetIconName(IconSymbol.Folder),
             explorerName,
             explorerName,
+            string.Empty,
             explorerView);
 
-        var searchName = _stringLocalizer.GetString("UtilityPanel_SearchTooltip");
+        var searchName = _stringLocalizer.GetString("UtilityPanel_SearchLabel");
 
         var searchView = new UtilityRailPanelView(
             SearchPanel,
@@ -191,6 +192,7 @@ public sealed partial class UtilityPanel : UserControl, IUtilityPanel
             _iconService.GetIconName(IconSymbol.Search),
             searchName,
             searchName,
+            string.Empty,
             searchView);
 
         _builtInUtilityItems.Add(explorerItem);
@@ -208,7 +210,7 @@ public sealed partial class UtilityPanel : UserControl, IUtilityPanel
         var railButton = new UtilityButton();
         railButton.SetIcon(item.IconName);
         railButton.SetAutomationId(item.LandmarkId);
-        railButton.SetTooltip(item.Tooltip);
+        railButton.SetLabel(item.Label, item.Description);
 
         var itemId = item.ItemId;
 

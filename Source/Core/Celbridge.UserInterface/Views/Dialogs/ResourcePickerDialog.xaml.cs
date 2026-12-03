@@ -138,7 +138,7 @@ public sealed partial class ResourcePickerDialog : ContentDialog, IResourcePicke
     }
 
     // While the dialog asks whether to replace a file, Cancel and Escape take the question away, and the dialog stays
-    // open.
+    // open. The keyboard goes to the name field. The field keeps its text, so the user can change the name.
     private void Dialog_Closing(ContentDialog sender, ContentDialogClosingEventArgs args)
     {
         if (_chosenResource is null
@@ -146,6 +146,7 @@ public sealed partial class ResourcePickerDialog : ContentDialog, IResourcePicke
         {
             args.Cancel = true;
             ViewModel.CancelReplace();
+            PickerView.FocusNameField();
         }
     }
 

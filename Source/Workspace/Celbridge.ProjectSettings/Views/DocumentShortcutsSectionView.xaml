@@ -73,6 +73,13 @@
           </StackPanel>
         </controls:SettingField>
 
+        <controls:SettingField Title="{x:Bind DescriptionLabel}"
+                               Description="{x:Bind DescriptionDescription}">
+          <TextBox AutomationProperties.Name="{x:Bind DescriptionLabel}"
+                   Text="{x:Bind Description, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                   KeyDown="CommitField_KeyDown" />
+        </controls:SettingField>
+
         <controls:SettingField Title="{x:Bind AreaLabel}"
                                Description="{x:Bind AreaDescription}">
           <ComboBox HorizontalAlignment="Left"

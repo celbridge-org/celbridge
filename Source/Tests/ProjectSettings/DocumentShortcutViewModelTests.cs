@@ -126,10 +126,12 @@ public class DocumentShortcutViewModelTests
     public void ToDocumentShortcut_TrimsTheEditedFields()
     {
         var shortcut = CreateShortcut("  readme.md  ", "  bs-book  ");
+        shortcut.Description = "  How to build the project.  ";
 
         var documentShortcut = shortcut.ToDocumentShortcut();
 
         documentShortcut.Resource.Should().Be("readme.md");
+        documentShortcut.Description.Should().Be("How to build the project.");
         documentShortcut.Icon.Should().Be("bs-book");
     }
 

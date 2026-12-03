@@ -15,9 +15,10 @@ public sealed partial class UtilityButton : UserControl
     // Whether the pointer is over the cell. Combines with the selection inputs to pick the visual state.
     private bool _isPointerOver;
 
-    // The tooltip that names the button's item, and the label of the button's pip. The tooltip on screen joins
-    // the two.
-    private string _tooltip = string.Empty;
+    // The label and description of the button's item, and the label of the button's pip. ApplyTooltip builds
+    // the tooltip and the help text from them.
+    private string _label = string.Empty;
+    private string _description = string.Empty;
     private string _pipLabel = string.Empty;
 
     private Storyboard? _attentionStoryboard;
@@ -77,14 +78,17 @@ public sealed partial class UtilityButton : UserControl
     }
 
     /// <summary>
-    /// Sets the tooltip that names the button's item. The tooltip is also the button's accessible name.
+    /// Sets the label and the description of the button's item. The tooltip shows the description, or the label
+    /// when the description is empty. The label is the button's accessible name, and the description is the
+    /// button's help text.
     /// </summary>
-    public void SetTooltip(string tooltip)
+    public void SetLabel(string label, string description)
     {
-        _tooltip = tooltip;
+        _label = label;
+        _description = description;
 
         ToolTipService.SetPlacement(ButtonElement, PlacementMode.Right);
-        AutomationProperties.SetName(ButtonElement, tooltip);
+        AutomationProperties.SetName(ButtonElement, label);
 
         ApplyTooltip();
     }
@@ -96,7 +100,7 @@ public sealed partial class UtilityButton : UserControl
 
     /// <summary>
     /// Shows the status pip in the color for the kind, or hides it for a null kind. A label adds a line to the
-    /// tooltip and becomes the button's help text. A pulsing pip fades out and back in every few seconds.
+    /// tooltip and to the button's help text. A pulsing pip fades out and back in every few seconds.
     /// </summary>
     public void SetPip(PipKind? kind, string label, bool isPulsing)
     {
@@ -104,20 +108,33 @@ public sealed partial class UtilityButton : UserControl
         PipElement.IsPulsing = isPulsing;
 
         _pipLabel = kind is null ? string.Empty : label;
-        AutomationProperties.SetHelpText(ButtonElement, _pipLabel);
 
         ApplyTooltip();
     }
 
+    // Shows the description, or the label when the description is empty, with the pip's label on the line below.
+    // The help text shows the description and the pip's label.
     private void ApplyTooltip()
     {
-        var tooltip = _tooltip;
+        var tooltip = string.IsNullOrEmpty(_description) ? _label : _description;
+        var helpText = _description;
+
         if (!string.IsNullOrEmpty(_pipLabel))
         {
-            tooltip = _stringLocalizer.GetString("StatusPip_Tooltip_WithLabel", _tooltip, _pipLabel);
+            tooltip = _stringLocalizer.GetString("StatusPip_Tooltip_WithLabel", tooltip, _pipLabel);
+
+            if (string.IsNullOrEmpty(helpText))
+            {
+                helpText = _pipLabel;
+            }
+            else
+            {
+                helpText = _stringLocalizer.GetString("StatusPip_Tooltip_WithLabel", helpText, _pipLabel);
+            }
         }
 
         ToolTipService.SetToolTip(ButtonElement, tooltip);
+        AutomationProperties.SetHelpText(ButtonElement, helpText);
     }
 
     /// <summary>

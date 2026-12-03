@@ -103,9 +103,16 @@ public sealed record UtilityRailItem
     public required string DisplayName { get; init; }
 
     /// <summary>
-    /// The tooltip shown on the rail button.
+    /// A short name for what the rail button is or does. The label is the button's accessible name, and the
+    /// button's tooltip when the item has no description.
     /// </summary>
-    public required string Tooltip { get; init; }
+    public required string Label { get; init; }
+
+    /// <summary>
+    /// Says why the user would press the rail button. The button's tooltip shows the description, and the
+    /// description is the button's help text. Empty when the item has no description.
+    /// </summary>
+    public string Description { get; init; } = string.Empty;
 
     /// <summary>
     /// The document area this item targets: where a dockable utility docks to, and where a document
@@ -141,7 +148,8 @@ public sealed record UtilityRailItem
         string landmarkId,
         string iconName,
         string displayName,
-        string tooltip,
+        string label,
+        string description,
         UtilityRailPanelView panelView,
         ResourceKey fileResource = default,
         EditorId editorId = default)
@@ -154,7 +162,8 @@ public sealed record UtilityRailItem
             LandmarkId = landmarkId,
             IconName = iconName,
             DisplayName = displayName,
-            Tooltip = tooltip,
+            Label = label,
+            Description = description,
             FileResource = fileResource,
             EditorId = editorId,
             PanelView = panelView
@@ -170,7 +179,8 @@ public sealed record UtilityRailItem
         string landmarkId,
         string iconName,
         string displayName,
-        string tooltip,
+        string label,
+        string description,
         ResourceKey fileResource,
         EditorId editorId,
         UtilityRailPanelView panelView,
@@ -184,7 +194,8 @@ public sealed record UtilityRailItem
             LandmarkId = landmarkId,
             IconName = iconName,
             DisplayName = displayName,
-            Tooltip = tooltip,
+            Label = label,
+            Description = description,
             DockArea = dockArea,
             FileResource = fileResource,
             EditorId = editorId,
@@ -202,7 +213,8 @@ public sealed record UtilityRailItem
         string landmarkId,
         string iconName,
         string displayName,
-        string tooltip,
+        string label,
+        string description,
         ResourceKey fileResource,
         EditorId editorId,
         UtilityRailPanelView panelView,
@@ -212,12 +224,13 @@ public sealed record UtilityRailItem
         {
             return CreatePanelUtility(
                 RailItemGroup.ProjectItem,
-                itemId, landmarkId, iconName, displayName, tooltip, panelView, fileResource, editorId);
+                itemId, landmarkId, iconName, displayName, label, description, panelView, fileResource, editorId);
         }
 
         return CreateDockableUtility(
             RailItemGroup.ProjectItem,
-            itemId, landmarkId, iconName, displayName, tooltip, fileResource, editorId, panelView, dockArea.Value);
+            itemId, landmarkId, iconName, displayName, label, description, fileResource, editorId, panelView,
+            dockArea.Value);
     }
 
     /// <summary>
@@ -229,7 +242,8 @@ public sealed record UtilityRailItem
         string landmarkId,
         string iconName,
         string displayName,
-        string tooltip,
+        string label,
+        string description,
         ResourceKey fileResource,
         EditorId editorId,
         WorkspaceArea dockArea)
@@ -242,7 +256,8 @@ public sealed record UtilityRailItem
             LandmarkId = landmarkId,
             IconName = iconName,
             DisplayName = displayName,
-            Tooltip = tooltip,
+            Label = label,
+            Description = description,
             DockArea = dockArea,
             FileResource = fileResource,
             EditorId = editorId

@@ -54,15 +54,26 @@ public class DuplicateResourceDialogCommand : CommandBase, IDuplicateResourceDia
         }
         var resourceItem = getResult.Value;
         var resourceName = Resource.ResourceName;
+        var parentFolder = Resource.GetParent();
 
-        // Pre-populate the dialog with the auto-generated name the silent
-        // duplicate path would have chosen (e.g. "foo - Copy.md"). Matches
-        // Windows Explorer / macOS Finder behaviour and saves keystrokes in
-        // the common case; the user can still clear and type something else.
-        // If the helper somehow can't produce a unique name (very rare; would
-        // mean 1000+ existing copies of this name) we fall back to the
-        // original name and let the validator reject it on dialog submit.
-        var defaultKeyResult = await ResourceNameHelper.GenerateUniqueDuplicateKeyAsync(Resource, resourceFileSystem);
+        // One listing serves the validator and the suggested name, so the two agree on which names are taken.
+        var listResult = await resourceFileSystem.EnumerateFolderAsync(parentFolder);
+        if (listResult.IsFailure)
+        {
+            return Result.Fail($"Failed to list the folder of '{Resource}'")
+                .WithErrors(listResult);
+        }
+        var parentListing = listResult.Value;
+
+        var nameKind = resourceItem.IsFolder
+            ? ResourceNameKind.Folder
+            : ResourceNameKind.File;
+        var validator = _nameValidatorFactory.CreateFromListing(parentFolder, parentListing, nameKind);
+
+        // The dialog suggests the name a duplicate without the dialog would take, for example "notes - Copy.md".
+        // The user can type another name. When every candidate is taken, the dialog suggests the original name, and the
+        // validator refuses that name.
+        var defaultKeyResult = ResourceNameHelper.GenerateUniqueDuplicateKey(Resource, parentListing);
         var defaultText = defaultKeyResult.IsSuccess
             ? defaultKeyResult.Value.ResourceName
             : resourceName;
@@ -71,16 +82,6 @@ public class DuplicateResourceDialogCommand : CommandBase, IDuplicateResourceDia
 
         var duplicateResourceString = _stringLocalizer.GetString("ResourceTree_DuplicateResource", resourceName);
         var enterNameString = _stringLocalizer.GetString("ResourceTree_DuplicateResourceEnterName");
-
-        var nameKind = resourceItem.IsFolder
-            ? ResourceNameKind.Folder
-            : ResourceNameKind.File;
-        var createValidatorResult = await _nameValidatorFactory.CreateAsync(Resource.GetParent(), nameKind);
-        if (createValidatorResult.IsFailure)
-        {
-            return Result.Fail(createValidatorResult);
-        }
-        var validator = createValidatorResult.Value;
 
         var showResult = await _dialogService.ShowInputTextDialogAsync(
             duplicateResourceString,
@@ -92,7 +93,7 @@ public class DuplicateResourceDialogCommand : CommandBase, IDuplicateResourceDia
         if (showResult.IsSuccess)
         {
             var inputText = showResult.Value;
-            var destResource = Resource.GetParent().Combine(inputText);
+            var destResource = parentFolder.Combine(inputText);
 
             // Preserve folder-expansion state across the copy so a duplicated
             // expanded folder lands expanded in the tree.

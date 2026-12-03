@@ -57,6 +57,8 @@ internal static class ProjectSettingsLabels
     public static string ShortcutUntitled => Localizer.GetString("ProjectSettings_ShortcutUntitled");
     public static string ShortcutResourceLabel => Localizer.GetString("ProjectSettings_ShortcutResourceLabel");
     public static string ShortcutResourceDescription => Localizer.GetString("ProjectSettings_ShortcutResourceDescription");
+    public static string ShortcutDescriptionLabel => Localizer.GetString("ProjectSettings_ShortcutDescriptionLabel");
+    public static string ShortcutDescriptionDescription => Localizer.GetString("ProjectSettings_ShortcutDescriptionDescription");
     public static string ShortcutInvalidResource => Localizer.GetString("ProjectSettings_ShortcutInvalidResource");
     public static string ShortcutMissingResource => Localizer.GetString("ProjectSettings_ShortcutMissingResource");
     public static string ShortcutBrowseTooltip => Localizer.GetString("ProjectSettings_ShortcutBrowseTooltip");

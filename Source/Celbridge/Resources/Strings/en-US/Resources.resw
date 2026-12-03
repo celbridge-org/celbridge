@@ -1131,6 +1131,12 @@ Open with default application instead?</value>
   <data name="ProjectSettings_ShortcutResourceDescription" xml:space="preserve">
     <value>The file to open, as a path from the project root.</value>
   </data>
+  <data name="ProjectSettings_ShortcutDescriptionLabel" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="ProjectSettings_ShortcutDescriptionDescription" xml:space="preserve">
+    <value>What the shortcut is for. The shortcut's Utility Rail button shows this as a tooltip.</value>
+  </data>
   <data name="ProjectSettings_ShortcutInvalidResource" xml:space="preserve">
     <value>This is not a valid file path, so the shortcut is ignored.</value>
   </data>
@@ -1590,13 +1596,13 @@ Open with default application instead?</value>
     <value>Newer Version Required</value>
   </data>
   <data name="ProjectNewerVersionAlert_Message" xml:space="preserve">
-    <value>The project "{0}" was last opened with Celbridge v{1}, which is newer than this version (v{2}). Install Celbridge v{1} or later to open it.</value>
+    <value>'{0}' needs Celbridge {1} or later. This is Celbridge {2}.</value>
   </data>
   <data name="ProjectUnsupportedVersionAlert_Title" xml:space="preserve">
     <value>Project Not Supported</value>
   </data>
   <data name="ProjectUnsupportedVersionAlert_Message" xml:space="preserve">
-    <value>The project "{0}" was last opened with Celbridge v{1}. This version of Celbridge cannot open projects from before v{2}. Open it with Celbridge v{1}, or start a new project.</value>
+    <value>'{0}' needs Celbridge {1}. This version of Celbridge opens projects from {2} or later.</value>
   </data>
   <data name="DialogButton_Create" xml:space="preserve">
     <value>Create</value>
@@ -1817,19 +1823,19 @@ Open with default application instead?</value>
   <data name="SearchPanel_StatusResultsCapped" xml:space="preserve">
     <value>{0} (results capped)</value>
   </data>
-  <data name="UtilityPanel_ExplorerTooltip" xml:space="preserve">
+  <data name="UtilityPanel_ExplorerLabel" xml:space="preserve">
     <value>Explorer</value>
   </data>
-  <data name="UtilityPanel_SearchTooltip" xml:space="preserve">
+  <data name="UtilityPanel_SearchLabel" xml:space="preserve">
     <value>Search</value>
   </data>
-  <data name="UtilityPanel_ProjectSettingsTooltip" xml:space="preserve">
+  <data name="UtilityPanel_ProjectSettingsLabel" xml:space="preserve">
     <value>Project Settings</value>
   </data>
-  <data name="UtilityPanel_DocumentShortcutTooltip" xml:space="preserve">
-    <value>Open '{0}'</value>
+  <data name="UtilityPanel_DocumentShortcutLabel" xml:space="preserve">
+    <value>Open {0}</value>
   </data>
-  <data name="UtilityPanel_WorkshopTooltip" xml:space="preserve">
+  <data name="UtilityPanel_WorkshopLabel" xml:space="preserve">
     <value>Workshop</value>
   </data>
   <data name="Workshop_BookmarkName" xml:space="preserve">

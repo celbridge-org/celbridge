@@ -58,12 +58,12 @@ public class GetUtilitiesStateCommandTests
         {
             UtilityRailItem.CreatePanelUtility(
                 RailItemGroup.BuiltInUtility,
-                BuiltInUtilityIds.Explorer, "explorer-utility-button", "folder", "Explorer", "Explorer",
+                BuiltInUtilityIds.Explorer, "explorer-utility-button", "folder", "Explorer", "Explorer", string.Empty,
                 new UtilityRailPanelView(new object(), () => { }, FocusPanelId.Explorer)),
 
             UtilityRailItem.CreateDockableUtility(
                 RailItemGroup.ProjectItem,
-                NotepadId, "notepad-utility-button", "sticky", "Notepad", "Notepad",
+                NotepadId, "notepad-utility-button", "sticky", "Notepad", "Notepad", string.Empty,
                 NotepadResource,
                 NotepadId,
                 new UtilityRailPanelView(new object(), () => { }, FocusPanelId.CustomUtility),
@@ -72,7 +72,7 @@ public class GetUtilitiesStateCommandTests
             UtilityRailItem.CreateDocumentShortcut(
                 RailItemGroup.BuiltInShortcut,
                 BuiltInShortcutIds.Workshop, "workshop-utility-button", "hammer",
-                "Workshop", "Workshop",
+                "Workshop", "Workshop", string.Empty,
                 WorkshopResource,
                 BuiltInEditors.BrowserEditorId,
                 WorkspaceArea.Main)
