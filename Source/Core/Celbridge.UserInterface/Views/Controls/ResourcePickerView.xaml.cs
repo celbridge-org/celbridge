@@ -15,7 +15,6 @@ namespace Celbridge.UserInterface.Views.Controls;
 public sealed partial class ResourcePickerView : UserControl
 {
     private readonly IStringLocalizer _stringLocalizer;
-    private readonly IMessengerService _messengerService;
 
     // The view model's latest suggested name. The view clears this field once the name field shows the suggested name
     // with the base name selected.
@@ -45,7 +44,6 @@ public sealed partial class ResourcePickerView : UserControl
     public ResourcePickerView()
     {
         _stringLocalizer = ServiceLocator.AcquireService<IStringLocalizer>();
-        _messengerService = ServiceLocator.AcquireService<IMessengerService>();
         ViewModel = ServiceLocator.AcquireService<ResourcePickerViewModel>();
 
         this.InitializeComponent();
@@ -54,30 +52,6 @@ public sealed partial class ResourcePickerView : UserControl
         ListArea.CornerRadius = new CornerRadius(panelCornerRadius);
 
         ViewModel.NameField.NameSuggested += NameField_NameSuggested;
-
-        Loaded += ResourcePickerView_Loaded;
-        Unloaded += ResourcePickerView_Unloaded;
-    }
-
-    private void ResourcePickerView_Loaded(object sender, RoutedEventArgs e)
-    {
-        _messengerService.Register<DialogFindRequestedMessage>(this, OnDialogFindRequested);
-    }
-
-    private void ResourcePickerView_Unloaded(object sender, RoutedEventArgs e)
-    {
-        _messengerService.UnregisterAll(this);
-        Loaded -= ResourcePickerView_Loaded;
-        Unloaded -= ResourcePickerView_Unloaded;
-    }
-
-    // A dialog can host the view on a hidden page, and a hidden view ignores the request.
-    private void OnDialogFindRequested(object recipient, DialogFindRequestedMessage message)
-    {
-        if (Visibility == Visibility.Visible)
-        {
-            FocusSearchBox();
-        }
     }
 
     /// <summary>
@@ -94,6 +68,14 @@ public sealed partial class ResourcePickerView : UserControl
     public void FocusFirstField()
     {
         FirstField.Focus(FocusState.Programmatic);
+    }
+
+    /// <summary>
+    /// Gives the name field the keyboard. The field shows only in save mode.
+    /// </summary>
+    public void FocusNameField()
+    {
+        NameTextBox.Focus(FocusState.Programmatic);
     }
 
     /// <summary>
@@ -178,15 +160,6 @@ public sealed partial class ResourcePickerView : UserControl
             {
                 _ = ViewModel.GoUpAsync();
             }
-        }
-        else if (e.Key == VirtualKey.F
-            && EditKeyboard.IsCommandModifierDown())
-        {
-            e.Handled = true;
-
-            // UNO-BUG: on macOS, the canvas types a Command chord's letter into the focused control after KeyDown.
-            // The search box takes the keyboard after the key has been handled, so the letter F never reaches it.
-            DispatcherQueue.TryEnqueue(FocusSearchBox);
         }
     }
 

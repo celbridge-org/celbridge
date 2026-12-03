@@ -40,6 +40,40 @@ public class ResourceNameHelperTests
     }
 
     [Test]
+    public void FindFreeName_StartsCountingFromOne()
+    {
+        var nameResult = ResourceNameHelper.FindFreeName([], number => $"NewFolder{number}");
+
+        nameResult.Value.Should().Be("NewFolder1");
+    }
+
+    [Test]
+    public void FindFreeName_SkipsNamesListedInAnyLetterCase()
+    {
+        var listing = CreateListing("docs/NewFolder1", "docs/newfolder2");
+
+        var nameResult = ResourceNameHelper.FindFreeName(listing, number => $"NewFolder{number}");
+
+        nameResult.Value.Should().Be("NewFolder3");
+    }
+
+    [Test]
+    public void FindFreeName_FailsAfterTheLimitOnAttempts()
+    {
+        var listing = CreateListing("docs/taken");
+        var attempts = 0;
+
+        var nameResult = ResourceNameHelper.FindFreeName(listing, _ =>
+        {
+            attempts++;
+            return "taken";
+        });
+
+        nameResult.IsFailure.Should().BeTrue();
+        attempts.Should().Be(1000);
+    }
+
+    [Test]
     public async Task GenerateUniqueDuplicateKey_UsesTheFirstCopyNameWhenItIsFree()
     {
         var resourceFileSystem = UseListing("notes/report.md");
@@ -77,14 +111,20 @@ public class ResourceNameHelperTests
     // Returns a file system that lists the given files in every folder.
     private static IResourceFileSystem UseListing(params string[] paths)
     {
-        var listing = paths
-            .Select(path => new FolderChild(ResourceKey.Create(path), false, 0, DateTime.UtcNow, FileSystemAttributes.None))
-            .ToList();
+        var listing = CreateListing(paths);
 
         var resourceFileSystem = Substitute.For<IResourceFileSystem>();
         resourceFileSystem.EnumerateFolderAsync(Arg.Any<ResourceKey>())
             .Returns(Task.FromResult(Result<IReadOnlyList<FolderChild>>.Ok(listing)));
 
         return resourceFileSystem;
+    }
+
+    // Returns a listing of the given files.
+    private static IReadOnlyList<FolderChild> CreateListing(params string[] paths)
+    {
+        return paths
+            .Select(path => new FolderChild(ResourceKey.Create(path), false, 0, DateTime.UtcNow, FileSystemAttributes.None))
+            .ToList();
     }
 }

@@ -1,6 +1,7 @@
 using Celbridge.Commands;
 using Celbridge.Dialog;
 using Celbridge.Utilities;
+using Celbridge.Validators;
 using Celbridge.Workspace;
 using Microsoft.Extensions.Localization;
 
@@ -98,17 +99,18 @@ public class CreateResourceDialogCommand : CommandBase, ICreateResourceDialogCom
             return Result.Fail($"Failed to show new file dialog because workspace is not loaded");
         }
 
-        var createValidatorResult = await _nameValidatorFactory.CreateAsync(
-            DestFolderResource,
-            ResourceNameKind.File);
-        if (createValidatorResult.IsFailure)
+        // Each default name takes the extension of the last file the user created with the New File dialog.
+        var extension = _workspaceWrapper.WorkspaceService.BindableWorkspaceSettings.PreviousNewFileExtension;
+        var prepareResult = await PrepareNameAsync(ResourceNameKind.File, number =>
         {
-            return Result.Fail($"Failed to resolve destination folder: '{DestFolderResource}'")
-                .WithErrors(createValidatorResult);
+            var defaultName = _stringLocalizer.GetString(DefaultFileNameKey, number).ToString();
+            return Path.ChangeExtension(defaultName, extension);
+        });
+        if (prepareResult.IsFailure)
+        {
+            return Result.Fail(prepareResult);
         }
-        var validator = createValidatorResult.Value;
-
-        var defaultFileName = await FindDefaultFileNameAsync(DestFolderResource);
+        var (validator, defaultFileName) = prepareResult.Value;
 
         var selectionRange = ResourceNameHelper.GetNameSelectionRange(defaultFileName);
 
@@ -141,17 +143,13 @@ public class CreateResourceDialogCommand : CommandBase, ICreateResourceDialogCom
             return Result.Fail($"Failed to show new folder dialog because workspace is not loaded");
         }
 
-        var createValidatorResult = await _nameValidatorFactory.CreateAsync(
-            DestFolderResource,
-            ResourceNameKind.Folder);
-        if (createValidatorResult.IsFailure)
+        var prepareResult = await PrepareNameAsync(ResourceNameKind.Folder, number =>
+            _stringLocalizer.GetString(DefaultFolderNameKey, number).ToString());
+        if (prepareResult.IsFailure)
         {
-            return Result.Fail($"Failed to resolve destination folder: '{DestFolderResource}'")
-                .WithErrors(createValidatorResult);
+            return Result.Fail(prepareResult);
         }
-        var validator = createValidatorResult.Value;
-
-        var defaultText = await FindDefaultFolderNameAsync(DestFolderResource);
+        var (validator, defaultText) = prepareResult.Value;
 
         var titleString = _stringLocalizer.GetString(NewFolderTitleKey);
         var nameString = _stringLocalizer.GetString(FolderNameKey);
@@ -185,65 +183,33 @@ public class CreateResourceDialogCommand : CommandBase, ICreateResourceDialogCom
         return Result.Ok();
     }
 
-    /// <summary>
-    /// Find a default folder name that doesn't clash with an existing folder on disk.
-    /// </summary>
-    private async Task<string> FindDefaultFolderNameAsync(ResourceKey parentFolderKey)
+    // The name dialog's validator, and the free name the dialog suggests.
+    private sealed record NameSetup(IValidator Validator, string DefaultName);
+
+    // Lists the destination folder once. The listing serves the validator and the search for a free default name, so
+    // the two agree on which names are taken. Fails when the folder can't be listed, or when every default name is
+    // taken.
+    private async Task<Result<NameSetup>> PrepareNameAsync(ResourceNameKind kind, Func<int, string> buildDefaultName)
     {
         var resourceFileSystem = _workspaceWrapper.WorkspaceService.ResourceService.FileSystem;
-
-        string defaultFolderName = string.Empty;
-        int folderNumber = 1;
-        while (true)
+        var listResult = await resourceFileSystem.EnumerateFolderAsync(DestFolderResource);
+        if (listResult.IsFailure)
         {
-            var candidateName = _stringLocalizer.GetString(DefaultFolderNameKey, folderNumber).ToString();
+            return Result<NameSetup>.Fail($"Failed to list the destination folder: '{DestFolderResource}'")
+                .WithErrors(listResult);
+        }
+        var listing = listResult.Value;
 
-            var candidateKey = parentFolderKey.Combine(candidateName);
-            var infoResult = await resourceFileSystem.GetInfoAsync(candidateKey);
-            if (infoResult.IsSuccess
-                && infoResult.Value.Kind == StorageItemKind.NotFound)
-            {
-                defaultFolderName = candidateName;
-                break;
-            }
-            folderNumber++;
+        var validator = _nameValidatorFactory.CreateFromListing(DestFolderResource, listing, kind);
+
+        var nameResult = ResourceNameHelper.FindFreeName(listing, buildDefaultName);
+        if (nameResult.IsFailure)
+        {
+            return Result<NameSetup>.Fail($"Failed to find a default name in '{DestFolderResource}'")
+                .WithErrors(nameResult);
         }
 
-        return defaultFolderName;
-    }
-
-    /// <summary>
-    /// Find a default file name that doesn't clash with an existing file on disk.
-    /// Uses the previously saved file extension from settings.
-    /// </summary>
-    private async Task<string> FindDefaultFileNameAsync(ResourceKey parentFolderKey)
-    {
-        var resourceFileSystem = _workspaceWrapper.WorkspaceService.ResourceService.FileSystem;
-
-        // Get the previously saved extension
-        var extension = _workspaceWrapper.WorkspaceService.BindableWorkspaceSettings.PreviousNewFileExtension;
-
-        string defaultFileName = string.Empty;
-        int fileNumber = 1;
-        while (true)
-        {
-            var candidateName = _stringLocalizer.GetString(DefaultFileNameKey, fileNumber).ToString();
-
-            // Replace the default extension with the preferred extension
-            candidateName = Path.ChangeExtension(candidateName, extension);
-
-            var candidateKey = parentFolderKey.Combine(candidateName);
-            var infoResult = await resourceFileSystem.GetInfoAsync(candidateKey);
-            if (infoResult.IsSuccess
-                && infoResult.Value.Kind == StorageItemKind.NotFound)
-            {
-                defaultFileName = candidateName;
-                break;
-            }
-            fileNumber++;
-        }
-
-        return defaultFileName;
+        return Result<NameSetup>.Ok(new NameSetup(validator, nameResult.Value));
     }
 
     public static void NewFileDialog(ResourceKey parentFolderResource)

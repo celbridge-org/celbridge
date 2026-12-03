@@ -8,41 +8,64 @@ namespace Celbridge.Utilities;
 /// </summary>
 public static class ResourceNameHelper
 {
-    // Bounded so a pathological folder full of "X - Copy (N)" entries can't
-    // spin the search loop indefinitely. 1000 attempts covers any realistic
-    // ceiling and still surfaces a clean failure if exceeded.
+    // The most candidates the search for a free name tries. A folder that contains them all fails the search, so the
+    // search always ends. No real folder contains a thousand.
     private const int MaxNameCollisionAttempts = 1000;
 
     /// <summary>
-    /// Generates a unique destination key in the same folder as the source by
-    /// trying "<base> - Copy<ext>" first, then "<base> - Copy (2)<ext>",
-    /// "<base> - Copy (3)<ext>", etc. until an unused name is found. Returns
-    /// a failure Result when MaxNameCollisionAttempts is exhausted (rare in
-    /// practice; would require a folder containing 1000 existing copies of
-    /// the same source name).
-    ///
-    /// A dot at the very start of the name is treated as part of the basename
-    /// (so ".gitignore" → ".gitignore - Copy" rather than " - Copy.gitignore").
-    /// The source's folder is listed once, and a name is in use when the
-    /// listing has it in any letter case.
+    /// Returns the first free name in a folder, given the folder's listing. The candidate builder makes the name to
+    /// try for each number, counting from 1. A candidate is free when no listed item has the same name in any letter
+    /// case. Fails when MaxNameCollisionAttempts candidates are all taken.
+    /// </summary>
+    public static Result<string> FindFreeName(
+        IReadOnlyList<FolderChild> listing,
+        Func<int, string> buildCandidate)
+    {
+        var usedNames = listing
+            .Select(folderChild => folderChild.Resource.ResourceName)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        for (int number = 1; number <= MaxNameCollisionAttempts; number++)
+        {
+            var candidateName = buildCandidate(number);
+            if (!usedNames.Contains(candidateName))
+            {
+                return Result<string>.Ok(candidateName);
+            }
+        }
+
+        return Result<string>.Fail($"Could not find a free name after {MaxNameCollisionAttempts} attempts");
+    }
+
+    /// <summary>
+    /// Lists the source's folder, then passes the listing to GenerateUniqueDuplicateKey and returns its key. Fails
+    /// when listing the folder fails, or when every candidate is taken.
     /// </summary>
     public static async Task<Result<ResourceKey>> GenerateUniqueDuplicateKeyAsync(
         ResourceKey source,
         IResourceFileSystem resourceFileSystem)
     {
-        var parent = source.GetParent();
-        var resourceName = source.ResourceName;
-
-        var enumerateResult = await resourceFileSystem.EnumerateFolderAsync(parent);
+        var enumerateResult = await resourceFileSystem.EnumerateFolderAsync(source.GetParent());
         if (enumerateResult.IsFailure)
         {
             return Result<ResourceKey>.Fail($"Failed to list the folder of '{source}'")
                 .WithErrors(enumerateResult);
         }
 
-        var usedNames = enumerateResult.Value
-            .Select(folderChild => folderChild.Resource.ResourceName)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return GenerateUniqueDuplicateKey(source, enumerateResult.Value);
+    }
+
+    /// <summary>
+    /// Returns a free key for a duplicate of the source, given a listing of the source's folder. FindFreeName tries
+    /// "base - Copy.ext" first, then "base - Copy (2).ext", "base - Copy (3).ext" and so on. A dot at the start of the
+    /// name belongs to the base name, so ".gitignore" gives ".gitignore - Copy". Fails when every candidate is taken.
+    /// </summary>
+    public static Result<ResourceKey> GenerateUniqueDuplicateKey(
+        ResourceKey source,
+        IReadOnlyList<FolderChild> parentListing)
+    {
+        var parent = source.GetParent();
+        var resourceName = source.ResourceName;
 
         int extensionIndex = resourceName.LastIndexOf('.');
         string baseName;
@@ -58,23 +81,24 @@ public static class ResourceNameHelper
             extension = string.Empty;
         }
 
-        var firstCandidateName = $"{baseName} - Copy{extension}";
-        if (!usedNames.Contains(firstCandidateName))
+        string BuildCopyName(int number)
         {
-            return parent.Combine(firstCandidateName);
-        }
-
-        for (int attempt = 2; attempt <= MaxNameCollisionAttempts; attempt++)
-        {
-            var candidateName = $"{baseName} - Copy ({attempt}){extension}";
-            if (!usedNames.Contains(candidateName))
+            if (number == 1)
             {
-                return parent.Combine(candidateName);
+                return $"{baseName} - Copy{extension}";
             }
+
+            return $"{baseName} - Copy ({number}){extension}";
         }
 
-        return Result<ResourceKey>.Fail(
-            $"Could not generate a unique duplicate name for '{source}' after {MaxNameCollisionAttempts} attempts.");
+        var nameResult = FindFreeName(parentListing, BuildCopyName);
+        if (nameResult.IsFailure)
+        {
+            return Result<ResourceKey>.Fail($"Failed to find a free name for a duplicate of '{source}'")
+                .WithErrors(nameResult);
+        }
+
+        return parent.Combine(nameResult.Value);
     }
 
     /// <summary>
