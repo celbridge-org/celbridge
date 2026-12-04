@@ -88,7 +88,7 @@ public class ServerService : IServerService, IDisposable
 
         try
         {
-            var builder = WebApplication.CreateSlimBuilder();
+            var builder = CreateBuilder();
 
             // Bind to the previously assigned port if we have one. Port 0 lets
             // Kestrel pick any free port on the first start of the session.
@@ -156,6 +156,19 @@ public class ServerService : IServerService, IDisposable
             // start attempt begins from a clean state.
             await TryDisposeWebApplicationAsync();
         }
+    }
+
+    // Sets the host's content root to the application folder and turns off the settings file watcher. The default
+    // content root is the working folder, which is / when Launch Services starts the app. A watcher on / reads files
+    // across the whole disk. On macOS, a read inside another app's container raises a privacy prompt.
+    internal static WebApplicationBuilder CreateBuilder()
+    {
+        var options = new WebApplicationOptions
+        {
+            ContentRootPath = AppContext.BaseDirectory,
+            Args = ["--hostBuilder:reloadConfigOnChange=false"]
+        };
+        return WebApplication.CreateSlimBuilder(options);
     }
 
     public async Task StopAsync()
