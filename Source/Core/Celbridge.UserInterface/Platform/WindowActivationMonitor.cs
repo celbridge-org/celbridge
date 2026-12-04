@@ -1,12 +1,11 @@
-#if WINDOWS
 using Celbridge.UserInterface.Services;
 
 namespace Celbridge.UserInterface.Platform;
 
 /// <summary>
-/// Broadcasts window activation and deactivation on the packaged WinUI head, so services can refresh state
-/// that may have changed while the application was in the background, and can tell the application losing the
-/// keyboard from focus moving within it.
+/// Broadcasts window activation and deactivation. Services use it to refresh state that may have changed while
+/// the application was in the background. They also use it to tell the application losing the keyboard from
+/// focus moving within it.
 /// </summary>
 internal sealed class WindowActivationMonitor : IWindowActivationMonitor
 {
@@ -41,4 +40,3 @@ internal sealed class WindowActivationMonitor : IWindowActivationMonitor
         _messengerService.Send(deactivatedMessage);
     }
 }
-#endif

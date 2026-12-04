@@ -111,17 +111,17 @@ public static partial class MacOSWebViewInterop
         "_setPageVisibilityBasedProcessSuppressionEnabled:"
     ];
 
-    /// <summary>
-    /// Walks CoreWebView2._nativeWebView and its _webview field to recover the native WKWebView
-    /// pointer. Returns false with the type name walked through in 'detail' when the shape does not
-    /// match the validated Uno runtime (the signal that the version pin needs re-verification).
-    /// </summary>
-    // Resolved once: the walk runs on every diagnostic line, and both fields are fixed for the process.
+    // Resolved once: the lookup runs on every diagnostic line, and both members are fixed for the process.
     private static readonly FieldInfo? NativeWebViewField =
         typeof(CoreWebView2).GetField("_nativeWebView", BindingFlags.NonPublic | BindingFlags.Instance);
 
-    private static readonly ConditionalWeakTable<Type, FieldInfo?> WebViewFieldsByType = new();
+    private static readonly ConditionalWeakTable<Type, PropertyInfo?> NativeHandlePropertiesByType = new();
 
+    /// <summary>
+    /// Recovers the native WKWebView pointer of a CoreWebView2. It reads the private _nativeWebView field,
+    /// then the NativeHandle property of that field's value. Returns false when either member is missing,
+    /// with the type it read in 'detail'. A missing member means the Uno version changed these internals.
+    /// </summary>
     public static bool TryGetNativeWebViewHandle(CoreWebView2 coreWebView, out IntPtr handle, out string detail)
     {
         handle = IntPtr.Zero;
@@ -143,26 +143,32 @@ public static partial class MacOSWebViewInterop
         var nativeWebViewType = nativeWebView.GetType();
         detail = nativeWebViewType.FullName ?? nativeWebViewType.Name;
 
-        // _webview is an Uno-internal field, so its name is coupled to the Uno runtime version: re-verify it
-        // on an Uno bump. A mismatch returns false with the walked type name in 'detail' rather than crashing.
-        var webViewField = WebViewFieldsByType.GetValue(
+        // NativeHandle belongs to an Uno-internal type, so its name is coupled to the Uno runtime version:
+        // re-verify it on an Uno bump. A mismatch returns false with the walked type name in 'detail'.
+        var nativeHandleProperty = NativeHandlePropertiesByType.GetValue(
             nativeWebViewType,
-            type => FindFieldInHierarchy(type, "_webview"));
+            type => type.GetProperty("NativeHandle", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance));
 
-        if (webViewField is null)
+        if (nativeHandleProperty is null)
         {
-            detail += " (no _webview field)";
+            detail += " (no NativeHandle property)";
             return false;
         }
 
-        var webViewValue = webViewField.GetValue(nativeWebView);
-        if (webViewValue is null)
+        if (nativeHandleProperty.PropertyType != typeof(IntPtr))
         {
-            detail += " (_webview value null)";
+            detail += $" (NativeHandle is {nativeHandleProperty.PropertyType.Name})";
             return false;
         }
 
-        handle = (IntPtr)webViewValue;
+        var nativeHandleValue = nativeHandleProperty.GetValue(nativeWebView);
+        if (nativeHandleValue is null)
+        {
+            detail += " (NativeHandle value null)";
+            return false;
+        }
+
+        handle = (IntPtr)nativeHandleValue;
         return handle != IntPtr.Zero;
     }
 
@@ -1080,22 +1086,6 @@ public static partial class MacOSWebViewInterop
         {
             // Swallow: a throw here would unwind through WebKit and crash the process.
         }
-    }
-
-    private static FieldInfo? FindFieldInHierarchy(Type? type, string fieldName)
-    {
-        while (type is not null)
-        {
-            var field = type.GetField(fieldName, BindingFlags.NonPublic | BindingFlags.Instance);
-            if (field is not null)
-            {
-                return field;
-            }
-
-            type = type.BaseType;
-        }
-
-        return null;
     }
 
     [StructLayout(LayoutKind.Sequential)]

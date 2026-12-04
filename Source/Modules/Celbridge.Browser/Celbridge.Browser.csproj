@@ -10,7 +10,7 @@
 
     <UnoFeatures>
       CSharpMarkup;
-      Lottie;
+      Skia;
       Hosting;
       Toolkit;
       Logging;
@@ -19,6 +19,10 @@
       Localization;
       ThemeService;
     </UnoFeatures>
+
+    <!-- The favicon code draws with SkiaSharp on every head, and the packaged Windows head leaves SkiaSharp out
+         unless a project asks for it. -->
+    <UnoEnableSkiaOnWinAppSdk>true</UnoEnableSkiaOnWinAppSdk>
 
   </PropertyGroup>
 

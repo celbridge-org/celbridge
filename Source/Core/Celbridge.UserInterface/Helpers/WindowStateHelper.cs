@@ -3,6 +3,7 @@ using Celbridge.Platform;
 using Celbridge.Settings;
 using Celbridge.UserInterface.Helpers.FullScreen;
 using Celbridge.Utilities;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Windows.Graphics;
 
@@ -82,18 +83,10 @@ public sealed class WindowStateHelper
 
             ApplyMinimumWindowSize();
 
-            // This is a "best-effort" restore. If it doesn't work, the default window state will be applied automatically.
-            TryRestoreWindowState();
-
-            if (_settingsService.Get(SettingCatalog.Window.IsMaximized))
-            {
-                _overlappedPresenter.Maximize();
-            }
-
-            PublishMaximizedState();
-
-            // Track window state changes
-            _appWindow.Changed += OnAppWindowChanged;
+            // UNO-BUG: At startup Uno's render thread queues the window's creation size for this thread. The
+            // queued size arrives after launch, and replaces any size set during launch. Not reported. The
+            // restore is queued at low priority, so the restore runs after the queued size.
+            mainWindow.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, RestoreWindowState);
 
             // Move the window into or out of fullscreen when the app asks
             _messengerService.Register<FullScreenRequestedMessage>(this, OnFullScreenRequested);
@@ -108,6 +101,34 @@ public sealed class WindowStateHelper
             return Result.Fail("Exception occurred during WindowStateHelper initialization")
                 .WithException(ex);
         }
+    }
+
+    private void RestoreWindowState()
+    {
+        if (_appWindow == null || _overlappedPresenter == null)
+        {
+            return;
+        }
+
+        try
+        {
+            // A failed restore leaves the window in its default state.
+            TryRestoreWindowState();
+
+            if (_settingsService.Get(SettingCatalog.Window.IsMaximized))
+            {
+                _overlappedPresenter.Maximize();
+            }
+
+            PublishMaximizedState();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to restore the window state");
+        }
+
+        // Changes are saved from here on. The restore's own changes came earlier, so the restore saves nothing.
+        _appWindow.Changed += OnAppWindowChanged;
     }
 
     private void OnFullScreenRequested(object recipient, FullScreenRequestedMessage message)

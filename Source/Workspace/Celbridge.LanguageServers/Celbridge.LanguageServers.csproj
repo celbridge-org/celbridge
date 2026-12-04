@@ -10,7 +10,6 @@
 
     <UnoFeatures>
       CSharpMarkup;
-      Lottie;
       Hosting;
       Toolkit;
       Logging;
