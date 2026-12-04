@@ -219,7 +219,7 @@ public class WorkspaceLoader
 
     // Reverts the process working folder to the one captured at startup. Called when a project unloads so the
     // working folder stays valid while no project is loaded. A deleted project folder would otherwise leave
-    // the working folder dangling, which breaks the next project's server start (getcwd fails).
+    // the working folder dangling, and any read of the working folder would then throw.
     [AllowDirectFileSystemAccess]
     public void ResetProcessWorkingFolder()
     {
