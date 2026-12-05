@@ -183,14 +183,12 @@ public static partial class MacOSWebViewInterop
 
     /// <summary>
     /// Retains the native WKWebView for the lifetime of the process and keeps it schedulable while hidden.
-    /// Uno's MacOSNativeElement calls uno_native_dispose on every Unloaded event, which drops the native
-    /// side's owning reference while managed code keeps the raw handle. A later reattach or message then
-    /// crashes on the freed view. Pinning the view turns those touches into calls on a live object. The
-    /// WebContent renderer is still reclaimed by CloseNativeWebView, so what leaks is the view shell only.
-    /// Each call takes another retain, so pin each view only once. Returns the background page activity
-    /// preferences applied to the view.
+    /// Uno frees the native view once its managed element is collected. This class keys its tables by the
+    /// raw handle, and a late callback or message can still name a collected element's view. Pinning the
+    /// view turns those touches into calls on a live object. The WebContent renderer is still reclaimed by
+    /// CloseNativeWebView, so what leaks is the view shell only. Each call takes another retain, so pin each
+    /// view only once. Returns the background page activity preferences applied to the view.
     /// </summary>
-    // UNO-BUG: MacOSNativeElement disposes the native view on Unloaded while the handle stays in use.
     public static IReadOnlyList<string> RetainNativeWebView(IntPtr webView)
     {
         SendMessage(webView, GetSelector("retain"));

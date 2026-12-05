@@ -38,7 +38,7 @@ public static partial class MacOSWebViewInterop
 
     private static unsafe void InstallCommitHook(IntPtr delegateClass)
     {
-        _originalDidCommitNavigation = HookMethod(
+        _originalDidCommitNavigation = ReplaceMethod(
             delegateClass,
             "webView:didCommitNavigation:",
             (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr, IntPtr, void>)&DidCommitNavigationHook,

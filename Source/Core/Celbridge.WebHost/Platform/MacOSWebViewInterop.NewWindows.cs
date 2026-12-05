@@ -152,7 +152,7 @@ public static partial class MacOSWebViewInterop
 
         var webViewClass = GetClass("UNOWebView");
         if (webViewClass == IntPtr.Zero
-            || class_getInstanceMethod(webViewClass, GetSelector("initWithFrame:configuration:")) == IntPtr.Zero)
+            || GetInstanceMethod(webViewClass, GetSelector("initWithFrame:configuration:")) == IntPtr.Zero)
         {
             detail = "Uno's web view class has no initWithFrame:configuration: to build a linked view through";
             return false;
@@ -161,25 +161,25 @@ public static partial class MacOSWebViewInterop
         // Recorded before the hooks go in, so a failure part way through cannot hook the class twice.
         _newWindowHooksInstalled = true;
 
-        _originalInitWithFrame = HookMethod(
+        _originalInitWithFrame = ReplaceMethod(
             webViewClass,
             "initWithFrame:configuration:",
             (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, CGRect, IntPtr, IntPtr>)&InitWithFrameHook,
             "@@:{CGRect={CGPoint=dd}{CGSize=dd}}@");
 
-        _originalCreateWebView = method_getImplementation(class_getInstanceMethod(
+        _originalCreateWebView = GetMethodImplementation(GetInstanceMethod(
             webViewClass,
             GetSelector("webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:")));
 
         // Private SPI: WebKit waits for this method's completion handler, where the public method has to return a
         // view at once. A view needs its visual tree and a layout pass, which cannot happen inside a callback.
-        HookMethod(
+        ReplaceMethod(
             webViewClass,
             "_webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:completionHandler:",
             (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr, IntPtr, IntPtr, IntPtr, IntPtr, void>)&CreateWebViewHook,
             "v@:@@@@@?");
 
-        HookMethod(
+        ReplaceMethod(
             webViewClass,
             "webViewDidClose:",
             (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr, void>)&WebViewDidCloseHook,

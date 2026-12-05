@@ -150,16 +150,6 @@ internal static class MacOSMenuInterop
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate void MenuNeedsUpdateDelegate(IntPtr self, IntPtr selector, IntPtr menu);
 
-    [DllImport(LibObjC)]
-    private static extern IntPtr objc_allocateClassPair(IntPtr superclass, string name, nuint extraBytes);
-
-    [DllImport(LibObjC)]
-    private static extern void objc_registerClassPair(IntPtr cls);
-
-    [DllImport(LibObjC)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    private static extern bool class_addMethod(IntPtr cls, IntPtr selector, IntPtr implementation, string types);
-
     // -[NSApplication sendAction:to:from:], which returns whether a responder took the action.
     [DllImport(LibObjC, EntryPoint = "objc_msgSend")]
     [return: MarshalAs(UnmanagedType.I1)]
@@ -300,27 +290,27 @@ internal static class MacOSMenuInterop
 
         _commandActionSelector = GetSelector("celbridgeMenuAction:");
 
-        var newClass = objc_allocateClassPair(GetClass("NSObject"), "CelbridgeMenuTarget", 0);
+        var newClass = AllocateClassPair(GetClass("NSObject"), "CelbridgeMenuTarget", 0);
         if (newClass != IntPtr.Zero)
         {
             _menuActionDelegate = HandleMenuAction;
             var actionImplementation = Marshal.GetFunctionPointerForDelegate(_menuActionDelegate);
             // "v@:@" = void return. Arguments self (id), _cmd (SEL), sender (id).
-            class_addMethod(newClass, _commandActionSelector, actionImplementation, "v@:@");
+            AddMethod(newClass, _commandActionSelector, actionImplementation, "v@:@");
 
             _menuValidateDelegate = HandleValidateMenuItem;
             var validateImplementation = Marshal.GetFunctionPointerForDelegate(_menuValidateDelegate);
             // "c@:@" = BOOL (signed char) return. Arguments self (id), _cmd (SEL), menuItem (id). AppKit
             // sends this to a Command item's target before the menu shows, to set the item's enabled state.
-            class_addMethod(newClass, GetSelector("validateMenuItem:"), validateImplementation, "c@:@");
+            AddMethod(newClass, GetSelector("validateMenuItem:"), validateImplementation, "c@:@");
 
             _menuNeedsUpdateDelegate = HandleMenuNeedsUpdate;
             var needsUpdateImplementation = Marshal.GetFunctionPointerForDelegate(_menuNeedsUpdateDelegate);
             // "v@:@" = void return. Arguments self (id), _cmd (SEL), menu (id). AppKit sends this to a dynamic
             // submenu's delegate (this same object) just before the submenu is displayed, so it can be rebuilt.
-            class_addMethod(newClass, GetSelector("menuNeedsUpdate:"), needsUpdateImplementation, "v@:@");
+            AddMethod(newClass, GetSelector("menuNeedsUpdate:"), needsUpdateImplementation, "v@:@");
 
-            objc_registerClassPair(newClass);
+            RegisterClassPair(newClass);
         }
         else
         {
