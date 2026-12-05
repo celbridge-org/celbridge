@@ -100,13 +100,6 @@
                 IsDoubleTapEnabled="True"
                 DoubleTapped="ResourceList_DoubleTapped"
                 PreviewKeyDown="ResourceList_PreviewKeyDown">
-        <!-- UNO-BUG: the Skia heads' virtualizing panel misjudges the list's height. Scrolling a row into view then
-             pushes the first rows out of a list short enough to show them all. So the list uses a plain StackPanel. -->
-        <ListView.ItemsPanel>
-          <ItemsPanelTemplate>
-            <StackPanel VerticalAlignment="Top"/>
-          </ItemsPanelTemplate>
-        </ListView.ItemsPanel>
         <ListView.ItemContainerStyle>
           <Style TargetType="ListViewItem">
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>

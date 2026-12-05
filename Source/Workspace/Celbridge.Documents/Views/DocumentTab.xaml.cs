@@ -459,10 +459,9 @@ public partial class DocumentTab : TabViewItem
 
     private void DocumentTab_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
-        // UNO-BUG: one double-click raises DoubleTapped twice. Present in 6.6.166, absent in 6.5.237.
-        // Works around an Uno regression where one double-click raises DoubleTapped twice, as two separate
-        // routed events milliseconds apart, so marking one handled does not suppress the other and the
-        // toggle cancels itself out. Present in Uno 6.6.166, absent in 6.5.237. Remove once fixed upstream.
+        // UNO-BUG: one double-click raises DoubleTapped twice, as two routed events milliseconds apart. Marking
+        // one handled does not suppress the other, so the toggle cancels itself out. Present in 6.6.166 and
+        // 7.0.22, absent in 6.5.237.
         var doubleTapTime = DateTime.UtcNow;
         if ((doubleTapTime - _lastDoubleTapTime).TotalMilliseconds < DuplicateDoubleTapWindowMs)
         {
