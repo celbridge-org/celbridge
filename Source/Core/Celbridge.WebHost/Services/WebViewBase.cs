@@ -692,15 +692,6 @@ public abstract class WebViewBase : IEditorWebView
     }
 
     /// <summary>
-    /// Sends a native key-down event to the page unless a web view has already received the event. Returns whether
-    /// the event was sent.
-    /// </summary>
-    internal virtual bool ForwardKeyDown(IntPtr nativeKeyEvent)
-    {
-        return false;
-    }
-
-    /// <summary>
     /// Describes the native view behind the page for the log. Empty where the platform has nothing to report.
     /// </summary>
     internal virtual string DescribeNativeSurface()

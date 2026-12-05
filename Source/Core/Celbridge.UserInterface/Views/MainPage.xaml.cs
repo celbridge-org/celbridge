@@ -107,11 +107,6 @@ public partial class MainPage : Page
         // Make a Control-click a secondary click, so it opens context menus. macOS-only. A no-op elsewhere.
         MacOSControlClickMonitor.Start(_logger);
 
-        // Route the editing keys Uno diverts away from the native first responder (Backspace, Enter,
-        // arrows) into the focused web surface instead of dropping them. macOS-only. A no-op elsewhere.
-        MacOSKeyCommandRouter.SetFocusRegistry(_webViewFocusRegistry);
-        MacOSKeyCommandRouter.SetTextControlEditing(textControlEditing);
-
         // Register for layout mode changes
         _messengerService.Register<LayoutModeChangedMessage>(this, OnLayoutModeChanged);
 
@@ -187,18 +182,6 @@ public partial class MainPage : Page
     {
         _focusService.EndPanelHold();
 
-        // Uno dispatches Backspace and Enter as managed KeyDown events while a web surface holds focus,
-        // unlike the other editing keys, so the router delivers them to the surface from here. A key a
-        // managed text control has handled or holds keyboard focus for (the address box, the find bar) is
-        // left to that control: forwarding it too would deliver the key twice. See MacOSKeyCommandRouter.
-        if (!e.Handled &&
-            !IsTextBoxFocused() &&
-            MacOSKeyCommandRouter.TryForwardManagedEditingKey(e.Key))
-        {
-            e.Handled = true;
-            return;
-        }
-
         if (OnKeyDown(e.Key))
         {
             e.Handled = true;
@@ -246,17 +229,6 @@ public partial class MainPage : Page
 #else
         return false;
 #endif
-    }
-
-    private bool IsTextBoxFocused()
-    {
-        var xamlRoot = XamlRoot;
-        if (xamlRoot is null)
-        {
-            return false;
-        }
-
-        return Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(xamlRoot) is TextBox;
     }
 
     private bool OnKeyDown(VirtualKey key)

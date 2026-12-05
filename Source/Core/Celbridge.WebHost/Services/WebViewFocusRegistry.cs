@@ -446,16 +446,6 @@ internal class WebViewFocusRegistry : IWebViewFocusRegistry
         }
     }
 
-    public bool TryForwardKeyEvent(IntPtr nativeKeyEvent)
-    {
-        if (KeyboardRegistration?.View is not WebViewBase view)
-        {
-            return false;
-        }
-
-        return view.ForwardKeyDown(nativeKeyEvent);
-    }
-
     public bool TryHandleTabKey(bool shift, IntPtr nativeKeyEvent)
     {
         var registration = KeyboardRegistration;

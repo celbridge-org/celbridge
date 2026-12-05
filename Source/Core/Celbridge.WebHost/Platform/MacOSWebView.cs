@@ -485,18 +485,6 @@ public sealed class MacOSWebView : SkiaWebView
         return true;
     }
 
-    // WebKit sends a key the page left unhandled back through the application. The page has already seen that
-    // key, so it is not sent again.
-    internal override bool ForwardKeyDown(IntPtr nativeKeyEvent)
-    {
-        if (MacOSWebViewInterop.HasWebViewReceivedKeyDown(nativeKeyEvent))
-        {
-            return false;
-        }
-
-        return SendKeyDown(nativeKeyEvent);
-    }
-
     // On the macOS Skia head, a load runs on a surface the platform can see only when the WKWebView sits in a
     // window.
     internal override string DescribeNativeSurface()
