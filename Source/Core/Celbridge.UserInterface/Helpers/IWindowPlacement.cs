@@ -11,6 +11,13 @@ namespace Celbridge.UserInterface.Helpers;
 public interface IWindowPlacement
 {
     /// <summary>
+    /// Returns true if the platform's windows have a maximized state, saved apart from the window's bounds. A
+    /// macOS window has none. A zoomed macOS window is a window with a large frame, so macOS saves and restores
+    /// the frame alone.
+    /// </summary>
+    bool HasMaximizedState { get; }
+
+    /// <summary>
     /// Returns the window's current bounds, title bar included.
     /// </summary>
     RectInt32 GetBounds(AppWindow appWindow);
@@ -26,4 +33,10 @@ public interface IWindowPlacement
     /// unit as the bounds.
     /// </summary>
     void ApplyDefault(AppWindow appWindow, SizeInt32 minimumSize);
+
+    /// <summary>
+    /// Resizes the window's content to the window's size, when the content has a different size. Acts on macOS
+    /// only.
+    /// </summary>
+    void RefreshContentSize(AppWindow appWindow);
 }
