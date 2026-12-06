@@ -48,12 +48,12 @@ internal static class RetryPolicy
             }
             catch (Exception ex)
             {
-                return Result.Fail($"Failed to {operationLabel.ToLowerInvariant()} file: '{path}'")
+                return Result.Fail($"Failed to {operationLabel.ToLowerInvariant()}: '{path}'")
                     .WithException(ex);
             }
         }
 
-        return Result.Fail($"Failed to {operationLabel.ToLowerInvariant()} file after {MaxAttempts} attempts: '{path}'")
+        return Result.Fail($"Failed to {operationLabel.ToLowerInvariant()} after {MaxAttempts} attempts: '{path}'")
             .WithException(lastException!);
     }
 
@@ -93,12 +93,12 @@ internal static class RetryPolicy
             }
             catch (Exception ex)
             {
-                return Result.Fail($"Failed to {operationLabel.ToLowerInvariant()} file: '{path}'")
+                return Result.Fail($"Failed to {operationLabel.ToLowerInvariant()}: '{path}'")
                     .WithException(ex);
             }
         }
 
-        return Result.Fail($"Failed to {operationLabel.ToLowerInvariant()} file after {MaxAttempts} attempts: '{path}'")
+        return Result.Fail($"Failed to {operationLabel.ToLowerInvariant()} after {MaxAttempts} attempts: '{path}'")
             .WithException(lastException!);
     }
 }

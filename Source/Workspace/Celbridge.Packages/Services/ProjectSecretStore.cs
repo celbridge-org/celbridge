@@ -6,13 +6,15 @@ using Celbridge.Logging;
 using Celbridge.Messaging;
 using Celbridge.Projects;
 using Celbridge.Settings;
+using Uno.Extensions.Equality;
 
 namespace Celbridge.Packages;
 
 /// <summary>
 /// One encrypted value in secrets.json, with its AES-GCM nonce and tag.
 /// </summary>
-internal sealed partial record StoredSecret
+[ImplicitKeys(IsEnabled = false)]
+internal sealed record StoredSecret
 {
     [JsonPropertyName("package")]
     public string PackageName { get; init; } = string.Empty;
