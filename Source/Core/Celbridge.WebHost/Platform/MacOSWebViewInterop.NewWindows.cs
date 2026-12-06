@@ -58,8 +58,8 @@ public static partial class MacOSWebViewInterop
     /// false with the reason in detail for a null view, a failed hook install on Uno's class, or a view lacking a UI
     /// delegate.
     /// </summary>
-    // UNO-BUG: UNOWebView answers every new window with nil, which cuts the new page off from the opener. UNOWebView
-    // also lacks webViewDidClose:.
+    // THIRDPARTY-BUG: Uno's UNOWebView answers every new window with nil, which cuts the new page off from the opener.
+    // UNOWebView also lacks webViewDidClose:.
     public static bool ObserveNewWindows(IntPtr webView, IMacOSNewWindowListener listener, out string detail)
     {
         detail = string.Empty;

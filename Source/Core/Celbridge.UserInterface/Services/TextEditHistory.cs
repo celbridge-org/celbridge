@@ -5,7 +5,7 @@ namespace Celbridge.UserInterface.Services;
 /// </summary>
 public sealed record TextEditSnapshot(string Text, int SelectionStart, int SelectionLength);
 
-// UNO-BUG: a TextBox discards its undo history on any edit that is not typing. Its clipboard API, an
+// THIRDPARTY-BUG: Uno's TextBox discards its undo history on any edit that is not typing. Its clipboard API, an
 // assignment to SelectedText, and its own Cmd+X handling all leave CanUndo false, so the control can
 // reverse none of them. Reproduces in a bare Uno app, so it is not an artefact of this one.
 /// <summary>

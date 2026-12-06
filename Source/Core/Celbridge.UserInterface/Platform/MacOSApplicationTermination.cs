@@ -10,7 +10,7 @@ namespace Celbridge.UserInterface.Platform;
 /// and its editors' state. With it, macOS waits for that work and then terminates the application.
 /// macOS-only.
 /// </summary>
-// UNO-BUG: Uno's macOS application delegate always answers yes to applicationShouldTerminate:. It never
+// THIRDPARTY-BUG: Uno's macOS application delegate always answers yes to applicationShouldTerminate:. It never
 // raises AppWindow.Closing, and nothing can defer the termination.
 public static class MacOSApplicationTermination
 {

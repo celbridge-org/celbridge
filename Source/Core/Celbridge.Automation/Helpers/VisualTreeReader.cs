@@ -9,7 +9,7 @@ namespace Celbridge.Automation;
 /// <summary>
 /// Describes a web view as a pane whose class name is the WebView2 type's full name.
 /// </summary>
-// UNO-BUG: Uno's WebView2 has no automation peer of its own. An unnamed one gets no peer, and a named one gets a
+// THIRDPARTY-BUG: Uno's WebView2 defines no automation peer. An unnamed WebView2 gets no peer, and a named one gets a
 // generic peer that reports neither its role nor its type.
 internal class WebViewAutomationPeer : FrameworkElementAutomationPeer
 {

@@ -420,8 +420,7 @@ internal sealed class Guides : IGuides
 
     private static List<DiscoveredToolMethod> DiscoverToolMethods(Assembly assembly)
     {
-        var xmlReturns = new Dictionary<string, string>();
-        var methods = ToolApiReflection.FindToolMethods(assembly, xmlReturns, _ => "");
+        var methods = ToolApiReflection.FindToolMethods(assembly, _ => "");
 
         var results = new List<DiscoveredToolMethod>(methods.Count);
         foreach (var method in methods)
@@ -473,9 +472,8 @@ internal sealed class Guides : IGuides
     private static Dictionary<string, (string Python, string JavaScript)> BuildToolInvocations(Assembly assembly)
     {
         var result = new Dictionary<string, (string, string)>(StringComparer.Ordinal);
-        var xmlReturns = ToolApiReflection.LoadXmlReturnsDocumentation(assembly);
-        var pythonMethods = ToolApiReflection.FindToolMethods(assembly, xmlReturns, BuildPythonSignature);
-        var javaScriptMethods = ToolApiReflection.FindToolMethods(assembly, xmlReturns, BuildJavaScriptSignature);
+        var pythonMethods = ToolApiReflection.FindToolMethods(assembly, BuildPythonSignature);
+        var javaScriptMethods = ToolApiReflection.FindToolMethods(assembly, BuildJavaScriptSignature);
 
         var javaScriptByKey = new Dictionary<string, ToolMethodInfo>(StringComparer.Ordinal);
         foreach (var method in javaScriptMethods)

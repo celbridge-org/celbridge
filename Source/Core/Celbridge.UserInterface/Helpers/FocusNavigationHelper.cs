@@ -24,11 +24,10 @@ public static class FocusNavigationHelper
     /// </summary>
     public static void MoveFocus(DependencyObject current, bool backwards)
     {
-        // UNO-BUG: the FindNextElementOptions overload of TryMoveFocus throws for Next, Previous and None.
-        // Neither FocusManager overload can do this on both heads, so neither is used: the packaged WinUI
-        // head rejects TryMoveFocus without options ("Catastrophic failure", it wants the options overload
-        // with a loaded SearchRoot), and the Skia head throws for the options overload. Walking the tree for
-        // the next tab stop behaves the same on both.
+        // THIRDPARTY-BUG: in Uno, the FindNextElementOptions overload of TryMoveFocus throws for Next, Previous and
+        // None. The packaged WinUI head rejects TryMoveFocus without options, with "Catastrophic failure". It wants
+        // the options overload, with a loaded SearchRoot. So neither FocusManager overload works on both heads, and
+        // neither is used. Walking the tree for the next tab stop behaves the same on both.
         var tabStops = GetTabStops(FindTabOrderRoot(current)).ToList();
 
         var currentIndex = tabStops.FindIndex(tabStop => ReferenceEquals(tabStop, current));

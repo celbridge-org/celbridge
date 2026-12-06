@@ -125,7 +125,8 @@ public static partial class MacOSWebViewInterop
     /// WebKit reads which methods a delegate implements only when it is set. Returns false with the reason
     /// in detail when the delegate cannot be reached, or is not of the class the methods were added to.
     /// </summary>
-    // UNO-BUG: UNOWebView implements no navigation response policy and takes no download over.
+    // THIRDPARTY-BUG: Uno's UNOWebView lacks two parts of WebKit's navigation delegate: the navigation response
+    // policy, and the methods that turn a response into a download.
     public static bool RouteDownloads(IntPtr webView, IMacOSDownloadListener listener, out string detail)
     {
         if (!TryHookNavigationDelegate(webView, out detail))

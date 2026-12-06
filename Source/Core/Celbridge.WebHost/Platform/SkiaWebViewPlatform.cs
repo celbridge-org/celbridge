@@ -197,7 +197,7 @@ internal sealed class SkiaWebViewPlatform : IWebViewPlatform
         return nativeWebViewHandle;
     }
 
-    // UNO-BUG: the native frame is arranged only while the control is in the visual tree. A surface that loads
+    // THIRDPARTY-BUG: Uno arranges the native frame only while the control is in the visual tree. A surface that loads
     // outside the tree reports a zero-sized window to its page. A document restored into a background tab does
     // this, and so does a utility running from project load. The page's layout collapses. A page that derives
     // geometry from the viewport at startup divides by zero, and stays broken even after the real arrange

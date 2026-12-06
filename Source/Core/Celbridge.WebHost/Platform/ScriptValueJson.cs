@@ -15,10 +15,10 @@ internal static class ScriptValueJson
     /// Wraps an expression so that the page returns its value as JSON, inside an array. A BigInt, or a value that
     /// refers back to itself, for example window, makes the wrapped script throw.
     /// </summary>
-    // UNO-BUG: On macOS, Uno encodes the result with NSJSONSerialization. A value that refers to itself, for example
-    // window, makes NSJSONSerialization recurse until the main thread's stack overflows, and the application hangs.
-    // Uno also escapes the quotes in a returned string but not its backslashes. NSJSONSerialization escapes an array
-    // correctly, so the page's JSON comes back inside an array.
+    // THIRDPARTY-BUG: On macOS, Uno encodes the result with NSJSONSerialization. A value that refers to itself, for
+    // example window, makes NSJSONSerialization recurse until the main thread's stack overflows, and the application
+    // hangs. Uno also escapes the quotes in a returned string but not its backslashes. NSJSONSerialization escapes an
+    // array correctly, so the page's JSON comes back inside an array.
     public static string Wrap(string expression)
     {
         // A trailing semicolon is not allowed inside the parentheses. The line breaks stop a trailing line

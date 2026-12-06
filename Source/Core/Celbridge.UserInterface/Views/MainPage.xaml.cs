@@ -168,7 +168,7 @@ public partial class MainPage : Page
     {
         _focusService.EndPanelHold();
 
-        // UNO-BUG: a click inside a web view also reaches the managed tree, where nothing handles it, so Uno
+        // THIRDPARTY-BUG: a click inside a web view also reaches the managed tree, where nothing handles it, so Uno
         // clears focus on release. The page sees its window blur, which closes any popover the click opened.
         // Marking the press handled stops Uno clearing focus.
         if (e.GetCurrentPoint(null).Properties.IsLeftButtonPressed

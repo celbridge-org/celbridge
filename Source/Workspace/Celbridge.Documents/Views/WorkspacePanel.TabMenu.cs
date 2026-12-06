@@ -62,8 +62,8 @@ public sealed partial class WorkspacePanel
         }
     }
 
-    // UNO-BUG: on macOS, closing a menu drops the keyboard on the window's first focusable element, and that element
-    // ignores keys. On Windows, the keyboard returns to the tab's header.
+    // THIRDPARTY-BUG: in Uno on macOS, closing a menu drops the keyboard on the window's first focusable element, and
+    // that element ignores keys. On Windows, the keyboard returns to the tab's header.
     private void ReturnKeyboardAfterMenuItem()
     {
         var platformInfo = _serviceProvider.AcquireService<IPlatformInfo>();

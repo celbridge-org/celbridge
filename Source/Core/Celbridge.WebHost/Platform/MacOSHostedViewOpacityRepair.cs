@@ -5,7 +5,7 @@ namespace Celbridge.WebHost.Platform;
 /// <summary>
 /// Keeps a hosted WebView painted across the attaches it makes over its lifetime. No-op off macOS.
 /// </summary>
-// UNO-BUG: Uno sends a hosted native view's opacity to AppKit only while handling an opacity change on
+// THIRDPARTY-BUG: Uno sends a hosted native view's opacity to AppKit only while handling an opacity change on
 // some element, and never as part of attaching the view. A view attached after the last such change keeps
 // the alpha it was last sent - zero, for a document that was in a background tab - so the document is
 // laid out and reachable but invisible until an unrelated opacity change happens to repaint it.

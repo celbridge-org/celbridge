@@ -22,8 +22,8 @@ public static partial class MacOSWebViewInterop
     /// listener hears every web view's commits, so every call must pass the same listener. Returns false with the
     /// reason in detail when the web view's navigation delegate cannot be hooked.
     /// </summary>
-    // UNO-BUG: UNOWebView implements no didCommitNavigation, and sets CoreWebView2.Source only once a page has
-    // finished loading.
+    // THIRDPARTY-BUG: Uno's UNOWebView implements no didCommitNavigation, and sets CoreWebView2.Source only once a page
+    // has finished loading.
     public static bool ObserveNavigationCommits(IntPtr webView, Action<IntPtr, string> listener, out string detail)
     {
         if (!TryHookNavigationDelegate(webView, out detail))
@@ -79,7 +79,7 @@ public static partial class MacOSWebViewInterop
     /// Whether the navigation moves within the page the web view already shows, as a link to an anchor
     /// further down it does. Such a navigation loads nothing: WebKit scrolls the page it has.
     /// </summary>
-    // UNO-BUG: Uno handles these itself and reads the managed callback's answer the wrong way round -- the
+    // THIRDPARTY-BUG: Uno handles these itself and reads the managed callback's answer the wrong way round -- the
     // callback returns 1 for a navigation it allows, which Uno's native code takes as a refusal -- so every
     // one of them is cancelled and the page never moves. Answering before Uno sees it leaves WebKit to
     // scroll. The NavigationStarting and NavigationCompleted events Uno raises for an anchor go with it,

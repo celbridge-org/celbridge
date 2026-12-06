@@ -332,8 +332,8 @@ public sealed partial class TabStripView : UserControl
         AttachScrollHandlers();
     }
 
-    // UNO-BUG: each time the tab list loads, the TabView empties the list and adds the tabs back, which clears the
-    // selection. The virtualizing panel happens to restore the selection, and the non-virtualizing panel leaves it
+    // THIRDPARTY-BUG: each time the tab list loads, Uno's TabView empties the list and adds the tabs back, which clears
+    // the selection. The virtualizing panel happens to restore the selection, and the non-virtualizing panel leaves it
     // cleared. A strip shown again then has every tab unselected and shows blank content. Observed in 6.6.166.
     /// <summary>
     /// Selects the strip's last selected tab again when reloading the tab list has cleared the selection.
@@ -458,9 +458,9 @@ public sealed partial class TabStripView : UserControl
         }
     }
 
-    // UNO-BUG: the tab list's virtualizing panel estimates the width of tabs not yet laid out from the average width
-    // of the tabs laid out. The strip then cannot scroll a far tab into view, or the last tab fully into view.
-    // Observed in 6.6.166.
+    // THIRDPARTY-BUG: in Uno, the tab list's virtualizing panel guesses the width of each tab not yet laid out. The
+    // guess is the average width of the tabs laid out. The strip then cannot scroll a far tab into view, or the last
+    // tab fully into view. Observed in 6.6.166.
     /// <summary>
     /// Swaps the tab list's virtualizing panel for a panel that lays out every tab. The strip's extent is then the
     /// true width of the tabs, and every tab has bounds to reveal.
@@ -483,9 +483,9 @@ public sealed partial class TabStripView : UserControl
         ReserveTabListHeaderAndFooterWidth();
     }
 
-    // UNO-BUG: over a StackPanel, the items presenter leaves the header and footer out of the width the presenter
-    // asks for. The presenter still lays the header and footer out either side of the tabs. The strip's extent then
-    // stops short by that width and clips the last tab. Observed in 6.6.166.
+    // THIRDPARTY-BUG: over a StackPanel, Uno's items presenter leaves the header and footer out of the width the
+    // presenter asks for. The presenter still lays the header and footer out either side of the tabs. The strip's
+    // extent then stops short by that width and clips the last tab. Observed in 6.6.166.
     /// <summary>
     /// Pads the tab list's items presenter by the width of the presenter's header and footer. The width the presenter
     /// asks for then covers everything the presenter lays out. The header and footer contain the ends of the strip's
@@ -733,9 +733,9 @@ public sealed partial class TabStripView : UserControl
         }
     }
 
-    // UNO-BUG: IsAddTabButtonVisible=False collapses the add button's presenter, and leaves the button itself at the
-    // declared 32px width. The strip still subtracts that width from the space the tabs get. Observed in 6.6.166, and
-    // unverified on the packaged Windows head.
+    // THIRDPARTY-BUG: in Uno, IsAddTabButtonVisible=False collapses the add button's presenter, and leaves the button
+    // itself at the declared 32px width. The strip still subtracts that width from the space the tabs get. Observed in
+    // 6.6.166, and unverified on the packaged Windows head.
     /// <summary>
     /// Clears the width the collapsed add button reserves in the strip, so the tabs get the whole strip.
     /// </summary>
@@ -815,7 +815,7 @@ public sealed partial class TabStripView : UserControl
         UpdateOverlays();
     }
 
-    // UNO-BUG: the tab strip's ScrollViewer scrolls horizontal wheel input the wrong way on macOS.
+    // THIRDPARTY-BUG: on macOS, Uno's ScrollViewer scrolls the tab strip's horizontal wheel input the wrong way.
     /// <summary>
     /// Takes over wheel scrolling of the strip on macOS. The handler sits inside the strip's ScrollViewer, on the
     /// presenter the wheel passes through first. The handler then sees each event before the ScrollViewer does.
