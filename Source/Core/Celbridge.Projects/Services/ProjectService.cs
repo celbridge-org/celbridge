@@ -20,8 +20,10 @@ internal class ProjectService : IProjectService
     private readonly IProjectDataFolderService _projectDataFolderService;
     private readonly ILocalFileSystem _fileSystem;
 
+#if DEBUG
     // Once set, the field stays set for the session. Every project then counts as trusted, and no trust is recorded.
     private bool _assumesTrusted;
+#endif
 
     public IProject? CurrentProject { get; private set; }
 
@@ -200,10 +202,12 @@ internal class ProjectService : IProjectService
 
     public async Task<bool> IsTrustedAsync(string projectFilePath)
     {
+#if DEBUG
         if (_assumesTrusted)
         {
             return true;
         }
+#endif
 
         return await _projectDataFolderService.IsTrustedAsync(projectFilePath);
     }

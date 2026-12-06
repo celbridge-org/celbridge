@@ -11,13 +11,12 @@ namespace Celbridge.UserInterface.Platform;
 /// applicationDidFinishLaunching:, so the method must be added to the delegate CLASS before the run loop
 /// starts (InstallOnDelegateClass, called from Program.Main), while the routing callback is wired up later
 /// once dependency injection exists (SetCallback). Paths that arrive before the callback is set are buffered
-/// and flushed to it. macOS-only.
+/// and flushed to it. No logger exists when the method is added. SetCallback logs a warning if the method
+/// could not be added. macOS-only.
 /// </summary>
 // UNO-BUG: Uno's macOS application delegate does not implement application:openURLs:.
 public static class MacOSFileActivation
 {
-    private const string LibObjC = "/usr/lib/libobjc.A.dylib";
-
     // Uno's application delegate class, whose only launch methods are applicationDidFinishLaunching: and the
     // terminate handlers, so it does not respond to the open-document event on its own.
     private const string DelegateClassName = "UNOApplicationDelegate";
@@ -26,30 +25,27 @@ public static class MacOSFileActivation
     // _cmd, and the two object arguments.
     private const string OpenURLsTypeEncoding = "v@:@@";
 
-    [DllImport(LibObjC, EntryPoint = "class_addMethod")]
-    [return: MarshalAs(UnmanagedType.I1)]
-    private static extern bool class_addMethod(IntPtr classHandle, IntPtr selector, IntPtr implementation, string types);
-
     private static readonly Lock _gate = new();
     private static readonly List<string> _bufferedFilePaths = new();
     private static Action<IReadOnlyList<string>>? _filesOpenedCallback;
+    private static bool _isInstalled;
 
     /// <summary>
     /// Adds application:openURLs: to Uno's application delegate class. Call before the app's run loop starts,
-    /// because macOS delivers the launch open event before applicationDidFinishLaunching:. Returns false off
-    /// macOS or when the delegate class is not yet registered.
+    /// because macOS delivers the launch open event before applicationDidFinishLaunching:. Does nothing off
+    /// macOS.
     /// </summary>
-    public static bool InstallOnDelegateClass()
+    public static void InstallOnDelegateClass()
     {
         if (!OperatingSystem.IsMacOS())
         {
-            return false;
+            return;
         }
 
         var delegateClass = GetClass(DelegateClassName);
         if (delegateClass == IntPtr.Zero)
         {
-            return false;
+            return;
         }
 
         var selector = GetSelector("application:openURLs:");
@@ -57,7 +53,7 @@ public static class MacOSFileActivation
         unsafe
         {
             var implementation = (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr, IntPtr, void>)&HandleOpenURLs;
-            return class_addMethod(delegateClass, selector, implementation, OpenURLsTypeEncoding);
+            _isInstalled = AddMethod(delegateClass, selector, implementation, OpenURLsTypeEncoding);
         }
     }
 
@@ -66,8 +62,16 @@ public static class MacOSFileActivation
     /// open event fires before dependency injection is ready, so its path is buffered until this is called.
     /// The callback runs on the main (UI) thread.
     /// </summary>
-    public static void SetCallback(Action<IReadOnlyList<string>> filesOpenedCallback)
+    public static void SetCallback(Action<IReadOnlyList<string>> filesOpenedCallback, Logging.ILogger logger)
     {
+        if (OperatingSystem.IsMacOS()
+            && !_isInstalled)
+        {
+            logger.LogWarning(
+                "Cannot open a file from the Finder: application:openURLs: was not added to the {ClassName} class",
+                DelegateClassName);
+        }
+
         List<string> pendingFilePaths;
         lock (_gate)
         {

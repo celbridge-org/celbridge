@@ -54,12 +54,6 @@
           </Grid>
         </DataTemplate>
       </GridView.ItemTemplate>
-      <GridView.ItemsPanel>
-        <ItemsPanelTemplate>
-          <!-- UNO-BUG: a virtualizing items panel realizes no containers on the Skia head, so use a plain one. -->
-          <StackPanel Orientation="Horizontal"/>
-        </ItemsPanelTemplate>
-      </GridView.ItemsPanel>
     </GridView>
 
     <!-- Template Description -->

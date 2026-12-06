@@ -1,3 +1,6 @@
+using Celbridge.FileSystem.Services;
+using Celbridge.Tests.Helpers;
+
 namespace Celbridge.Tests.FileSystem;
 
 /// <summary>
@@ -51,5 +54,34 @@ public class LocalFileSystemDeleteTests
         result.IsFailure.Should().BeTrue();
         result.FirstException.Should().BeAssignableTo<IOException>();
         Directory.Exists(folderPath).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task DeleteFolderAsync_RecursiveOnAMissingFolder_FailsWithoutRetrying()
+    {
+        var folderPath = Path.Combine(_root, "missing");
+        var logger = new RecordingLogger<LocalFileSystem>();
+        var fileSystem = new LocalFileSystem(logger);
+
+        var result = await fileSystem.DeleteFolderAsync(folderPath, recursive: true);
+
+        result.IsFailure.Should().BeTrue();
+        result.FirstException.Should().BeOfType<DirectoryNotFoundException>();
+        logger.EntriesAt(LogEntryLevel.Warning).Should().BeEmpty();
+        result.FirstErrorMessage.Should().Be($"Failed to delete: '{folderPath}'");
+    }
+
+    [Test]
+    public async Task DeleteFileAsync_InAMissingFolder_FailsWithoutRetrying()
+    {
+        var filePath = Path.Combine(_root, "missing", "file.txt");
+        var logger = new RecordingLogger<LocalFileSystem>();
+        var fileSystem = new LocalFileSystem(logger);
+
+        var result = await fileSystem.DeleteFileAsync(filePath);
+
+        result.IsFailure.Should().BeTrue();
+        result.FirstException.Should().BeOfType<DirectoryNotFoundException>();
+        logger.EntriesAt(LogEntryLevel.Warning).Should().BeEmpty();
     }
 }

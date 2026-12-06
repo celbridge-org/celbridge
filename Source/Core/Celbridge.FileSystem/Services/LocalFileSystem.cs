@@ -344,7 +344,8 @@ public sealed class LocalFileSystem : ILocalFileSystem
             _logger,
             operationLabel: "Delete",
             path: path,
-            operation: () => RunOnWorkerThreadAsync(() => File.Delete(path))).ConfigureAwait(false);
+            operation: () => RunOnWorkerThreadAsync(() => File.Delete(path)),
+            shouldRetry: exception => IsTransientDeleteIOException(exception, System.IO.Path.GetDirectoryName(path) ?? path)).ConfigureAwait(false);
 
         return runResult.IsSuccess ? Result.Ok() : Result.Fail(runResult);
     }
@@ -355,7 +356,8 @@ public sealed class LocalFileSystem : ILocalFileSystem
             _logger,
             operationLabel: "Delete",
             path: path,
-            operation: () => RunOnWorkerThreadAsync(() => DeleteFolder(path, recursive))).ConfigureAwait(false);
+            operation: () => RunOnWorkerThreadAsync(() => DeleteFolder(path, recursive)),
+            shouldRetry: exception => IsTransientDeleteIOException(exception, path)).ConfigureAwait(false);
 
         return runResult.IsSuccess ? Result.Ok() : Result.Fail(runResult);
     }
@@ -492,6 +494,15 @@ public sealed class LocalFileSystem : ILocalFileSystem
     {
         return ex is not FileNotFoundException
             and not DirectoryNotFoundException;
+    }
+
+    // Another process can remove part of a folder during a delete, which then fails with a missing-folder error.
+    // A retry deletes what is left. Once the folder is gone, a retry has nothing to delete. The folder is the one
+    // being deleted, or the one that contains the file being deleted.
+    private static bool IsTransientDeleteIOException(IOException ex, string folderPath)
+    {
+        return ex is not DirectoryNotFoundException
+            || Directory.Exists(folderPath);
     }
 
     // The walk answers for the link itself: its length is the path it holds, and its target may be gone.

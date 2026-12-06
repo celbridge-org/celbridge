@@ -14,8 +14,6 @@ namespace Celbridge.UserInterface.Platform;
 // raises AppWindow.Closing, and nothing can defer the termination.
 public static class MacOSApplicationTermination
 {
-    private const string LibObjC = "/usr/lib/libobjc.A.dylib";
-
     private const string DelegateClassName = "UNOApplicationDelegate";
 
     // Objective-C type encoding for -(NSApplicationTerminateReply)applicationShouldTerminate:(id)sender: an
@@ -26,42 +24,37 @@ public static class MacOSApplicationTermination
     private const nuint TerminateNow = 1;
     private const nuint TerminateLater = 2;
 
-    [DllImport(LibObjC, EntryPoint = "class_replaceMethod")]
-    private static extern IntPtr class_replaceMethod(IntPtr classHandle, IntPtr selector, IntPtr implementation, string types);
-
     // Used only on the main thread, where AppKit asks and where this class answers.
     private static Func<Task?>? _prepareToTerminate;
 
     /// <summary>
     /// Calls prepareToTerminate each time macOS is about to terminate the application. The callback returns
     /// null if the application can terminate now. Otherwise it returns the work to finish first, and the
-    /// application terminates when that work completes. Returns false off macOS, or when Uno's application
-    /// delegate class is not registered.
+    /// application terminates when that work completes. Does nothing off macOS.
     /// </summary>
-    public static bool Install(Func<Task?> prepareToTerminate)
+    public static void Install(Func<Task?> prepareToTerminate, Logging.ILogger logger)
     {
         if (!OperatingSystem.IsMacOS())
         {
-            return false;
+            return;
         }
 
         var delegateClass = GetClass(DelegateClassName);
         if (delegateClass == IntPtr.Zero)
         {
-            return false;
+            logger.LogWarning(
+                "Cannot finish work before macOS terminates the application: Uno no longer registers a {ClassName} class",
+                DelegateClassName);
+            return;
         }
 
         _prepareToTerminate = prepareToTerminate;
 
-        var selector = GetSelector("applicationShouldTerminate:");
-
         unsafe
         {
             var implementation = (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr, nuint>)&HandleShouldTerminate;
-            class_replaceMethod(delegateClass, selector, implementation, ShouldTerminateTypeEncoding);
+            ReplaceMethod(delegateClass, "applicationShouldTerminate:", implementation, ShouldTerminateTypeEncoding);
         }
-
-        return true;
     }
 
     // AppKit calls this on the main thread. A managed exception must never unwind into AppKit. If anything

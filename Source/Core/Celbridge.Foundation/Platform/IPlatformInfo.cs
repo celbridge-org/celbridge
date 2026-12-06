@@ -128,12 +128,6 @@ public interface IPlatformInfo
     /// </summary>
     bool RequiresNonVirtualizingTabStrip { get; }
 
-    /// <summary>
-    /// Whether the editing keys the input pipeline diverts away from the native first responder must be
-    /// routed back to it, and the already-handled remainder absorbed before the platform sounds the system
-    /// beep on them. True on macOS.
-    /// </summary>
-    bool RequiresMacOSKeyCommandRouting { get; }
 
     /// <summary>
     /// Whether a hosted web view takes keyboard focus in the native responder chain without moving managed

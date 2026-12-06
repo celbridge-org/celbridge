@@ -61,15 +61,6 @@ public interface IWebViewFocusRegistry
     void FocusFocusedSurface();
 
     /// <summary>
-    /// Delivers a native key event to the focused surface's web view, bypassing the managed pipeline.
-    /// Used for editing-command keys (Backspace, Enter, the arrows) that the platform routes into its own
-    /// command handling instead of the first responder while a hosted surface holds focus. Returns false
-    /// when no hosted surface holds focus. It also returns false when a web view has already received the
-    /// event, so a page never gets the same key twice. macOS-only, like TryHandleTabKey.
-    /// </summary>
-    bool TryForwardKeyEvent(IntPtr nativeKeyEvent);
-
-    /// <summary>
     /// Handles a Tab or Shift+Tab press while a hosted surface holds focus. The focused surface's edit target
     /// acts on it first, and if it does not take the key the key goes to the native web view instead. Returns
     /// false when no hosted surface holds focus, letting normal focus navigation proceed. macOS-only.

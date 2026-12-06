@@ -111,17 +111,17 @@ public static partial class MacOSWebViewInterop
         "_setPageVisibilityBasedProcessSuppressionEnabled:"
     ];
 
-    /// <summary>
-    /// Walks CoreWebView2._nativeWebView and its _webview field to recover the native WKWebView
-    /// pointer. Returns false with the type name walked through in 'detail' when the shape does not
-    /// match the validated Uno runtime (the signal that the version pin needs re-verification).
-    /// </summary>
-    // Resolved once: the walk runs on every diagnostic line, and both fields are fixed for the process.
+    // Resolved once: the lookup runs on every diagnostic line, and both members are fixed for the process.
     private static readonly FieldInfo? NativeWebViewField =
         typeof(CoreWebView2).GetField("_nativeWebView", BindingFlags.NonPublic | BindingFlags.Instance);
 
-    private static readonly ConditionalWeakTable<Type, FieldInfo?> WebViewFieldsByType = new();
+    private static readonly ConditionalWeakTable<Type, PropertyInfo?> NativeHandlePropertiesByType = new();
 
+    /// <summary>
+    /// Recovers the native WKWebView pointer of a CoreWebView2. It reads the private _nativeWebView field,
+    /// then the NativeHandle property of that field's value. Returns false when either member is missing,
+    /// with the type it read in 'detail'. A missing member means the Uno version changed these internals.
+    /// </summary>
     public static bool TryGetNativeWebViewHandle(CoreWebView2 coreWebView, out IntPtr handle, out string detail)
     {
         handle = IntPtr.Zero;
@@ -143,26 +143,32 @@ public static partial class MacOSWebViewInterop
         var nativeWebViewType = nativeWebView.GetType();
         detail = nativeWebViewType.FullName ?? nativeWebViewType.Name;
 
-        // _webview is an Uno-internal field, so its name is coupled to the Uno runtime version: re-verify it
-        // on an Uno bump. A mismatch returns false with the walked type name in 'detail' rather than crashing.
-        var webViewField = WebViewFieldsByType.GetValue(
+        // NativeHandle belongs to an Uno-internal type, so its name is coupled to the Uno runtime version:
+        // re-verify it on an Uno bump. A mismatch returns false with the walked type name in 'detail'.
+        var nativeHandleProperty = NativeHandlePropertiesByType.GetValue(
             nativeWebViewType,
-            type => FindFieldInHierarchy(type, "_webview"));
+            type => type.GetProperty("NativeHandle", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance));
 
-        if (webViewField is null)
+        if (nativeHandleProperty is null)
         {
-            detail += " (no _webview field)";
+            detail += " (no NativeHandle property)";
             return false;
         }
 
-        var webViewValue = webViewField.GetValue(nativeWebView);
-        if (webViewValue is null)
+        if (nativeHandleProperty.PropertyType != typeof(IntPtr))
         {
-            detail += " (_webview value null)";
+            detail += $" (NativeHandle is {nativeHandleProperty.PropertyType.Name})";
             return false;
         }
 
-        handle = (IntPtr)webViewValue;
+        var nativeHandleValue = nativeHandleProperty.GetValue(nativeWebView);
+        if (nativeHandleValue is null)
+        {
+            detail += " (NativeHandle value null)";
+            return false;
+        }
+
+        handle = (IntPtr)nativeHandleValue;
         return handle != IntPtr.Zero;
     }
 
@@ -177,70 +183,17 @@ public static partial class MacOSWebViewInterop
 
     /// <summary>
     /// Retains the native WKWebView for the lifetime of the process and keeps it schedulable while hidden.
-    /// Uno's MacOSNativeElement calls uno_native_dispose on every Unloaded event, which drops the native
-    /// side's owning reference while managed code keeps the raw handle. A later reattach or message then
-    /// crashes on the freed view. Pinning the view turns those touches into calls on a live object. The
-    /// WebContent renderer is still reclaimed by CloseNativeWebView, so what leaks is the view shell only.
-    /// Each call takes another retain, so pin each view only once. Returns the background page activity
-    /// preferences applied to the view.
+    /// Uno frees the native view once its managed element is collected. This class keys its tables by the
+    /// raw handle, and a late callback or message can still name a collected element's view. Pinning the
+    /// view turns those touches into calls on a live object. The WebContent renderer is still reclaimed by
+    /// CloseNativeWebView, so what leaks is the view shell only. Each call takes another retain, so pin each
+    /// view only once. Returns the background page activity preferences applied to the view.
     /// </summary>
-    // UNO-BUG: MacOSNativeElement disposes the native view on Unloaded while the handle stays in use.
     public static IReadOnlyList<string> RetainNativeWebView(IntPtr webView)
     {
         SendMessage(webView, GetSelector("retain"));
 
         return EnableBackgroundPageActivity(webView);
-    }
-
-    // Uno's own dispose, which the hook runs once the view is out of its superview. Set once, on the main
-    // thread.
-    private static IntPtr _originalDispose;
-
-    /// <summary>
-    /// Lets a page go on loading when its web view leaves the visual tree. Returns false when Uno's web view
-    /// class, or its dispose method, cannot be found. Safe to call more than once.
-    /// </summary>
-    // UNO-BUG: MacOSNativeElement disposes the native view on every Unloaded, and UNOWebView's dispose stops
-    // loading when the view is still in a superview. A document sent to a background tab while its page
-    // loads is left blank for good.
-    public static unsafe bool KeepLoadingWhenDetached()
-    {
-        if (_originalDispose != IntPtr.Zero)
-        {
-            return true;
-        }
-
-        var webViewClass = GetClass("UNOWebView");
-        if (webViewClass == IntPtr.Zero ||
-            class_getInstanceMethod(webViewClass, GetSelector("dispose")) == IntPtr.Zero)
-        {
-            return false;
-        }
-
-        _originalDispose = HookMethod(
-            webViewClass,
-            "dispose",
-            (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, void>)&DisposeHook,
-            "v@:");
-
-        return _originalDispose != IntPtr.Zero;
-    }
-
-    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-    private static unsafe void DisposeHook(IntPtr self, IntPtr selector)
-    {
-        // Never let an exception unwind into AppKit.
-        try
-        {
-            // Uno's dispose stops loading only for a view that is still in a superview, so taking the view out
-            // first leaves its load running. Uno's dispose would remove it from the superview anyway.
-            SendMessage(self, GetSelector("removeFromSuperview"));
-
-            ((delegate* unmanaged[Cdecl]<IntPtr, IntPtr, void>)_originalDispose)(self, selector);
-        }
-        catch
-        {
-        }
     }
 
     /// <summary>
@@ -680,20 +633,6 @@ public static partial class MacOSWebViewInterop
     }
 
     /// <summary>
-    /// Removes Uno's script message handler from the native webview's userContentController. Uno adds it
-    /// on every Loaded and removes it on no path, so WebKit raises an uncatchable NSInvalidArgumentException
-    /// the second time a WebView2 enters the visual tree. Calling this on Unloaded keeps the pair balanced.
-    /// </summary>
-    public static void RemoveUnoScriptMessageHandler(IntPtr webView)
-    {
-        var configuration = SendMessage(webView, GetSelector("configuration"));
-        var userContentController = SendMessage(configuration, GetSelector("userContentController"));
-
-        var handlerName = CreateNSString(UnoScriptMessageHandlerName);
-        SendMessage(userContentController, GetSelector("removeScriptMessageHandlerForName:"), handlerName);
-    }
-
-    /// <summary>
     /// Calls -[WKWebView findString:withConfiguration:completionHandler:] (macOS 11+), which selects and
     /// scrolls to a match but draws no UI of its own. The configuration carries the direction, case
     /// sensitivity, and wrap behaviour. onResult receives WKFindResult.matchFound (there is no free match
@@ -1080,22 +1019,6 @@ public static partial class MacOSWebViewInterop
         {
             // Swallow: a throw here would unwind through WebKit and crash the process.
         }
-    }
-
-    private static FieldInfo? FindFieldInHierarchy(Type? type, string fieldName)
-    {
-        while (type is not null)
-        {
-            var field = type.GetField(fieldName, BindingFlags.NonPublic | BindingFlags.Instance);
-            if (field is not null)
-            {
-                return field;
-            }
-
-            type = type.BaseType;
-        }
-
-        return null;
     }
 
     [StructLayout(LayoutKind.Sequential)]

@@ -177,7 +177,6 @@ public sealed partial class TabStripView : UserControl
     public void RemoveTab(object tab)
     {
         StripTabView.TabItems.Remove(tab);
-        DetachStrandedContainer(tab);
 
         // A removed tab is never restored, and holding it would keep the tab's content alive.
         if (ReferenceEquals(_selectedTab, tab))
@@ -208,7 +207,6 @@ public sealed partial class TabStripView : UserControl
 
         bool wasSelected = ReferenceEquals(StripTabView.SelectedItem, tab);
         tabItems.RemoveAt(currentIndex);
-        DetachStrandedContainer(tab);
         tabItems.Insert(targetIndex, tab);
 
         if (wasSelected)
@@ -517,24 +515,6 @@ public sealed partial class TabStripView : UserControl
         element.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
 
         return element.DesiredSize.Width;
-    }
-
-    // UNO-BUG: TabItems.Remove strands the removed tab's container.
-    /// <summary>
-    /// Detaches a removed tab's container from this strip's items panel. On the Skia head, TabItems.Remove can leave
-    /// the container parented to the panel, seen when it was the selected or last tab. Adding the tab to another
-    /// strip then leaves its header blank until some later reorder rebuilds the panel.
-    /// </summary>
-    private void DetachStrandedContainer(object tab)
-    {
-        var tabList = VisualTree.FindDescendant<ListViewBase>(StripTabView);
-        var itemsPanel = tabList?.ItemsPanelRoot;
-        if (tab is UIElement tabElement
-            && itemsPanel is not null
-            && itemsPanel.Children.Contains(tabElement))
-        {
-            itemsPanel.Children.Remove(tabElement);
-        }
     }
 
     /// <summary>

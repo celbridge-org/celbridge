@@ -45,23 +45,23 @@ public static partial class MacOSWebViewInterop
 
         var webViewClass = GetClass("UNOWebView");
         if (webViewClass == IntPtr.Zero ||
-            class_getInstanceMethod(webViewClass, BeginDeferringSelector) == IntPtr.Zero ||
-            class_getInstanceMethod(webViewClass, EndDeferringSelector) == IntPtr.Zero ||
-            class_getInstanceMethod(webViewClass, GetSelector("removeFromSuperview")) == IntPtr.Zero ||
-            class_getInstanceMethod(webViewClass, GetSelector("viewDidMoveToWindow")) == IntPtr.Zero)
+            GetInstanceMethod(webViewClass, BeginDeferringSelector) == IntPtr.Zero ||
+            GetInstanceMethod(webViewClass, EndDeferringSelector) == IntPtr.Zero ||
+            GetInstanceMethod(webViewClass, GetSelector("removeFromSuperview")) == IntPtr.Zero ||
+            GetInstanceMethod(webViewClass, GetSelector("viewDidMoveToWindow")) == IntPtr.Zero)
         {
             return false;
         }
 
         _isDeferringInWindowChanges = true;
 
-        _originalRemoveFromSuperview = HookMethod(
+        _originalRemoveFromSuperview = ReplaceMethod(
             webViewClass,
             "removeFromSuperview",
             (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, void>)&RemoveFromSuperviewHook,
             "v@:");
 
-        _originalViewDidMoveToWindow = HookMethod(
+        _originalViewDidMoveToWindow = ReplaceMethod(
             webViewClass,
             "viewDidMoveToWindow",
             (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, void>)&ViewDidMoveToWindowHook,

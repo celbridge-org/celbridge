@@ -19,6 +19,8 @@ internal sealed class WindowPlacement : IWindowPlacement
         _logger = logger;
     }
 
+    public bool HasMaximizedState => !OperatingSystem.IsMacOS();
+
     public RectInt32 GetBounds(AppWindow appWindow)
     {
         if (OperatingSystem.IsMacOS()
@@ -72,6 +74,22 @@ internal sealed class WindowPlacement : IWindowPlacement
         var frame = WindowPlacementPolicy.ComposeDefaultBounds(workArea, minimumSize);
         MacOSWindowInterop.SetMainWindowFrame(frame);
         LogPlacement("Placed", frame);
+    }
+
+    public void RefreshContentSize(AppWindow appWindow)
+    {
+        if (!OperatingSystem.IsMacOS()
+            || !MacOSWindowInterop.TryGetMainWindowFrame(out var frame))
+        {
+            return;
+        }
+
+        // The content follows the window only when the window's size changes, so the frame is set one point
+        // shorter and then set back.
+        var shorterFrame = frame;
+        shorterFrame.Height -= 1;
+        MacOSWindowInterop.SetMainWindowFrame(shorterFrame);
+        MacOSWindowInterop.SetMainWindowFrame(frame);
     }
 
     private void LogPlacement(string verb, RectInt32 frame)

@@ -196,7 +196,8 @@ public partial class App : Application
         // run loop, since macOS delivers the launch open event before this runs). Now that DI exists, wire the
         // routing callback and flush any file path that arrived during launch. Does nothing on the non-macOS
         // Skia heads.
-        Celbridge.UserInterface.Platform.MacOSFileActivation.SetCallback(appActivationService.OnFilesActivated);
+        var activationLogger = Host.Services.GetRequiredService<Logging.ILogger<App>>();
+        Celbridge.UserInterface.Platform.MacOSFileActivation.SetCallback(appActivationService.OnFilesActivated, activationLogger);
 #endif
         await Task.CompletedTask;
 
@@ -265,16 +266,19 @@ public partial class App : Application
 
         // Quit in the Dock and a logout skip the Closing event above. This runs the same exit for them. No-op
         // off macOS.
-        Celbridge.UserInterface.Platform.MacOSApplicationTermination.Install(() =>
-        {
-            var applicationShell = Host.Services.GetRequiredService<IApplicationShell>();
-            if (applicationShell.IsReadyToClose)
+        var terminationLogger = Host.Services.GetRequiredService<Logging.ILogger<App>>();
+        Celbridge.UserInterface.Platform.MacOSApplicationTermination.Install(
+            () =>
             {
-                return null;
-            }
+                var applicationShell = Host.Services.GetRequiredService<IApplicationShell>();
+                if (applicationShell.IsReadyToClose)
+                {
+                    return null;
+                }
 
-            return applicationShell.ExitApplicationAsync();
-        });
+                return applicationShell.ExitApplicationAsync();
+            },
+            terminationLogger);
 
         MainWindow.Closed += (s, e) =>
         {

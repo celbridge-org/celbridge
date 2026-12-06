@@ -13,17 +13,7 @@ namespace Celbridge.UserInterface.Platform;
 /// </summary>
 internal static class MacOSWebViewInputSuppressor
 {
-    private const string LibObjC = "/usr/lib/libobjc.A.dylib";
     private const string HostedWebViewClassName = "UNOWebView";
-
-    [DllImport(LibObjC)]
-    private static extern IntPtr class_getInstanceMethod(IntPtr classHandle, IntPtr selector);
-
-    [DllImport(LibObjC)]
-    private static extern IntPtr method_getImplementation(IntPtr method);
-
-    [DllImport(LibObjC)]
-    private static extern IntPtr method_setImplementation(IntPtr method, IntPtr implementation);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct CGPoint
@@ -68,7 +58,7 @@ internal static class MacOSWebViewInputSuppressor
             return;
         }
 
-        var method = class_getInstanceMethod(hostedWebViewClass, GetSelector("hitTest:"));
+        var method = GetInstanceMethod(hostedWebViewClass, GetSelector("hitTest:"));
         if (method == IntPtr.Zero)
         {
             logger.LogWarning("Cannot suppress WebView input under overlays: hitTest: was not resolved");
@@ -80,10 +70,10 @@ internal static class MacOSWebViewInputSuppressor
 
         // Captured before the hook is installed, so the hook can never run without something to call.
         _originalHitTest = Marshal.GetDelegateForFunctionPointer<OriginalHitTest>(
-            method_getImplementation(method));
+            GetMethodImplementation(method));
 
         var hook = (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, CGPoint, IntPtr>)&HitTestHook;
-        method_setImplementation(method, hook);
+        SetMethodImplementation(method, hook);
     }
 
     /// <summary>

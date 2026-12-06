@@ -86,19 +86,6 @@ internal static class MacOSKeyEventMonitor
 
             bool isTab = keyCode == TabKeyCode;
             bool isCommand = (modifierFlags & MacOSKeyboardModifiers.CommandFlag) != 0;
-            bool isControl = (modifierFlags & MacOSKeyboardModifiers.ControlFlag) != 0;
-
-            // UNO-BUG: a Control chord reaching a focused text control is typed as the control character it
-            // produces, so Control+G puts an invisible U+0007 in the box. No text control acts on one, so the
-            // chord is swallowed. A web surface keeps its Control chords, since a page or a terminal may bind
-            // them.
-            if (isControl
-                && _webViewFocusRegistry?.HasFocusedSurface != true
-                && _textControlEditing?.IsTextControlFocused == true
-                && MacOSControlChords.TypesControlCharacter(modifierFlags, keyCode, ReadEventCharacters(nsEvent)))
-            {
-                return IntPtr.Zero;
-            }
 
             // Pass through anything that is neither Tab nor a Command chord before touching focus.
             if (!isTab
@@ -144,7 +131,7 @@ internal static class MacOSKeyEventMonitor
             if (_focusService?.FocusedPanel != FocusPanelId.Documents
                 || IsDialogOpen())
             {
-                return ReleaseCommandChord(nsEvent, modifierFlags);
+                return nsEvent;
             }
 
             if (isTab)
@@ -193,10 +180,10 @@ internal static class MacOSKeyEventMonitor
                     return IntPtr.Zero;
                 }
 
-                return ReleaseCommandChord(nsEvent, modifierFlags);
+                return nsEvent;
             }
 
-            return ReleaseCommandChord(nsEvent, modifierFlags);
+            return nsEvent;
         }
         catch (Exception exception)
         {
@@ -247,49 +234,6 @@ internal static class MacOSKeyEventMonitor
             _textControlEditing,
             _commandService,
             IsDialogOpen()) != EditRouting.ResponderChain;
-    }
-
-    // UNO-BUG: a Command chord reaching a focused text control is typed as its character rather than
-    // recognised as a shortcut, so Cmd+X puts an "x" in the box.
-    // Hands a Command chord no owner claimed back to AppKit, unless a managed text control holds the
-    // keyboard and the chord names a character. Offering it to the menubar is the key-equivalent phase
-    // AppKit would have run next, and the chord is swallowed either way.
-    private static IntPtr ReleaseCommandChord(IntPtr nsEvent, ulong modifierFlags)
-    {
-        if (!IsPlainCommandChord(modifierFlags)
-            || !NamesCharacter(nsEvent)
-            || _textControlEditing?.IsTextControlFocused != true)
-        {
-            return nsEvent;
-        }
-
-        TryPerformMenuKeyEquivalent(nsEvent);
-        return IntPtr.Zero;
-    }
-
-    // Whether the chord's key produces a character. AppKit reports the arrows and the function keys in the
-    // Unicode private use area and the editing keys as control characters, and a chord over one of those
-    // carries an AppKit command the focused control still needs: Command and an arrow are how macOS names
-    // the ends of a line and of the document.
-    private static bool NamesCharacter(IntPtr nsEvent)
-    {
-        var characters = ReadNSString(SendMessage(nsEvent, GetSelector("charactersIgnoringModifiers")));
-        if (characters.Length != 1)
-        {
-            return false;
-        }
-
-        var character = characters[0];
-
-        return character >= ' '
-            && character != '\u007F'
-            && character is < '\uF700' or > '\uF8FF';
-    }
-
-    // The characters the key types with its modifiers applied, which for a Control chord is a control character.
-    private static string ReadEventCharacters(IntPtr nsEvent)
-    {
-        return ReadNSString(SendMessage(nsEvent, GetSelector("characters")));
     }
 
     // Whether a modal dialog holds the keyboard. Acquired here rather than injected at Start, so the

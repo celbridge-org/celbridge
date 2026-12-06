@@ -16,6 +16,9 @@
     <ApplicationDisplayVersion>1.10.0</ApplicationDisplayVersion>
     <ApplicationVersion>$(ApplicationDisplayVersion)</ApplicationVersion>
     <Version>$(ApplicationDisplayVersion)</Version>
+    <!-- Uno's dev server package leaves the version attributes out of a Debug build's assembly, for Hot Reload.
+         The application reads its version from the assembly version, so keep that one attribute. -->
+    <GenerateAssemblyVersionAttribute>true</GenerateAssemblyVersionAttribute>
     <ApplicationPublisher>An Tulcha</ApplicationPublisher>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <SelfContained>true</SelfContained>
@@ -23,7 +26,6 @@
 
     <UnoFeatures>
       CSharpMarkup;
-      Lottie;
       Hosting;
       Toolkit;
       Logging;

@@ -3,6 +3,7 @@ using Celbridge.Platform;
 using Celbridge.Settings;
 using Celbridge.UserInterface.Helpers.FullScreen;
 using Celbridge.Utilities;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Windows.Graphics;
 
@@ -82,18 +83,13 @@ public sealed class WindowStateHelper
 
             ApplyMinimumWindowSize();
 
-            // This is a "best-effort" restore. If it doesn't work, the default window state will be applied automatically.
-            TryRestoreWindowState();
+            // Place the window before the window shows.
+            ApplySavedWindowState();
 
-            if (_settingsService.Get(SettingCatalog.Window.IsMaximized))
-            {
-                _overlappedPresenter.Maximize();
-            }
-
-            PublishMaximizedState();
-
-            // Track window state changes
-            _appWindow.Changed += OnAppWindowChanged;
+            // UNO-BUG: At startup Uno's render thread queues the window's creation size for this thread. The
+            // queued size arrives after launch, and replaces the content size set during launch. Not reported.
+            // The content size is refreshed at low priority, after the queued size.
+            mainWindow.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, CompleteWindowRestore);
 
             // Move the window into or out of fullscreen when the app asks
             _messengerService.Register<FullScreenRequestedMessage>(this, OnFullScreenRequested);
@@ -108,6 +104,45 @@ public sealed class WindowStateHelper
             return Result.Fail("Exception occurred during WindowStateHelper initialization")
                 .WithException(ex);
         }
+    }
+
+    private void ApplySavedWindowState()
+    {
+        if (_appWindow == null || _overlappedPresenter == null)
+        {
+            return;
+        }
+
+        try
+        {
+            // A failed restore leaves the window in its default state.
+            TryRestoreWindowState();
+
+            if (_windowPlacement.HasMaximizedState
+                && _settingsService.Get(SettingCatalog.Window.IsMaximized))
+            {
+                _overlappedPresenter.Maximize();
+            }
+
+            PublishMaximizedState();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to restore the window state");
+        }
+    }
+
+    private void CompleteWindowRestore()
+    {
+        if (_appWindow == null)
+        {
+            return;
+        }
+
+        _windowPlacement.RefreshContentSize(_appWindow);
+
+        // Window changes are saved from here on.
+        _appWindow.Changed += OnAppWindowChanged;
     }
 
     private void OnFullScreenRequested(object recipient, FullScreenRequestedMessage message)
@@ -361,13 +396,16 @@ public sealed class WindowStateHelper
                 var presenter = sender.Presenter as OverlappedPresenter;
                 if (presenter != null)
                 {
-                    bool isMaximized = presenter.State == OverlappedPresenterState.Maximized;
+                    bool isMaximized = _windowPlacement.HasMaximizedState
+                        && presenter.State == OverlappedPresenterState.Maximized;
                     _settingsService.Set(SettingCatalog.Window.IsMaximized, isMaximized);
 
                     // Only save bounds when not maximized or minimized
                     // Also skip if we're transitioning from fullscreen to avoid saving fullscreen
                     // dimensions (happens when the user drags the window out of fullscreen)
-                    if (presenter.State == OverlappedPresenterState.Restored && 
+                    bool isMinimized = presenter.State == OverlappedPresenterState.Minimized;
+                    if (!isMaximized &&
+                        !isMinimized &&
                         !_isTransitioningFromFullscreen)
                     {
                         SaveWindowBounds();

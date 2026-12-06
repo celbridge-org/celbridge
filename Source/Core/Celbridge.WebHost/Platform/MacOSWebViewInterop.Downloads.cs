@@ -73,25 +73,6 @@ public static partial class MacOSWebViewInterop
     private static extern void _Block_release(IntPtr block);
 
     [DllImport(LibObjC)]
-    private static extern IntPtr class_getInstanceMethod(IntPtr classHandle, IntPtr selector);
-
-    [DllImport(LibObjC)]
-    private static extern IntPtr method_getImplementation(IntPtr method);
-
-    [DllImport(LibObjC)]
-    private static extern IntPtr method_setImplementation(IntPtr method, IntPtr implementation);
-
-    [DllImport(LibObjC)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    private static extern bool class_addMethod(IntPtr classHandle, IntPtr selector, IntPtr implementation, string types);
-
-    [DllImport(LibObjC)]
-    private static extern IntPtr objc_allocateClassPair(IntPtr superclass, string name, nuint extraBytes);
-
-    [DllImport(LibObjC)]
-    private static extern void objc_registerClassPair(IntPtr classHandle);
-
-    [DllImport(LibObjC)]
     private static extern IntPtr objc_getProtocol(string name);
 
     [DllImport(LibObjC)]
@@ -271,25 +252,25 @@ public static partial class MacOSWebViewInterop
 
     private static unsafe void InstallDownloadHooks(IntPtr delegateClass)
     {
-        _originalDecidePolicyForNavigationAction = HookMethod(
+        _originalDecidePolicyForNavigationAction = ReplaceMethod(
             delegateClass,
             "webView:decidePolicyForNavigationAction:decisionHandler:",
             (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr, IntPtr, IntPtr, void>)&DecidePolicyForNavigationActionHook,
             "v@:@@@?");
 
-        _originalDecidePolicyForNavigationResponse = HookMethod(
+        _originalDecidePolicyForNavigationResponse = ReplaceMethod(
             delegateClass,
             "webView:decidePolicyForNavigationResponse:decisionHandler:",
             (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr, IntPtr, IntPtr, void>)&DecidePolicyForNavigationResponseHook,
             "v@:@@@?");
 
-        _originalNavigationActionDidBecomeDownload = HookMethod(
+        _originalNavigationActionDidBecomeDownload = ReplaceMethod(
             delegateClass,
             "webView:navigationAction:didBecomeDownload:",
             (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr, IntPtr, IntPtr, void>)&NavigationActionDidBecomeDownloadHook,
             "v@:@@@");
 
-        _originalNavigationResponseDidBecomeDownload = HookMethod(
+        _originalNavigationResponseDidBecomeDownload = ReplaceMethod(
             delegateClass,
             "webView:navigationResponse:didBecomeDownload:",
             (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr, IntPtr, IntPtr, void>)&NavigationResponseDidBecomeDownloadHook,
@@ -297,34 +278,11 @@ public static partial class MacOSWebViewInterop
 
         // Private SPI: WebKit hands a download the user starts from the page's context menu to the
         // navigation delegate through this, when the delegate implements it.
-        _originalContextMenuDidCreateDownload = HookMethod(
+        _originalContextMenuDidCreateDownload = ReplaceMethod(
             delegateClass,
             "_webView:contextMenuDidCreateDownload:",
             (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr, IntPtr, void>)&ContextMenuDidCreateDownloadHook,
             "v@:@@");
-    }
-
-    // Adds the hook to the class, or puts it in place of the class's own implementation, and returns the
-    // implementation the class had before, which is zero when it did not respond to the selector at all.
-    private static IntPtr HookMethod(IntPtr targetClass, string selectorName, IntPtr hook, string typeEncoding)
-    {
-        var selector = GetSelector(selectorName);
-        var method = class_getInstanceMethod(targetClass, selector);
-        var originalImplementation = method == IntPtr.Zero
-            ? IntPtr.Zero
-            : method_getImplementation(method);
-
-        // Adding fails only where the class defines the method itself. An inherited implementation is left
-        // on the superclass, and the hook falls back to it.
-        if (class_addMethod(targetClass, selector, hook, typeEncoding) ||
-            method == IntPtr.Zero)
-        {
-            return originalImplementation;
-        }
-
-        method_setImplementation(method, hook);
-
-        return originalImplementation;
     }
 
     private static unsafe void EnsureDownloadDelegate()
@@ -334,22 +292,22 @@ public static partial class MacOSWebViewInterop
             return;
         }
 
-        var delegateClass = objc_allocateClassPair(GetClass("NSObject"), "CelbridgeDownloadDelegate", 0);
+        var delegateClass = AllocateClassPair(GetClass("NSObject"), "CelbridgeDownloadDelegate", 0);
         if (delegateClass != IntPtr.Zero)
         {
-            class_addMethod(
+            AddMethod(
                 delegateClass,
                 GetSelector("download:decideDestinationUsingResponse:suggestedFilename:completionHandler:"),
                 (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr, IntPtr, IntPtr, IntPtr, void>)&DecideDownloadDestinationHook,
                 "v@:@@@@?");
 
-            class_addMethod(
+            AddMethod(
                 delegateClass,
                 GetSelector("downloadDidFinish:"),
                 (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr, void>)&DownloadDidFinishHook,
                 "v@:@");
 
-            class_addMethod(
+            AddMethod(
                 delegateClass,
                 GetSelector("download:didFailWithError:resumeData:"),
                 (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr, IntPtr, IntPtr, void>)&DownloadDidFailHook,
@@ -361,7 +319,7 @@ public static partial class MacOSWebViewInterop
                 class_addProtocol(delegateClass, downloadDelegateProtocol);
             }
 
-            objc_registerClassPair(delegateClass);
+            RegisterClassPair(delegateClass);
         }
         else
         {

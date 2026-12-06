@@ -44,13 +44,7 @@ public static class PlatformServiceConfiguration
         // OS.
         services.AddSingleton<IWindowPlacement, WindowPlacement>();
 
-        // Both heads broadcast window activation identically, but the state enum on the activation event
-        // args differs: WindowActivationState on the packaged head, CoreWindowActivationState on Skia.
-#if WINDOWS
         services.AddSingleton<IWindowActivationMonitor, WindowActivationMonitor>();
-#else
-        services.AddSingleton<IWindowActivationMonitor, SkiaWindowActivationMonitor>();
-#endif
 
         // The application toolbar is hosted inside the custom title bar on the packaged Windows head and
         // directly beneath the native title bar on the Skia desktop heads.

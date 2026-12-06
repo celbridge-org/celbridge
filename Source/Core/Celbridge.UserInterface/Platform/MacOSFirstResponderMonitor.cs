@@ -17,17 +17,6 @@ namespace Celbridge.UserInterface.Platform;
 /// </summary>
 internal static class MacOSFirstResponderMonitor
 {
-    private const string LibObjC = "/usr/lib/libobjc.A.dylib";
-
-    [DllImport(LibObjC)]
-    private static extern IntPtr class_getInstanceMethod(IntPtr classHandle, IntPtr selector);
-
-    [DllImport(LibObjC)]
-    private static extern IntPtr method_getImplementation(IntPtr method);
-
-    [DllImport(LibObjC)]
-    private static extern IntPtr method_setImplementation(IntPtr method, IntPtr implementation);
-
     private delegate bool OriginalMakeFirstResponder(IntPtr self, IntPtr selector, IntPtr responder);
 
     private static OriginalMakeFirstResponder? _originalMakeFirstResponder;
@@ -55,7 +44,7 @@ internal static class MacOSFirstResponderMonitor
             return;
         }
 
-        var method = class_getInstanceMethod(windowClass, GetSelector("makeFirstResponder:"));
+        var method = GetInstanceMethod(windowClass, GetSelector("makeFirstResponder:"));
         if (method == IntPtr.Zero)
         {
             logger.LogWarning("Cannot watch the native first responder: makeFirstResponder: was not resolved");
@@ -69,10 +58,10 @@ internal static class MacOSFirstResponderMonitor
 
         // Captured before the hook is installed, so the hook can never run without something to call.
         _originalMakeFirstResponder = Marshal.GetDelegateForFunctionPointer<OriginalMakeFirstResponder>(
-            method_getImplementation(method));
+            GetMethodImplementation(method));
 
         var hook = (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr, byte>)&MakeFirstResponderHook;
-        method_setImplementation(method, hook);
+        SetMethodImplementation(method, hook);
     }
 
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]

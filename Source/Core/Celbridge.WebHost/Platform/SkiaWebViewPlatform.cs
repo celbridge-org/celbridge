@@ -32,7 +32,6 @@ internal sealed class SkiaWebViewPlatform : IWebViewPlatform
 
     private bool _checkedBackgroundActivity;
     private bool _checkedInactiveSelection;
-    private bool _checkedLoadingWhenDetached;
     private bool _checkedInWindowChanges;
     private bool _reportedRemoteInspection;
 
@@ -173,9 +172,8 @@ internal sealed class SkiaWebViewPlatform : IWebViewPlatform
     // did not resolve.
     private IntPtr PrepareNativeWebView(WebView2 control, CoreWebView2 coreWebView2)
     {
-        // Key forwarding checks which key a web view last received. A click in a web view is that view's focus
-        // signal. Both are observed before any web view can take input.
-        MacOSWebViewInterop.ObserveKeyDownDelivery();
+        // A click in a web view tells the application that the view has focus. The monitor reports those
+        // clicks, so it is installed before any web view can take input.
         MacOSWebViewFocusMonitor.Install(_logger);
 
         // Pin the native WKWebView for the process lifetime and keep it schedulable while hidden. Uno's native
@@ -194,35 +192,9 @@ internal sealed class SkiaWebViewPlatform : IWebViewPlatform
             _logger.LogDebug("Native WKWebView handle not resolvable after init ({Detail}); pinning deferred to first resolution", detail);
         }
 
-        KeepLoadingWhenDetached();
         DeferInWindowChanges();
 
-        // UNO-BUG: the script message handler is registered on every Loaded and never removed. The second load
-        // of a control then aborts the process inside WebKit. This control loads a second time when it moves
-        // from the init host to its real container. The handler is therefore dropped on every Unloaded, and
-        // Uno's next Loaded registers it again.
-        control.Unloaded -= Control_Unloaded;
-        control.Unloaded += Control_Unloaded;
-
         return nativeWebViewHandle;
-    }
-
-    private void Control_Unloaded(object sender, RoutedEventArgs e)
-    {
-        var control = sender as WebView2;
-        if (control?.CoreWebView2 is null)
-        {
-            return;
-        }
-
-        if (MacOSWebViewInterop.TryGetNativeWebViewHandle(control.CoreWebView2, out var nativeWebViewHandle, out var detail))
-        {
-            MacOSWebViewInterop.RemoveUnoScriptMessageHandler(nativeWebViewHandle);
-        }
-        else
-        {
-            _logger.LogWarning("Could not remove the WebView script message handler: {Detail}", detail);
-        }
     }
 
     // UNO-BUG: the native frame is arranged only while the control is in the visual tree. A surface that loads
@@ -294,24 +266,6 @@ internal sealed class SkiaWebViewPlatform : IWebViewPlatform
 
         _logger.LogWarning(
             "WebKit no longer exposes the inactive selection setting, so a selection in a hosted page is lost when focus moves");
-    }
-
-    // A web view leaves the visual tree whenever its document goes to a background tab. This hook lets a page still
-    // loading at that moment finish. The hook is installed once, before the first web view leaves its init host.
-    private void KeepLoadingWhenDetached()
-    {
-        if (_checkedLoadingWhenDetached)
-        {
-            return;
-        }
-
-        _checkedLoadingWhenDetached = true;
-
-        if (!MacOSWebViewInterop.KeepLoadingWhenDetached())
-        {
-            _logger.LogWarning(
-                "Uno's web view no longer has the dispose method it is hooked on, so a document sent to a background tab while its page loads may stay blank");
-        }
     }
 
     // Uno takes a web view out of the window and later puts the web view back. WebKit then draws no thumb on a scroll
