@@ -43,8 +43,9 @@
     <!-- DEP0840 is an informational packaging note from Visual Studio about which
          WinAppRuntime packages must be present on the target machine for F5 deploy.
          We ship WindowsAppSDKSelfContained, so the note is redundant.
-         NETSDK1198 fires when VS probes for a per-platform publish profile
-         (win-AnyCPU.pubxml) that we don't maintain in source control. -->
+         THIRDPARTY-BUG: NETSDK1198 fires because the Uno SDK names a per-platform publish
+         profile, win-AnyCPU.pubxml, and the project has no such file. Visual Studio and a
+         command-line build both report it. -->
     <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);DEP0840;NETSDK1198</MSBuildWarningsAsMessages>
   </PropertyGroup>
 
@@ -63,13 +64,6 @@
        Celbridge. Its icon draws a badge over the logo, to tell the two apart in Start and on the taskbar. -->
   <PropertyGroup Condition="$(TargetFramework.Contains('-windows')) AND '$(Configuration)' == 'Debug'">
     <UnoIconForegroundFile>Branding\debug_badge.svg</UnoIconForegroundFile>
-  </PropertyGroup>
-
-  <PropertyGroup>
-    <!-- Workaround for https://github.com/unoplatform/uno/issues/18552 -->
-    <PlatformTarget Condition=" '$(PlatformTarget)' == '' AND $(Platform) == 'AnyCPU' AND '$(NETCoreSdkRuntimeIdentifier)' == 'win-x86'">x86</PlatformTarget>
-    <PlatformTarget Condition=" '$(PlatformTarget)' == '' AND $(Platform) == 'AnyCPU' AND '$(NETCoreSdkRuntimeIdentifier)' == 'win-x64'">x64</PlatformTarget>
-    <PlatformTarget Condition=" '$(PlatformTarget)' == '' AND $(Platform) == 'AnyCPU' AND '$(NETCoreSdkRuntimeIdentifier)' == 'win-arm64'">arm64</PlatformTarget>
   </PropertyGroup>
 
   <ItemGroup>
@@ -116,6 +110,16 @@
       <FrameworkReference Remove="Microsoft.WindowsDesktop.App.WPF" />
     </ItemGroup>
   </Target>
+
+  <!-- Prunes the Windows App SDK components the application does not use, which keeps their files out of the package.
+       Version 99.0.0 prunes every version. -->
+  <ItemGroup Condition="$(TargetFramework.Contains('-windows'))">
+    <PrunePackageReference Include="Microsoft.WindowsAppSDK.ML" Version="99.0.0" />
+    <PrunePackageReference Include="Microsoft.Windows.AI.MachineLearning" Version="99.0.0" />
+    <PrunePackageReference Include="Microsoft.WindowsAppSDK.AI" Version="99.0.0" />
+    <PrunePackageReference Include="Microsoft.WindowsAppSDK.Search" Version="99.0.0" />
+    <PrunePackageReference Include="Microsoft.WindowsAppSDK.Widgets" Version="99.0.0" />
+  </ItemGroup>
 
   <!-- Direct project dependencies -->
   <ItemGroup>

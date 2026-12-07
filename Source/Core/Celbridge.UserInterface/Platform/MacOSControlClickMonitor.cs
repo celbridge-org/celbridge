@@ -11,7 +11,7 @@ namespace Celbridge.UserInterface.Platform;
 /// press, the drags that follow the press and the release, before Uno's window receives them. A Control-click in a
 /// web view reaches WebKit unchanged, because WebKit opens its own menu for one. macOS-only.
 /// </summary>
-// UNO-BUG: Uno's macOS window raises a Control-click as a primary click with Control held, where an AppKit view
+// THIRDPARTY-BUG: Uno's macOS window raises a Control-click as a primary click with Control held, where an AppKit view
 // treats it as a secondary click.
 internal static class MacOSControlClickMonitor
 {

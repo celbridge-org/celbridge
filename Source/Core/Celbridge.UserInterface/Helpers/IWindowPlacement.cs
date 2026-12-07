@@ -23,7 +23,7 @@ public interface IWindowPlacement
     RectInt32 GetBounds(AppWindow appWindow);
 
     /// <summary>
-    /// Moves and resizes the window to saved bounds. macOS fits the bounds inside a screen's work area first.
+    /// Moves and resizes the window to saved bounds, fitted inside the work area of the screen they overlap most.
     /// </summary>
     void Restore(AppWindow appWindow, RectInt32 bounds);
 

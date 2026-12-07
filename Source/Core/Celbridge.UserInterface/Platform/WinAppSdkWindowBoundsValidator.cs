@@ -1,5 +1,4 @@
 using Celbridge.Logging;
-using Microsoft.UI.Windowing;
 using Windows.Graphics;
 
 namespace Celbridge.UserInterface.Platform;
@@ -23,29 +22,8 @@ public sealed class WinAppSdkWindowBoundsValidator : IWindowBoundsValidator
         {
             var titleBarRect = WindowPlacementPolicy.GetTitleBarStrip(windowBounds);
 
-            var displayAreas = DisplayArea.FindAll();
-            if (displayAreas == null || displayAreas.Count == 0)
-            {
-                return false;
-            }
-
-            // Indexing rather than foreach works around the exception described at
-            // https://github.com/microsoft/microsoft-ui-xaml/issues/6454#issuecomment-2188377618
-            for (int i = 0; i < displayAreas.Count; i++)
-            {
-                var displayArea = displayAreas[i];
-                if (displayArea == null)
-                {
-                    continue;
-                }
-
-                if (WindowPlacementPolicy.IsTitleBarUsable(titleBarRect, displayArea.WorkArea))
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            var workAreas = DisplayWorkAreas.ReadAll();
+            return workAreas.Any(workArea => WindowPlacementPolicy.IsTitleBarUsable(titleBarRect, workArea));
         }
         catch (Exception ex)
         {

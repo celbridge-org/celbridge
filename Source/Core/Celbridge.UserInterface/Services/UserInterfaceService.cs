@@ -139,15 +139,19 @@ public class UserInterfaceService : IUserInterfaceService
 
     private void XamlRoot_Changed(XamlRoot sender, XamlRootChangedEventArgs args)
     {
-        PublishRasterizationScale();
+        var scaleChanged = PublishRasterizationScale();
+        if (scaleChanged)
+        {
+            _windowStateHelper?.RefreshMinimumWindowSize();
+        }
     }
 
     // A hosted web view renders at a rasterization scale that folds in the Windows accessibility text scale,
     // so a CSS pixel there is larger than a device-independent pixel. Publishing the host's own scale lets a
     // client derive the difference and divide it out of the dimensions that mirror native chrome
     // (see core/state-store.js). XamlRoot.Changed also fires for size and visibility, so only a new value is
-    // broadcast, keeping a window resize off the state channel.
-    private void PublishRasterizationScale()
+    // broadcast, keeping a window resize off the state channel. Returns true if a new value was published.
+    private bool PublishRasterizationScale()
     {
         Guard.IsNotNull(_xamlRoot);
 
@@ -155,18 +159,20 @@ public class UserInterfaceService : IUserInterfaceService
         if (double.IsNaN(rasterizationScale) ||
             rasterizationScale <= 0)
         {
-            return;
+            return false;
         }
 
         if (Math.Abs(rasterizationScale - _publishedRasterizationScale) < RasterizationScaleTolerance)
         {
-            return;
+            return false;
         }
 
         _publishedRasterizationScale = rasterizationScale;
         _webViewStateService.AppState.SetValue(
             "rasterizationScale",
             rasterizationScale.ToString(CultureInfo.InvariantCulture));
+
+        return true;
     }
 
     private void OnSystemThemeChanged(UserInterfaceTheme newTheme)

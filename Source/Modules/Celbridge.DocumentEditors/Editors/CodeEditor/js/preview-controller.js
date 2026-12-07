@@ -285,7 +285,7 @@ export class PreviewController {
         const resolution = resolveLinkClick(link.getAttribute('href'), frameDocument.URL, frameDocument.baseURI);
 
         if (resolution.action === LinkAction.Scroll) {
-            // UNO-BUG: on macOS, Uno cancels every same-document navigation. The host works around this for
+            // THIRDPARTY-BUG: on macOS, Uno cancels every same-document navigation. The host works around this for
             // the top-level page but not for frames, and the preview is a frame. Scrolling here instead of
             // leaving the link to the browser works the same way on every head.
             event.preventDefault();

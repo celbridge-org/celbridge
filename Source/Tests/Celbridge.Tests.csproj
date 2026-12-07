@@ -5,6 +5,9 @@
     <UnoDisableVSWarnNetIsFirst>true</UnoDisableVSWarnNetIsFirst>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- The tests run against Uno's reference assemblies, with no Uno runtime host. Uno warns about that for any
+         executable project (UNOB0025), and documents the warning as expected for a test project. -->
+    <UnoDisableUNOB0025Validation>true</UnoDisableUNOB0025Validation>
   </PropertyGroup>
 
   <ItemGroup>

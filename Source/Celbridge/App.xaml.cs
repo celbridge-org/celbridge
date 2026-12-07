@@ -60,11 +60,9 @@ public partial class App : Application
         // Load XAML resources
         Resources.Build(r => r
             .Merged(new XamlControlsResources())
-            // ColorTokens.xaml is generated from the design token source and holds the colours, the
-            // brushes over them, and the WinUI control keys redirected onto them. Colors.xaml holds the
-            // hand written overrides that take no palette colour, so it merges after.
+            // ColorTokens.xaml is generated from the design token source. It contains the palette's
+            // colours, a brush for each colour, and the WinUI control keys redirected to the palette.
             .Merged(new ResourceDictionary { Source = new Uri("ms-appx:///Celbridge.UserInterface/Resources/ColorTokens.xaml") })
-            .Merged(new ResourceDictionary { Source = new Uri("ms-appx:///Celbridge.UserInterface/Resources/Colors.xaml") })
             .Merged(new ResourceDictionary { Source = new Uri("ms-appx:///Celbridge.UserInterface/Resources/FileIcons.xaml") })
             .Merged(new ResourceDictionary { Source = new Uri("ms-appx:///Celbridge.UserInterface/Resources/Converters.xaml") })
             .Merged(new ResourceDictionary { Source = new Uri("ms-appx:///Celbridge.UserInterface/Resources/Styles.xaml") })
@@ -140,7 +138,8 @@ public partial class App : Application
         MainWindow = builder.Window;
 
 #if WINDOWS && !HAS_UNO
-        // UNO-BUG: https://github.com/unoplatform/uno.resizetizer/issues/347
+        // THIRDPARTY-BUG: Uno.Resizetizer doesn't set the window icon on the packaged head,
+        // https://github.com/unoplatform/uno.resizetizer/issues/347
         MainWindow.SetWindowIcon();
 #endif
 

@@ -40,21 +40,25 @@ internal sealed class WindowPlacement : IWindowPlacement
 
     public void Restore(AppWindow appWindow, RectInt32 bounds)
     {
-        if (!OperatingSystem.IsMacOS())
-        {
-            appWindow.MoveAndResize(bounds);
-            return;
-        }
-
-        if (!MacOSWindowInterop.TryGetWorkAreas(out var workAreas))
+        if (!TryGetWorkAreas(out var workAreas))
         {
             _logger.LogDebug("Could not read the screens' work areas; keeping the system's window placement");
             return;
         }
 
-        // Saved bounds can be larger than the screen, or lie partly off the screen.
-        var frame = WindowPlacementPolicy.FitInWorkArea(bounds, workAreas);
-        MacOSWindowInterop.SetMainWindowFrame(frame);
+        // Saved bounds can be larger than the screen, or lie partly off the screen. A window that crosses the
+        // screen's edge can hide the caption buttons and the window edges the user resizes by.
+        var border = ReadFrameBorder(appWindow);
+        var frame = WindowPlacementPolicy.FitInWorkArea(bounds, workAreas, border);
+        if (OperatingSystem.IsMacOS())
+        {
+            MacOSWindowInterop.SetMainWindowFrame(frame);
+        }
+        else
+        {
+            appWindow.MoveAndResize(frame);
+        }
+
         LogPlacement("Restored", frame);
     }
 
@@ -90,6 +94,51 @@ internal sealed class WindowPlacement : IWindowPlacement
         shorterFrame.Height -= 1;
         MacOSWindowInterop.SetMainWindowFrame(shorterFrame);
         MacOSWindowInterop.SetMainWindowFrame(frame);
+    }
+
+    private bool TryGetWorkAreas(out IReadOnlyList<RectInt32> workAreas)
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            return MacOSWindowInterop.TryGetWorkAreas(out workAreas);
+        }
+
+        try
+        {
+            workAreas = DisplayWorkAreas.ReadAll();
+            return workAreas.Count > 0;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Exception occurred while reading the display areas");
+            workAreas = [];
+            return false;
+        }
+    }
+
+    private FrameBorder ReadFrameBorder(AppWindow appWindow)
+    {
+        // A macOS window has no invisible border.
+        if (OperatingSystem.IsMacOS())
+        {
+            return FrameBorder.None;
+        }
+
+        try
+        {
+            if (WindowsFrameBorder.TryRead(appWindow, out var border))
+            {
+                return border;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Exception occurred while reading the window's frame border");
+            return FrameBorder.None;
+        }
+
+        _logger.LogDebug("Could not read the window's frame border; fitting the window's bounds instead");
+        return FrameBorder.None;
     }
 
     private void LogPlacement(string verb, RectInt32 frame)

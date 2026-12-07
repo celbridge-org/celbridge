@@ -102,6 +102,35 @@ internal sealed class WindowsWebView : WebViewBase
         RaiseNewWindowRequested(new WindowsNewWindowRequest(args));
     }
 
+    internal override void FocusPage()
+    {
+        if (Control is not null
+            && !HoldsKeyboard())
+        {
+            ShowControlToController(Control);
+        }
+
+        base.FocusPage();
+    }
+
+    // THIRDPARTY-BUG: WinUI's WebView2 control passes a focus move on to its CoreWebView2 controller only while the
+    // controller is visible. When an ancestor of the control becomes visible, the control shows the controller on the
+    // next rendered frame. A focus move that arrives before then stays pending, and showing the controller doesn't
+    // apply it. So a page that has just been shown doesn't get the keyboard. A change of the control's own Visibility
+    // to Visible shows the controller at once. So this method sets the control's Visibility to Collapsed and back,
+    // before the control takes focus. Both changes land before the next layout pass, so the page's layout doesn't
+    // change.
+    private static void ShowControlToController(WebView2 control)
+    {
+        if (control.Visibility != Visibility.Visible)
+        {
+            return;
+        }
+
+        control.Visibility = Visibility.Collapsed;
+        control.Visibility = Visibility.Visible;
+    }
+
     private void Control_GotFocus(object sender, RoutedEventArgs e)
     {
         _isKeyOnControlReported = false;

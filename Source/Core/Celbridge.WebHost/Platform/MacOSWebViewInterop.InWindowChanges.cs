@@ -32,7 +32,7 @@ public static partial class MacOSWebViewInterop
     /// the web view is back in one. Returns true when the hooks are installed, or were already. Returns false when
     /// Uno's web view class or a WebKit deferral method is missing, and leaves the class as it was.
     /// </summary>
-    // WEBKIT-BUG: https://bugs.webkit.org/show_bug.cgi?id=330068. When a page leaves the window, WebKit drops the
+    // THIRDPARTY-BUG: https://bugs.webkit.org/show_bug.cgi?id=330068. When a page leaves the window, WebKit drops the
     // scrolling nodes of every frame in the page. When the page returns to a window, WebKit rebuilds those nodes with
     // their scroll bars disabled. A scroll bar inside a frame then draws no thumb. The page's own scroll bar keeps
     // working. WebKit fixed this on main in November 2026.

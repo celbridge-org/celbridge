@@ -561,7 +561,7 @@ public static partial class MacOSWebViewInterop
     /// Sets the size of the native view's frame, which is what the page reads as its viewport, holding the
     /// origin Uno arranged it at.
     /// </summary>
-    // UNO-BUG: the native frame is arranged only while the control is in the visual tree.
+    // THIRDPARTY-BUG: Uno arranges the native frame only while the control is in the visual tree.
     public static void SetViewportSize(IntPtr webView, double width, double height)
     {
         var current = SendMessageReturnCGRect(webView, FrameSelector);

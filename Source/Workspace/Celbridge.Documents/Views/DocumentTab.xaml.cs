@@ -251,9 +251,9 @@ public partial class DocumentTab : TabViewItem
         return true;
     }
 
-    // UNO-BUG: on macOS, closing a menu drops the keyboard on the window's first focusable element, and that element
-    // ignores keys. Escape and a click elsewhere close the menu without running an item, so the keyboard returns from
-    // here.
+    // THIRDPARTY-BUG: in Uno on macOS, closing a menu drops the keyboard on the window's first focusable element, and
+    // that element ignores keys. Escape and a click elsewhere close the menu without running an item, so the keyboard
+    // returns from here.
     private void ReturnKeyboardAfterDismissal()
     {
         if (!_menuItemChosen)
@@ -459,8 +459,8 @@ public partial class DocumentTab : TabViewItem
 
     private void DocumentTab_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
-        // UNO-BUG: one double-click raises DoubleTapped twice, as two routed events milliseconds apart. Marking
-        // one handled does not suppress the other, so the toggle cancels itself out. Present in 6.6.166 and
+        // THIRDPARTY-BUG: in Uno, one double-click raises DoubleTapped twice, as two routed events milliseconds apart.
+        // Marking one handled does not suppress the other, so the toggle cancels itself out. Present in 6.6.166 and
         // 7.0.22, absent in 6.5.237.
         var doubleTapTime = DateTime.UtcNow;
         if ((doubleTapTime - _lastDoubleTapTime).TotalMilliseconds < DuplicateDoubleTapWindowMs)

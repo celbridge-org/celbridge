@@ -19,9 +19,9 @@ public sealed class MultiSelectListViewItem : ListViewItem
         base.OnPointerPressed(e);
     }
 
-    // UNO-BUG: a ListView toggles a row only for a press with Control, so on macOS a press with Command replaces
-    // the selection. The row toggles itself here. Skipping the base handler keeps the ListView from treating the
-    // press as a click.
+    // THIRDPARTY-BUG: Uno's ListView toggles a row only for a press with Control, so on macOS a press with Command
+    // replaces the selection. The row toggles itself here. Skipping the base handler keeps the ListView from treating
+    // the press as a click.
     private bool TryToggleSelection(PointerRoutedEventArgs e)
     {
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed

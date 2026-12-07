@@ -19,10 +19,6 @@
       ThemeService;
     </UnoFeatures>
 
-    <!-- Suppress PRI249 false-positive warnings caused by Python wheel filenames (e.g. py3-none-any) -->
-    <!-- being incorrectly parsed as Windows resource qualifiers by the PRI indexer. -->
-    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);PRI249</MSBuildWarningsAsMessages>
-
     <!-- Celbridge.Python.Assets generates the wheel, so it does not exist when the SDK evaluates the default
          Assets glob on a clean checkout. Once it does, this keeps the Uno SDK's Assets glob on the Skia heads
          from including it beside IncludeGeneratedPythonAssets. The Windows App SDK's Assets glob on the
@@ -51,6 +47,26 @@
            folder. It is removed here because the Windows App SDK's Assets glob takes no exclusions. -->
       <Content Remove="Assets\Python\.gitignore" />
     </ItemGroup>
+  </Target>
+
+  <!-- The resource indexer of the packaged Windows head reads a dot-separated part of a file name as a resource
+       qualifier. It reads the wheel's 0-py3-none-any part as an invalid qualifier, and reports PRI249. The
+       application reads the wheel by file path, never through the resource index. So this target removes the
+       wheel from the indexer's file list. The package still carries the wheel, because the package's file list
+       is separate. This target runs after a private target of the MSIX build tooling, and reads a private
+       property of it. If a later SDK renames either one, this target does nothing, PRI249 comes back, and the
+       build still passes. -->
+  <Target Name="LeaveWheelOutOfResourceIndex"
+          AfterTargets="_GenerateProjectPriConfigurationFiles"
+          Condition="'$(_FilteredLayoutResfilesPath)' != '' AND Exists('$(_FilteredLayoutResfilesPath)')">
+    <ReadLinesFromFile File="$(_FilteredLayoutResfilesPath)">
+      <Output TaskParameter="Lines" ItemName="_IndexedLayoutFile" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_IndexedLayoutFileKept Include="@(_IndexedLayoutFile)" Condition="'%(Extension)' != '.whl'" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_FilteredLayoutResfilesPath)" Lines="@(_IndexedLayoutFileKept)" Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
   </Target>
 
   <ItemGroup>

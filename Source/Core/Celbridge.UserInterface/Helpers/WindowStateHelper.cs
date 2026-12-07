@@ -86,9 +86,9 @@ public sealed class WindowStateHelper
             // Place the window before the window shows.
             ApplySavedWindowState();
 
-            // UNO-BUG: At startup Uno's render thread queues the window's creation size for this thread. The
-            // queued size arrives after launch, and replaces the content size set during launch. Not reported.
-            // The content size is refreshed at low priority, after the queued size.
+            // THIRDPARTY-BUG: At startup Uno's render thread queues the window's creation size for this thread. The
+            // queued size arrives after launch, and replaces the content size set during launch. No Uno issue reports
+            // this yet. The content size is refreshed at low priority, after the queued size.
             mainWindow.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, CompleteWindowRestore);
 
             // Move the window into or out of fullscreen when the app asks
@@ -254,6 +254,20 @@ public sealed class WindowStateHelper
             _platformInfo.WindowSizesUsePhysicalPixels);
 
         _windowSizeConstraints.ApplyMinimumSize(_appWindow, minimumSize);
+    }
+
+    /// <summary>
+    /// Applies the minimum window size again after the window's display scale changes. A minimum in physical
+    /// pixels is right for one display scale only.
+    /// </summary>
+    public void RefreshMinimumWindowSize()
+    {
+        if (!_platformInfo.WindowSizesUsePhysicalPixels)
+        {
+            return;
+        }
+
+        ApplyMinimumWindowSize();
     }
 
     private SizeInt32 ComposeMinimumWindowSize()

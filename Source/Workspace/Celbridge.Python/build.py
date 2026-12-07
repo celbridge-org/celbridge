@@ -27,6 +27,11 @@ def main():
     # marker that decides whether the application reinstalls.
     os.environ["SOURCE_DATE_EPOCH"] = WHEEL_TIMESTAMP
 
+    # Clear PYTHONDONTWRITEBYTECODE. When the variable is set, setuptools prints a warning that byte-compiling
+    # is disabled, and MSBuild reports each of those warnings as a build warning. A wheel build skips
+    # byte-compiling, so clearing the variable leaves the wheel unchanged.
+    os.environ.pop("PYTHONDONTWRITEBYTECODE", None)
+
     # setuptools stages the package in build/lib and only ever copies files into it, so a source deleted
     # since the last build would still be packaged from there.
     shutil.rmtree(package / "build", ignore_errors=True)

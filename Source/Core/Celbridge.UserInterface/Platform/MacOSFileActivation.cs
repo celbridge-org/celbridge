@@ -14,7 +14,7 @@ namespace Celbridge.UserInterface.Platform;
 /// and flushed to it. No logger exists when the method is added. SetCallback logs a warning if the method
 /// could not be added. macOS-only.
 /// </summary>
-// UNO-BUG: Uno's macOS application delegate does not implement application:openURLs:.
+// THIRDPARTY-BUG: Uno's macOS application delegate does not implement application:openURLs:.
 public static class MacOSFileActivation
 {
     // Uno's application delegate class, whose only launch methods are applicationDidFinishLaunching: and the
