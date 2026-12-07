@@ -256,6 +256,20 @@ public sealed class WindowStateHelper
         _windowSizeConstraints.ApplyMinimumSize(_appWindow, minimumSize);
     }
 
+    /// <summary>
+    /// Applies the minimum window size again after the window's display scale changes. A minimum in physical
+    /// pixels is right for one display scale only.
+    /// </summary>
+    public void RefreshMinimumWindowSize()
+    {
+        if (!_platformInfo.WindowSizesUsePhysicalPixels)
+        {
+            return;
+        }
+
+        ApplyMinimumWindowSize();
+    }
+
     private SizeInt32 ComposeMinimumWindowSize()
     {
         double gutterSize = (double)Application.Current.Resources[XamlResourceKeys.GutterSize];

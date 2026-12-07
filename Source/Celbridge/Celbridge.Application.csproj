@@ -111,6 +111,16 @@
     </ItemGroup>
   </Target>
 
+  <!-- Prunes the Windows App SDK components the application does not use, which keeps their files out of the package.
+       Version 99.0.0 prunes every version. -->
+  <ItemGroup Condition="$(TargetFramework.Contains('-windows'))">
+    <PrunePackageReference Include="Microsoft.WindowsAppSDK.ML" Version="99.0.0" />
+    <PrunePackageReference Include="Microsoft.Windows.AI.MachineLearning" Version="99.0.0" />
+    <PrunePackageReference Include="Microsoft.WindowsAppSDK.AI" Version="99.0.0" />
+    <PrunePackageReference Include="Microsoft.WindowsAppSDK.Search" Version="99.0.0" />
+    <PrunePackageReference Include="Microsoft.WindowsAppSDK.Widgets" Version="99.0.0" />
+  </ItemGroup>
+
   <!-- Direct project dependencies -->
   <ItemGroup>
     <ProjectReference Include="..\Core\Celbridge.Server\Celbridge.Server.csproj" />

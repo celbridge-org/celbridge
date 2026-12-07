@@ -40,21 +40,24 @@ internal sealed class WindowPlacement : IWindowPlacement
 
     public void Restore(AppWindow appWindow, RectInt32 bounds)
     {
-        if (!OperatingSystem.IsMacOS())
-        {
-            appWindow.MoveAndResize(bounds);
-            return;
-        }
-
-        if (!MacOSWindowInterop.TryGetWorkAreas(out var workAreas))
+        if (!TryGetWorkAreas(out var workAreas))
         {
             _logger.LogDebug("Could not read the screens' work areas; keeping the system's window placement");
             return;
         }
 
-        // Saved bounds can be larger than the screen, or lie partly off the screen.
+        // Saved bounds can be larger than the screen, or lie partly off the screen. A window that crosses the
+        // screen's edge can hide the caption buttons and the window edges the user resizes by.
         var frame = WindowPlacementPolicy.FitInWorkArea(bounds, workAreas);
-        MacOSWindowInterop.SetMainWindowFrame(frame);
+        if (OperatingSystem.IsMacOS())
+        {
+            MacOSWindowInterop.SetMainWindowFrame(frame);
+        }
+        else
+        {
+            appWindow.MoveAndResize(frame);
+        }
+
         LogPlacement("Restored", frame);
     }
 
@@ -90,6 +93,26 @@ internal sealed class WindowPlacement : IWindowPlacement
         shorterFrame.Height -= 1;
         MacOSWindowInterop.SetMainWindowFrame(shorterFrame);
         MacOSWindowInterop.SetMainWindowFrame(frame);
+    }
+
+    private bool TryGetWorkAreas(out IReadOnlyList<RectInt32> workAreas)
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            return MacOSWindowInterop.TryGetWorkAreas(out workAreas);
+        }
+
+        try
+        {
+            workAreas = DisplayWorkAreas.ReadAll();
+            return workAreas.Count > 0;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Exception occurred while reading the display areas");
+            workAreas = [];
+            return false;
+        }
     }
 
     private void LogPlacement(string verb, RectInt32 frame)
