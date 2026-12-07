@@ -4,8 +4,8 @@ using Windows.Graphics;
 namespace Celbridge.UserInterface.Platform;
 
 /// <summary>
-/// Reads the work area of each connected display through DisplayArea, which only the packaged WinAppSDK head
-/// supports.
+/// Reads the work area of each connected display through DisplayArea. Only the packaged WinAppSDK head supports
+/// DisplayArea.
 /// </summary>
 internal static class DisplayWorkAreas
 {
