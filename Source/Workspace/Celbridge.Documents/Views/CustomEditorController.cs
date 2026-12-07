@@ -64,6 +64,7 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
     private readonly IAutomationService _automationService;
 
     private readonly CustomDocumentViewModel _viewModel;
+    private readonly bool _usesDocumentZoom;
 
     // The container the web view currently lives in, and the focus identity it reports through. Both are
     // reassigned by Redock when a utility moves between areas. The web view is moved, never rebuilt.
@@ -165,8 +166,10 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         IServiceProvider serviceProvider,
         CustomDocumentViewModel viewModel,
         Panel webViewContainer,
-        CustomEditorFocusContext focusContext)
+        CustomEditorFocusContext focusContext,
+        bool usesDocumentZoom)
     {
+        _usesDocumentZoom = usesDocumentZoom;
         _serviceProvider = serviceProvider;
         _viewModel = viewModel;
         _webViewContainer = webViewContainer;
@@ -460,6 +463,7 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
             webView.SetAccessibleName(_accessibleName);
 
             webView.IsSizedChanged += WebView_IsSizedChanged;
+            webView.ZoomFactorChanged += WebView_ZoomFactorChanged;
 
             webView.AttachTo(_webViewContainer);
 
@@ -490,12 +494,13 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         var devToolsEnabled = _contribution.Package.DeveloperToolsPolicy == DeveloperToolsPolicy.Allow
             && developerToolsAvailable;
 
-        // A custom editor is application chrome, not a browsable page, so zoom is off. It follows OS display
-        // scaling like the native panels.
+        // A custom editor is application chrome, so the engine's own zoom gestures stay off for its page. A
+        // document's editor uses the document zoom level.
         return new WebViewOptions
         {
             AreDevToolsEnabled = devToolsEnabled,
             IsZoomEnabled = false,
+            UsesDocumentZoom = _usesDocumentZoom,
         };
     }
 
@@ -605,6 +610,9 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         _viewState.SetValue(
             "canSizeUnarranged",
             webView.CanSizeUnarrangedViewport ? "true" : "false");
+
+        // The page divides this factor out of the scale it derives for chrome that mirrors the native panels.
+        _viewState.SetValue("documentZoom", FormatZoomFactor(webView.ZoomFactor));
         _viewStateConnection = _viewState.RegisterConnection(
             snapshot => capturedHost.Rpc.NotifyWithParameterObjectAsync(StateRpcMethods.ViewStateChanged, snapshot));
 
@@ -826,6 +834,21 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         }
 
         _viewState?.SetValue("isSized", webView.IsSized ? "true" : "false");
+    }
+
+    private void WebView_ZoomFactorChanged(object? sender, EventArgs e)
+    {
+        if (sender is not IEditorWebView webView)
+        {
+            return;
+        }
+
+        _viewState?.SetValue("documentZoom", FormatZoomFactor(webView.ZoomFactor));
+    }
+
+    private static string FormatZoomFactor(double zoomFactor)
+    {
+        return zoomFactor.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     public void SetPresentedSize(double width, double height)

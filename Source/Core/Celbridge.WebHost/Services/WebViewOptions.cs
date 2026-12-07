@@ -29,6 +29,11 @@ public sealed record WebViewOptions
     public bool IsZoomEnabled { get; init; } = true;
 
     /// <summary>
+    /// Returns true if the view uses the document zoom level. A view with the option off stays at 100%.
+    /// </summary>
+    public bool UsesDocumentZoom { get; init; }
+
+    /// <summary>
     /// A token added to the page's User-Agent, such as "Celbridge/1.0.0". Null keeps the platform's User-Agent.
     /// </summary>
     public string? UserAgentToken { get; init; }

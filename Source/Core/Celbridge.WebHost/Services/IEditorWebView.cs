@@ -69,6 +69,17 @@ public interface IEditorWebView : IWebView, IDisposable
     void AttachTo(Panel container);
 
     /// <summary>
+    /// The factor the view scales its page by, for the document zoom level. 1 on a view that does not use the
+    /// level.
+    /// </summary>
+    double ZoomFactor { get; }
+
+    /// <summary>
+    /// Raised after the view applies a new zoom factor.
+    /// </summary>
+    event EventHandler? ZoomFactorChanged;
+
+    /// <summary>
     /// Sets the size to give the page until the view is laid out.
     /// </summary>
     void SetPresentedSize(double width, double height);

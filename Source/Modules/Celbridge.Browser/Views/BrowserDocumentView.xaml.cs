@@ -328,6 +328,7 @@ public sealed partial class BrowserDocumentView : DocumentView, IBrowserFindTarg
 
             // The page is browsed content, so user zoom stays enabled.
             IsZoomEnabled = true,
+            UsesDocumentZoom = true,
             UserAgentToken = $"Celbridge/{environmentInfo.AppVersion}",
         };
     }

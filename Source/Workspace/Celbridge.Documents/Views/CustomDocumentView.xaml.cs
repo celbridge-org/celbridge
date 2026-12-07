@@ -42,7 +42,8 @@ public sealed partial class CustomDocumentView : DocumentView
             serviceProvider,
             _viewModel,
             CustomWebViewContainer,
-            focusContext);
+            focusContext,
+            usesDocumentZoom: true);
     }
 
     public override bool HasUnsavedChanges => _viewModel.HasUnsavedChanges;

@@ -12,29 +12,64 @@ namespace Celbridge.Tests.WebHost;
 [TestFixture]
 public class WebViewFactoryTests
 {
-    [Test]
-    public async Task AcquireAsync_DisposesAViewThatFailsToConfigure()
+    private List<ControlFreeWebView> _created = null!;
+    private IWebViewPlatform _platform = null!;
+    private IDocumentZoomService _documentZoomService = null!;
+
+    [SetUp]
+    public void Setup()
     {
-        var created = new List<ControlFreeWebView>();
-        var platform = Substitute.For<IWebViewPlatform>();
-        platform.CreateWebViewAsync().Returns(_ =>
+        _created = new List<ControlFreeWebView>();
+        _platform = Substitute.For<IWebViewPlatform>();
+        _platform.CreateWebViewAsync().Returns(_ =>
         {
-            var view = new ControlFreeWebView(platform, new NullLogger<ControlFreeWebView>());
-            view.ApplyingOptions = _ => throw new InvalidOperationException("The browser process has gone");
-            created.Add(view);
+            var view = new ControlFreeWebView(_platform, new NullLogger<ControlFreeWebView>());
+            _created.Add(view);
             return Task.FromResult<WebViewBase>(view);
         });
 
-        var factory = new WebViewFactory(
+        _documentZoomService = Substitute.For<IDocumentZoomService>();
+        _documentZoomService.Factor.Returns(1.0);
+    }
+
+    private WebViewFactory CreateFactory()
+    {
+        return new WebViewFactory(
             new NullLogger<WebViewFactory>(),
-            platform,
+            _platform,
             new WebSurfaceMessageDispatcher(new NullLogger<WebSurfaceMessageDispatcher>()),
-            Substitute.For<IFeatureFlags>());
+            Substitute.For<IFeatureFlags>(),
+            _documentZoomService);
+    }
+
+    [Test]
+    public async Task AcquireAsync_DisposesAViewThatFailsToConfigure()
+    {
+        var factory = CreateFactory();
+        foreach (var view in _created)
+        {
+            view.ApplyingOptions = _ => throw new InvalidOperationException("The browser process has gone");
+        }
 
         var acquire = async () => await factory.AcquireAsync(WebViewOptions.Default);
         await acquire.Should().ThrowAsync<InvalidOperationException>();
 
-        created[0].IsDisposed.Should().BeTrue();
+        _created[0].IsDisposed.Should().BeTrue();
+
+        factory.Shutdown();
+    }
+
+    [Test]
+    public async Task AcquireAsync_AViewThatUsesDocumentZoom_OpensAtTheCurrentLevel()
+    {
+        _documentZoomService.Factor.Returns(1.5);
+        var factory = CreateFactory();
+
+        var webView = await factory.AcquireAsync(new WebViewOptions { UsesDocumentZoom = true });
+        var other = await factory.AcquireAsync(WebViewOptions.Default);
+
+        webView.ZoomFactor.Should().Be(1.5);
+        other.ZoomFactor.Should().Be(1.0);
 
         factory.Shutdown();
     }

@@ -7,6 +7,7 @@ using Celbridge.Settings;
 using Celbridge.UserInterface.Services;
 using Celbridge.UserInterface.Views.Controls;
 using Celbridge.UserInterface.ViewModels.Controls;
+using Celbridge.WebHost;
 using Celbridge.Workspace;
 
 namespace Celbridge.UserInterface.Views;
@@ -275,15 +276,21 @@ public class MainMenu
         AddAreaItem("Menu_BottomArea", WorkspaceArea.Bottom);
         AddAreaItem("Menu_SideArea", WorkspaceArea.Side);
 
-        viewSubItem.Items.Add(new MenuFlyoutSeparator());
+        var resetLayoutItem = new MenuFlyoutItem
+        {
+            Text = _stringLocalizer.GetString("LayoutToolbar_ResetLayoutButton"),
+            IsEnabled = isWorkspaceLoaded
+        };
+        resetLayoutItem.Click += (sender, e) => _viewMenuViewModel.ResetLayout();
+        viewSubItem.Items.Add(resetLayoutItem);
 
-        // Full Screen and Reset Layout act on the window as a whole rather than on one area, so they
-        // group together as they do in the layout flyout. Where the platform supplies fullscreen through
-        // the window chrome the app offers no toggle of its own (see LayoutToolbar, which hides the same
-        // control).
+        // The app adds a Full Screen toggle only where the window chrome supplies none. LayoutToolbar hides the
+        // same control.
         var platformInfo = ServiceLocator.AcquireService<IPlatformInfo>();
         if (!platformInfo.HasNativeFullScreenAffordance)
         {
+            viewSubItem.Items.Add(new MenuFlyoutSeparator());
+
             var fullScreenItem = CreateToggleMenuItem(
                 label: _stringLocalizer.GetString("LayoutToolbar_FullScreen"),
                 isChecked: _viewMenuViewModel.IsFullScreen,
@@ -293,13 +300,28 @@ public class MainMenu
             viewSubItem.Items.Add(fullScreenItem);
         }
 
-        var resetLayoutItem = new MenuFlyoutItem
+        viewSubItem.Items.Add(new MenuFlyoutSeparator());
+
+        var shortcutHintService = ServiceLocator.AcquireService<IShortcutHintService>();
+
+        void AddZoomItem(string labelKey, string shortcutName, bool isEnabled, DocumentZoomChange change)
         {
-            Text = _stringLocalizer.GetString("LayoutToolbar_ResetLayoutButton"),
-            IsEnabled = isWorkspaceLoaded
-        };
-        resetLayoutItem.Click += (sender, e) => _viewMenuViewModel.ResetLayout();
-        viewSubItem.Items.Add(resetLayoutItem);
+            var zoomItem = new MenuFlyoutItem
+            {
+                Text = _stringLocalizer.GetString(labelKey),
+                IsEnabled = isEnabled,
+
+                // Display only. This text creates no key binding.
+                KeyboardAcceleratorTextOverride = shortcutHintService.GetText(shortcutName)
+            };
+            zoomItem.Click += (sender, e) => _viewMenuViewModel.ZoomDocuments(change);
+
+            viewSubItem.Items.Add(zoomItem);
+        }
+
+        AddZoomItem("Menu_ZoomIn", "Shortcut_ZoomIn", _viewMenuViewModel.CanZoomIn, DocumentZoomChange.ZoomIn);
+        AddZoomItem("Menu_ZoomOut", "Shortcut_ZoomOut", _viewMenuViewModel.CanZoomOut, DocumentZoomChange.ZoomOut);
+        AddZoomItem("Menu_ResetZoom", "Shortcut_ResetZoom", _viewMenuViewModel.CanResetZoom, DocumentZoomChange.Reset);
 
         viewSubItem.Items.Add(new MenuFlyoutSeparator());
 

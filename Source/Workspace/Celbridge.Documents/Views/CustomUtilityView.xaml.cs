@@ -51,7 +51,8 @@ public sealed partial class CustomUtilityView : UserControl, IWorkspaceItem
             serviceProvider,
             _viewModel,
             CustomWebViewContainer,
-            _panelFocusContext);
+            _panelFocusContext,
+            usesDocumentZoom: false);
     }
 
     /// <summary>

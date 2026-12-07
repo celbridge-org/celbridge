@@ -4,6 +4,7 @@
 using System.Text.Json;
 using Celbridge.Automation;
 using Celbridge.Logging;
+using Celbridge.Messaging;
 using Microsoft.Web.WebView2.Core;
 
 namespace Celbridge.WebHost.Platform;
@@ -26,8 +27,13 @@ internal sealed class WindowsWebView : WebViewBase
     // The icon address at WebView2's last FaviconChanged event.
     private string _changedFaviconUri = string.Empty;
 
-    public WindowsWebView(WebView2 control, WindowsWebViewPlatform platform, ILogger logger, IAutomationService automationService)
-        : base(control, platform, logger, automationService)
+    public WindowsWebView(
+        WebView2 control,
+        WindowsWebViewPlatform platform,
+        ILogger logger,
+        IAutomationService automationService,
+        IMessengerService messengerService)
+        : base(control, platform, logger, automationService, messengerService)
     {
         // On this head, an ordinary key raises the control's own key events only when it went to the host instead of
         // the page. The handler is registered with handledEventsToo, so it also sees keys that another handler marked

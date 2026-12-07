@@ -539,6 +539,16 @@ export class EditorController {
     } = {}) {
         log('editor: initializeHost starting');
 
+        // Monaco places the pointer with character widths it measured earlier. A change of the document zoom can
+        // make those widths wrong, so they are measured again each time a new zoom arrives.
+        let documentZoom = celbridge.viewState.current?.documentZoom;
+        celbridge.viewState.onChanged((viewState) => {
+            if (viewState.documentZoom !== documentZoom) {
+                documentZoom = viewState.documentZoom;
+                monaco.editor.remeasureFonts();
+            }
+        });
+
         // Forwards {state, readOnly} to the caller, not the raw snapshot, so Code Editor consumers can
         // destructure either.
         celbridge.viewState.onChanged((viewState) => {

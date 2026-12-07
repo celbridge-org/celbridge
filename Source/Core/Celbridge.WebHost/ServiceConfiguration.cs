@@ -10,6 +10,7 @@ public static class ServiceConfiguration
     {
         services.AddSingleton<IWebViewService, WebViewService>();
         services.AddSingleton<IWebViewFactory, WebViewFactory>();
+        services.AddSingleton<IDocumentZoomService, DocumentZoomService>();
         services.AddSingleton<IWebSurfaceLog, WebSurfaceLog>();
         services.AddSingleton<WebSurfaceLogListener>();
         services.AddSingleton<IWebSurfaceMessageDispatcher, WebSurfaceMessageDispatcher>();
@@ -17,6 +18,7 @@ public static class ServiceConfiguration
         services.AddSingleton<IWebViewToolBridge, WebViewToolBridge>();
         services.AddTransient<IGetWebViewToolSupportCommand, GetWebViewToolSupportCommand>();
         services.AddTransient<IClearBrowsingDataCommand, ClearBrowsingDataCommand>();
+        services.AddTransient<ISetDocumentZoomCommand, SetDocumentZoomCommand>();
 
         // The loopback default is registered first, so it is the fallback loader. A module may register a
         // custom loader, which resolves ahead of it (the view picks the last matching loader).

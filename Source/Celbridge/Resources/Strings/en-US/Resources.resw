@@ -1536,6 +1536,33 @@ Open with default application instead?</value>
   <data name="Menu_Minimize" xml:space="preserve">
     <value>Minimize</value>
   </data>
+  <data name="Menu_ZoomIn" xml:space="preserve">
+    <value>Zoom In</value>
+  </data>
+  <data name="Menu_ZoomOut" xml:space="preserve">
+    <value>Zoom Out</value>
+  </data>
+  <data name="Menu_ResetZoom" xml:space="preserve">
+    <value>Reset Zoom</value>
+  </data>
+  <data name="Shortcut_ZoomInCommand" xml:space="preserve">
+    <value>⌘=</value>
+  </data>
+  <data name="Shortcut_ZoomInControl" xml:space="preserve">
+    <value>Ctrl+Plus</value>
+  </data>
+  <data name="Shortcut_ZoomOutCommand" xml:space="preserve">
+    <value>⌘-</value>
+  </data>
+  <data name="Shortcut_ZoomOutControl" xml:space="preserve">
+    <value>Ctrl+Minus</value>
+  </data>
+  <data name="Shortcut_ResetZoomCommand" xml:space="preserve">
+    <value>⌘0</value>
+  </data>
+  <data name="Shortcut_ResetZoomControl" xml:space="preserve">
+    <value>Ctrl+0</value>
+  </data>
   <data name="Menu_Zoom" xml:space="preserve">
     <value>Zoom</value>
   </data>

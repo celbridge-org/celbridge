@@ -12,9 +12,9 @@ namespace Celbridge.WebHost.Platform;
 public sealed record MacWebViewSnapshot(byte[] Bytes, int Width, int Height);
 
 /// <summary>
-/// Parameters for a WKWebView snapshot. The clip rectangle (CSS pixels, in the web view's coordinate space)
-/// selects the region to capture. SnapshotWidth is the target output width in device pixels (0 leaves the
-/// capture at native resolution). Format is "png" or "jpeg" (Quality 1-100 applies to JPEG).
+/// Parameters for a WKWebView snapshot. The clip rectangle selects the region to capture, in points of the web
+/// view's coordinate space. SnapshotWidth is the target output width in device pixels (0 leaves the capture at
+/// native resolution). Format is "png" or "jpeg" (Quality 1-100 applies to JPEG).
 /// </summary>
 public sealed record MacSnapshotRequest(
     double ClipX,
@@ -23,7 +23,29 @@ public sealed record MacSnapshotRequest(
     double ClipHeight,
     double SnapshotWidth,
     string Format,
-    int Quality);
+    int Quality)
+{
+    /// <summary>
+    /// Builds the request for a clip the page reported in CSS pixels. A zoomed page has zoomFactor view points
+    /// to each CSS pixel. A null clip captures the whole view.
+    /// </summary>
+    public static MacSnapshotRequest ForClip(ScreenshotClip? clip, double zoomFactor, string format, int quality)
+    {
+        if (clip is null)
+        {
+            return new MacSnapshotRequest(0, 0, 0, 0, 0, format, quality);
+        }
+
+        return new MacSnapshotRequest(
+            clip.X * zoomFactor,
+            clip.Y * zoomFactor,
+            clip.Width * zoomFactor,
+            clip.Height * zoomFactor,
+            clip.Width * clip.Scale,
+            format,
+            quality);
+    }
+}
 
 /// <summary>
 /// A native view's frame in points: its origin in its superview's flipped coordinates, and its size.
@@ -73,6 +95,11 @@ public static partial class MacOSWebViewInterop
     // objc_msgSend itself carries it and no stret variant is involved.
     [DllImport(LibObjC, EntryPoint = "objc_msgSend")]
     private static extern CGRect SendMessageReturnCGRect(IntPtr receiver, IntPtr selector);
+
+    // setPageZoom: takes a single CGFloat, a shape the shared runtime does not carry, so this declaration stays
+    // local.
+    [DllImport(LibObjC, EntryPoint = "objc_msgSend")]
+    private static extern void SendMessageVoidDouble(IntPtr receiver, IntPtr selector, double value);
 
     // The WKFindConfiguration setters take a single BOOL, a shape the shared runtime does not carry, so this
     // declaration stays local.
@@ -575,6 +602,28 @@ public static partial class MacOSWebViewInterop
         };
 
         SendMessageVoidCGRect(webView, GetSelector("setFrame:"), frame);
+    }
+
+    /// <summary>
+    /// Scales the page and everything in it by a factor. Returns false when the system has no page zoom.
+    /// </summary>
+    public static bool SetPageZoom(IntPtr webView, double factor)
+    {
+        if (webView == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        // The property is public API from macOS 11. The probe guards against an older system.
+        var pageZoomSelector = GetSelector("setPageZoom:");
+        if (SendMessage(webView, GetSelector("respondsToSelector:"), pageZoomSelector) == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        SendMessageVoidDouble(webView, pageZoomSelector, factor);
+
+        return true;
     }
 
     /// <summary>

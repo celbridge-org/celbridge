@@ -1,3 +1,5 @@
+using Celbridge.Commands;
+using Celbridge.Dialog;
 using Celbridge.Messaging;
 using Celbridge.Messaging.Services;
 using Celbridge.Platform;
@@ -23,6 +25,7 @@ internal sealed partial record ShortcutChord(VirtualKey Key, bool Control, bool 
 public class ShortcutHintDriftTests
 {
     private IMessengerService _messengerService = null!;
+    private ICommandService _commandService = null!;
     private KeyboardShortcutService _shortcutService = null!;
     private object _recipient = null!;
 
@@ -33,7 +36,12 @@ public class ShortcutHintDriftTests
     public void Setup()
     {
         _messengerService = new MessengerService();
-        _shortcutService = new KeyboardShortcutService(_messengerService);
+        _commandService = Substitute.For<ICommandService>();
+        _shortcutService = new KeyboardShortcutService(
+            _messengerService,
+            _commandService,
+            Substitute.For<IWorkspaceWrapper>(),
+            Substitute.For<IDialogService>());
         _recipient = new object();
     }
 

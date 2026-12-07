@@ -1,5 +1,6 @@
 using Celbridge.Commands;
 using Celbridge.Settings;
+using Celbridge.WebHost;
 using Celbridge.Workspace;
 
 namespace Celbridge.UserInterface.ViewModels.Controls;
@@ -15,14 +16,17 @@ public class ViewMenuViewModel
     private readonly IWindowModeService _windowModeService;
     private readonly ILayoutService _layoutService;
     private readonly IWorkspaceWrapper _workspaceWrapper;
+    private readonly IDocumentZoomService _documentZoomService;
 
     public ViewMenuViewModel(
         ICommandService commandService,
         ISettingsService settingsService,
         IWindowModeService windowModeService,
         ILayoutService layoutService,
-        IWorkspaceWrapper workspaceWrapper)
+        IWorkspaceWrapper workspaceWrapper,
+        IDocumentZoomService documentZoomService)
     {
+        _documentZoomService = documentZoomService;
         _commandService = commandService;
         _settingsService = settingsService;
         _windowModeService = windowModeService;
@@ -44,6 +48,15 @@ public class ViewMenuViewModel
     /// The selected application colour theme, which may be System rather than a fixed light or dark.
     /// </summary>
     public ApplicationColorTheme Theme => _settingsService.Get(SettingCatalog.Application.Theme);
+
+    /// <summary>
+    /// Returns true if Zoom In has a larger step to move to. Documents only exist in a workspace.
+    /// </summary>
+    public bool CanZoomIn => IsWorkspaceLoaded && _documentZoomService.CanZoomIn;
+
+    public bool CanZoomOut => IsWorkspaceLoaded && _documentZoomService.CanZoomOut;
+
+    public bool CanResetZoom => IsWorkspaceLoaded;
 
     public bool IsAreaVisible(WorkspaceArea area)
     {
@@ -95,6 +108,14 @@ public class ViewMenuViewModel
         _commandService.Execute<ISetLayoutCommand>(command =>
         {
             command.Transition = LayoutTransition.ResetLayout;
+        });
+    }
+
+    public void ZoomDocuments(DocumentZoomChange change)
+    {
+        _commandService.Execute<ISetDocumentZoomCommand>(command =>
+        {
+            command.Change = change;
         });
     }
 

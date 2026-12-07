@@ -182,3 +182,67 @@ describe('InputAPI close shortcuts', () => {
         expect(shortcutsSent(transport)).toHaveLength(0);
     });
 });
+
+describe('InputAPI zoom shortcuts', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('sends Ctrl with =, +, - and 0 to the host and keeps them from the page', () => {
+        vi.stubGlobal('navigator', { platform: 'Win32' });
+        const { input, transport } = createInput();
+        const page = new EventTarget();
+        input.watchShortcutKeys(page);
+
+        const events = [
+            pressKey(page, '=', { ctrlKey: true }),
+            pressKey(page, '+', { ctrlKey: true, shiftKey: true }),
+            pressKey(page, '-', { ctrlKey: true }),
+            pressKey(page, '0', { ctrlKey: true })
+        ];
+
+        expect(events.every((event) => event.defaultPrevented)).toBe(true);
+        expect(shortcutsSent(transport)).toEqual([
+            { key: '=', ctrlKey: true, shiftKey: false, altKey: false },
+            { key: '+', ctrlKey: true, shiftKey: true, altKey: false },
+            { key: '-', ctrlKey: true, shiftKey: false, altKey: false },
+            { key: '0', ctrlKey: true, shiftKey: false, altKey: false }
+        ]);
+    });
+
+    it('sends a held zoom key again, so holding it keeps zooming', () => {
+        vi.stubGlobal('navigator', { platform: 'Win32' });
+        const { input, transport } = createInput();
+        const page = new EventTarget();
+        input.watchShortcutKeys(page);
+
+        pressKey(page, '=', { ctrlKey: true });
+        pressKey(page, '=', { ctrlKey: true, repeat: true });
+
+        expect(shortcutsSent(transport)).toHaveLength(2);
+    });
+
+    it('leaves the zoom keys to the page on macOS, where the menu bar takes Command with them', () => {
+        vi.stubGlobal('navigator', { platform: 'MacIntel' });
+        const { input, transport } = createInput();
+        const page = new EventTarget();
+        input.watchShortcutKeys(page);
+
+        const event = pressKey(page, '=', { ctrlKey: true });
+
+        expect(event.defaultPrevented).toBe(false);
+        expect(shortcutsSent(transport)).toHaveLength(0);
+    });
+
+    it('leaves the zoom keys without Ctrl to the page', () => {
+        vi.stubGlobal('navigator', { platform: 'Win32' });
+        const { input, transport } = createInput();
+        const page = new EventTarget();
+        input.watchShortcutKeys(page);
+
+        const event = pressKey(page, '0');
+
+        expect(event.defaultPrevented).toBe(false);
+        expect(shortcutsSent(transport)).toHaveLength(0);
+    });
+});
