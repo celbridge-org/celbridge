@@ -53,7 +53,9 @@
        qualifier. It reads the wheel's 0-py3-none-any part as an invalid qualifier, and reports PRI249. The
        application reads the wheel by file path, never through the resource index. So this target removes the
        wheel from the indexer's file list. The package still carries the wheel, because the package's file list
-       is separate. -->
+       is separate. This target runs after a private target of the MSIX build tooling, and reads a private
+       property of it. If a later SDK renames either one, this target does nothing, PRI249 comes back, and the
+       build still passes. -->
   <Target Name="LeaveWheelOutOfResourceIndex"
           AfterTargets="_GenerateProjectPriConfigurationFiles"
           Condition="'$(_FilteredLayoutResfilesPath)' != '' AND Exists('$(_FilteredLayoutResfilesPath)')">
