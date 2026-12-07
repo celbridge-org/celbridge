@@ -48,7 +48,8 @@ internal sealed class WindowPlacement : IWindowPlacement
 
         // Saved bounds can be larger than the screen, or lie partly off the screen. A window that crosses the
         // screen's edge can hide the caption buttons and the window edges the user resizes by.
-        var frame = WindowPlacementPolicy.FitInWorkArea(bounds, workAreas);
+        var border = ReadFrameBorder(appWindow);
+        var frame = WindowPlacementPolicy.FitInWorkArea(bounds, workAreas, border);
         if (OperatingSystem.IsMacOS())
         {
             MacOSWindowInterop.SetMainWindowFrame(frame);
@@ -113,6 +114,31 @@ internal sealed class WindowPlacement : IWindowPlacement
             workAreas = [];
             return false;
         }
+    }
+
+    private FrameBorder ReadFrameBorder(AppWindow appWindow)
+    {
+        // A macOS window has no invisible border.
+        if (OperatingSystem.IsMacOS())
+        {
+            return FrameBorder.None;
+        }
+
+        try
+        {
+            if (WindowsFrameBorder.TryRead(appWindow, out var border))
+            {
+                return border;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Exception occurred while reading the window's frame border");
+            return FrameBorder.None;
+        }
+
+        _logger.LogDebug("Could not read the window's frame border; fitting the window's bounds instead");
+        return FrameBorder.None;
     }
 
     private void LogPlacement(string verb, RectInt32 frame)

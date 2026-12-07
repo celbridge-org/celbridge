@@ -85,7 +85,10 @@ public class WindowPlacementPolicyTests
     [Test]
     public void SavedBoundsInsideTheWorkArea_AreKept()
     {
-        var bounds = WindowPlacementPolicy.FitInWorkArea(Rect(192, 128, 1536, 781), [Rect(0, 30, 1920, 976)]);
+        var bounds = WindowPlacementPolicy.FitInWorkArea(
+            Rect(192, 128, 1536, 781),
+            [Rect(0, 30, 1920, 976)],
+            FrameBorder.None);
 
         bounds.Should().Be(Rect(192, 128, 1536, 781));
     }
@@ -94,7 +97,10 @@ public class WindowPlacementPolicyTests
     public void SavedBoundsLargerThanTheWorkArea_ShrinkToFitIt()
     {
         // Bounds saved in physical pixels on a display at scale 2.
-        var bounds = WindowPlacementPolicy.FitInWorkArea(Rect(0, 134, 2160, 1360), [Rect(0, 30, 1920, 976)]);
+        var bounds = WindowPlacementPolicy.FitInWorkArea(
+            Rect(0, 134, 2160, 1360),
+            [Rect(0, 30, 1920, 976)],
+            FrameBorder.None);
 
         bounds.Should().Be(Rect(0, 30, 1920, 976));
     }
@@ -102,9 +108,41 @@ public class WindowPlacementPolicyTests
     [Test]
     public void SavedBoundsPastTheWorkAreaEdge_MoveInsideIt()
     {
-        var bounds = WindowPlacementPolicy.FitInWorkArea(Rect(1500, 600, 1080, 680), [Rect(0, 30, 1920, 976)]);
+        var bounds = WindowPlacementPolicy.FitInWorkArea(
+            Rect(1500, 600, 1080, 680),
+            [Rect(0, 30, 1920, 976)],
+            FrameBorder.None);
 
         bounds.Should().Be(Rect(840, 326, 1080, 680));
+    }
+
+    [Test]
+    public void SavedBoundsSnappedToTheWorkAreaEdge_AreKept()
+    {
+        // A window snapped to the left edge of a display at scale 2. The window's invisible border runs past the work
+        // area's left and bottom edges.
+        var border = new FrameBorder(11, 0, 11, 11);
+
+        var bounds = WindowPlacementPolicy.FitInWorkArea(
+            Rect(-11, 0, 2160, 2075),
+            [Rect(0, 0, 3840, 2064)],
+            border);
+
+        bounds.Should().Be(Rect(-11, 0, 2160, 2075));
+    }
+
+    [Test]
+    public void SavedBoundsPastTheWorkAreaEdge_MoveTheVisibleFrameAgainstTheEdge()
+    {
+        var border = new FrameBorder(11, 0, 11, 11);
+
+        var bounds = WindowPlacementPolicy.FitInWorkArea(
+            Rect(2000, 600, 2160, 1800),
+            [Rect(0, 0, 3840, 2064)],
+            border);
+
+        // The visible frame ends at the work area's right edge, 3840, and at the work area's bottom edge, 2064.
+        bounds.Should().Be(Rect(1691, 275, 2160, 1800));
     }
 
     [Test]
@@ -112,7 +150,7 @@ public class WindowPlacementPolicyTests
     {
         var workAreas = new[] { Rect(0, 30, 1920, 976), Rect(1920, 0, 2560, 1415) };
 
-        var bounds = WindowPlacementPolicy.FitInWorkArea(Rect(1800, 100, 1200, 800), workAreas);
+        var bounds = WindowPlacementPolicy.FitInWorkArea(Rect(1800, 100, 1200, 800), workAreas, FrameBorder.None);
 
         bounds.Should().Be(Rect(1920, 100, 1200, 800));
     }

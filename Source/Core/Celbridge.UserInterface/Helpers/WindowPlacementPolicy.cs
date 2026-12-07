@@ -3,6 +3,15 @@ using Windows.Graphics;
 namespace Celbridge.UserInterface.Helpers;
 
 /// <summary>
+/// The invisible resize border on each side of a window's visible frame. Windows counts the border as part of the
+/// window's bounds. On a platform where the window's bounds are the visible frame, the border is zero on every side.
+/// </summary>
+internal readonly record struct FrameBorder(int Left, int Top, int Right, int Bottom)
+{
+    public static readonly FrameBorder None = new(0, 0, 0, 0);
+}
+
+/// <summary>
 /// Rules for placing the application window. The rules decide whether a saved placement is usable and how saved
 /// bounds fit a work area. The rules also place a window that has no saved placement.
 /// </summary>
@@ -65,24 +74,51 @@ internal static class WindowPlacementPolicy
     }
 
     /// <summary>
-    /// Returns saved bounds moved and shrunk to fit inside the work area that overlaps them most. Bounds that
-    /// overlap every work area equally fit the first work area.
+    /// Returns saved bounds moved and shrunk so that the window's visible frame fits inside one work area. That work
+    /// area is the one the visible frame overlaps most, or the first one when the overlaps are equal. The visible
+    /// frame is the bounds less the invisible border.
     /// </summary>
-    public static RectInt32 FitInWorkArea(RectInt32 bounds, IReadOnlyList<RectInt32> workAreas)
+    public static RectInt32 FitInWorkArea(RectInt32 bounds, IReadOnlyList<RectInt32> workAreas, FrameBorder border)
     {
+        var visibleFrame = RemoveBorder(bounds, border);
+
         var workArea = workAreas
-            .OrderByDescending(area => OverlapArea(bounds, area))
+            .OrderByDescending(area => OverlapArea(visibleFrame, area))
             .First();
 
-        int width = Math.Min(bounds.Width, workArea.Width);
-        int height = Math.Min(bounds.Height, workArea.Height);
+        int width = Math.Min(visibleFrame.Width, workArea.Width);
+        int height = Math.Min(visibleFrame.Height, workArea.Height);
 
-        return new RectInt32
+        var fittedFrame = new RectInt32
         {
-            X = Math.Clamp(bounds.X, workArea.X, workArea.X + workArea.Width - width),
-            Y = Math.Clamp(bounds.Y, workArea.Y, workArea.Y + workArea.Height - height),
+            X = Math.Clamp(visibleFrame.X, workArea.X, workArea.X + workArea.Width - width),
+            Y = Math.Clamp(visibleFrame.Y, workArea.Y, workArea.Y + workArea.Height - height),
             Width = width,
             Height = height
+        };
+
+        return AddBorder(fittedFrame, border);
+    }
+
+    private static RectInt32 RemoveBorder(RectInt32 bounds, FrameBorder border)
+    {
+        return new RectInt32
+        {
+            X = bounds.X + border.Left,
+            Y = bounds.Y + border.Top,
+            Width = bounds.Width - border.Left - border.Right,
+            Height = bounds.Height - border.Top - border.Bottom
+        };
+    }
+
+    private static RectInt32 AddBorder(RectInt32 frame, FrameBorder border)
+    {
+        return new RectInt32
+        {
+            X = frame.X - border.Left,
+            Y = frame.Y - border.Top,
+            Width = frame.Width + border.Left + border.Right,
+            Height = frame.Height + border.Top + border.Bottom
         };
     }
 
