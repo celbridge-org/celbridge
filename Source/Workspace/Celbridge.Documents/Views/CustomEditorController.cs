@@ -64,7 +64,6 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
     private readonly IAutomationService _automationService;
 
     private readonly CustomDocumentViewModel _viewModel;
-    private readonly bool _usesDocumentZoom;
 
     // The container the web view currently lives in, and the focus identity it reports through. Both are
     // reassigned by Redock when a utility moves between areas. The web view is moved, never rebuilt.
@@ -166,10 +165,8 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         IServiceProvider serviceProvider,
         CustomDocumentViewModel viewModel,
         Panel webViewContainer,
-        CustomEditorFocusContext focusContext,
-        bool usesDocumentZoom)
+        CustomEditorFocusContext focusContext)
     {
-        _usesDocumentZoom = usesDocumentZoom;
         _serviceProvider = serviceProvider;
         _viewModel = viewModel;
         _webViewContainer = webViewContainer;
@@ -494,13 +491,11 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         var devToolsEnabled = _contribution.Package.DeveloperToolsPolicy == DeveloperToolsPolicy.Allow
             && developerToolsAvailable;
 
-        // A custom editor is application chrome, so the engine's own zoom gestures stay off for its page. A
-        // document's editor uses the document zoom level.
+        // A custom editor is application chrome, so the engine's own zoom gestures stay off for its page.
         return new WebViewOptions
         {
             AreDevToolsEnabled = devToolsEnabled,
             IsZoomEnabled = false,
-            UsesDocumentZoom = _usesDocumentZoom,
         };
     }
 
@@ -611,7 +606,8 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
             "canSizeUnarranged",
             webView.CanSizeUnarrangedViewport ? "true" : "false");
 
-        // The page divides this factor out of the scale it derives for chrome that mirrors the native panels.
+        // WebKit's zoom changes devicePixelRatio without a resolution change event. A new factor here tells the page's
+        // client to derive --cel-page-zoom again.
         _viewState.SetValue("documentZoom", FormatZoomFactor(webView.ZoomFactor));
         _viewStateConnection = _viewState.RegisterConnection(
             snapshot => capturedHost.Rpc.NotifyWithParameterObjectAsync(StateRpcMethods.ViewStateChanged, snapshot));

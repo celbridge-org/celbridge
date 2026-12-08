@@ -203,10 +203,7 @@ public abstract class WebViewBase : IEditorWebView
 
         ApplyOptions(options);
 
-        if (options.UsesDocumentZoom)
-        {
-            _messengerService.Register<DocumentZoomChangedMessage>(this, OnDocumentZoomChanged);
-        }
+        _messengerService.Register<DocumentZoomChangedMessage>(this, OnDocumentZoomChanged);
 
         // Downloads go through the download service, so they land in the project.
         _downloadHandler = CreateDownloadHandler();

@@ -103,14 +103,14 @@ export function createAppStateStore(transport) {
 }
 
 /**
- * Creates a per-view state store (e.g. a document's writability). Takes the view's document zoom out of the
- * derived page zoom.
+ * Creates a per-view state store (e.g. a document's writability). Derives the page zoom again on each snapshot,
+ * because the host reports each document zoom change in this view's state.
  * @param {object} transport
  * @returns {Store}
  */
 export function createViewStateStore(transport) {
-    return new Store(transport, 'viewState/changed', (snapshot) => {
-        applyDocumentZoom(snapshot.documentZoom);
+    return new Store(transport, 'viewState/changed', () => {
+        refreshPageZoom();
     });
 }
 
@@ -124,14 +124,11 @@ function applyDataTheme(theme) {
     }
 }
 
-// The web engine renders at its own rasterization scale, which on Windows folds in the accessibility text
-// scale, so a CSS pixel here is larger than a device-independent pixel in the native chrome. devicePixelRatio
-// carries the host's scale and the engine's extra factor together. Dividing out the host's scale leaves the
-// factor the native-mirroring dimensions divide by (see celbridge-tokens.css).
-//
-// The document zoom level scales the whole page, chrome included. On some platforms the engine folds the level
-// into devicePixelRatio too. The host publishes the factor applied to this view, and that factor is divided out
-// as well. The mirroring dimensions then grow with the rest of the page.
+// The web engine renders at its own rasterization scale. The engine folds in the Windows Text size and the macOS
+// document zoom level, so a CSS pixel here can be larger than a device-independent pixel in the native chrome.
+// devicePixelRatio carries the host's scale and the engine's extra factor together. Dividing out the host's scale
+// leaves the engine's factor. The native-mirroring dimensions divide by that factor (see celbridge-tokens.css), so
+// they keep their native size while the page's text grows.
 
 // Outside this range the derived factor is not a plausible scale, so dimensions keep their declared sizes
 // rather than trust it.
@@ -145,13 +142,35 @@ const PAGE_ZOOM_PRECISION = 10000;
 let hostRasterizationScale = 0;
 
 /** @type {number} */
-let documentZoom = 1;
+let currentPageZoom = 1;
+
+/** @type {Function[]} */
+const pageZoomHandlers = [];
 
 /** @type {MediaQueryList|null} */
 let resolutionQuery = null;
 
 /**
- * Mirrors the derived page zoom onto the root element as --cel-page-zoom.
+ * The page zoom mirrored onto the root element as --cel-page-zoom: the Windows Text size, or the macOS document
+ * zoom level. 1 until the host publishes its rasterization scale.
+ */
+export const pageZoom = {
+    /** @returns {number} */
+    get current() {
+        return currentPageZoom;
+    },
+
+    /**
+     * Registers a handler called each time the page zoom changes.
+     * @param {() => void} handler
+     */
+    onChanged(handler) {
+        pageZoomHandlers.push(handler);
+    },
+};
+
+/**
+ * Records the host's rasterization scale, and derives the page zoom again.
  * @param {string|undefined} rasterizationScale - The host's own rasterization scale, from the snapshot.
  */
 function applyPageZoom(rasterizationScale) {
@@ -160,19 +179,10 @@ function applyPageZoom(rasterizationScale) {
         hostRasterizationScale = scale;
     }
 
-    updatePageZoom();
-    watchResolution();
+    refreshPageZoom();
 }
 
-/**
- * Records the factor the host zoomed this view by, and derives the page zoom again. On some engines a zoom
- * changes devicePixelRatio and raises no change event on the resolution query.
- * @param {string|undefined} zoomFactor - The view's document zoom factor, from the view state snapshot.
- */
-function applyDocumentZoom(zoomFactor) {
-    const factor = Number.parseFloat(zoomFactor ?? '');
-    documentZoom = Number.isFinite(factor) && factor > 0 ? factor : 1;
-
+function refreshPageZoom() {
     updatePageZoom();
     watchResolution();
 }
@@ -182,7 +192,21 @@ function updatePageZoom() {
         return;
     }
 
-    document.documentElement.style.setProperty('--cel-page-zoom', String(derivePageZoom()));
+    const next = derivePageZoom();
+    document.documentElement.style.setProperty('--cel-page-zoom', String(next));
+
+    if (next === currentPageZoom) {
+        return;
+    }
+
+    currentPageZoom = next;
+    for (const handler of pageZoomHandlers) {
+        try {
+            handler();
+        } catch (error) {
+            console.error('[pageZoom] Error in change handler:', error);
+        }
+    }
 }
 
 /**
@@ -194,29 +218,28 @@ function derivePageZoom() {
         return 1;
     }
 
-    return computePageZoom(window.devicePixelRatio, hostRasterizationScale, documentZoom);
+    return computePageZoom(window.devicePixelRatio, hostRasterizationScale);
 }
 
 /**
  * @param {number} devicePixelRatio - The page's devicePixelRatio.
  * @param {number} hostScale - The host's rasterization scale, or 0 when the host has not published it.
- * @param {number} zoomFactor - The document zoom factor the engine folded into devicePixelRatio.
- * @returns {number} The factor left once the host's scale and the document zoom are divided out. Returns 1 when
- *   that factor is not a plausible scale.
+ * @returns {number} The factor left once the host's scale is divided out. Returns 1 when that factor is not a
+ *   plausible scale.
  */
-export function computePageZoom(devicePixelRatio, hostScale, zoomFactor) {
-    if (hostScale <= 0 || zoomFactor <= 0) {
+export function computePageZoom(devicePixelRatio, hostScale) {
+    if (hostScale <= 0) {
         return 1;
     }
 
-    const pageZoom = devicePixelRatio / (hostScale * zoomFactor);
-    if (!Number.isFinite(pageZoom) || pageZoom < MIN_PAGE_ZOOM || pageZoom > MAX_PAGE_ZOOM) {
+    const factor = devicePixelRatio / hostScale;
+    if (!Number.isFinite(factor) || factor < MIN_PAGE_ZOOM || factor > MAX_PAGE_ZOOM) {
         return 1;
     }
 
     // An engine reports a zoomed devicePixelRatio as a single-precision number. 2.2 arrives as 2.200000047683716.
     // Rounding keeps that error out of every dimension that divides by the result.
-    return Math.round(pageZoom * PAGE_ZOOM_PRECISION) / PAGE_ZOOM_PRECISION;
+    return Math.round(factor * PAGE_ZOOM_PRECISION) / PAGE_ZOOM_PRECISION;
 }
 
 // devicePixelRatio changes when the text scale changes or the window moves to a monitor at another scale, and
@@ -236,6 +259,5 @@ function watchResolution() {
 }
 
 function onResolutionChanged() {
-    updatePageZoom();
-    watchResolution();
+    refreshPageZoom();
 }

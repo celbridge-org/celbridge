@@ -7,7 +7,6 @@ using Celbridge.Settings;
 using Celbridge.UserInterface.Services;
 using Celbridge.UserInterface.Views.Controls;
 using Celbridge.UserInterface.ViewModels.Controls;
-using Celbridge.WebHost;
 using Celbridge.Workspace;
 
 namespace Celbridge.UserInterface.Views;
@@ -299,29 +298,6 @@ public class MainMenu
 
             viewSubItem.Items.Add(fullScreenItem);
         }
-
-        viewSubItem.Items.Add(new MenuFlyoutSeparator());
-
-        var shortcutHintService = ServiceLocator.AcquireService<IShortcutHintService>();
-
-        void AddZoomItem(string labelKey, string shortcutName, bool isEnabled, DocumentZoomChange change)
-        {
-            var zoomItem = new MenuFlyoutItem
-            {
-                Text = _stringLocalizer.GetString(labelKey),
-                IsEnabled = isEnabled,
-
-                // Display only. This text creates no key binding.
-                KeyboardAcceleratorTextOverride = shortcutHintService.GetText(shortcutName)
-            };
-            zoomItem.Click += (sender, e) => _viewMenuViewModel.ZoomDocuments(change);
-
-            viewSubItem.Items.Add(zoomItem);
-        }
-
-        AddZoomItem("Menu_ZoomIn", "Shortcut_ZoomIn", _viewMenuViewModel.CanZoomIn, DocumentZoomChange.ZoomIn);
-        AddZoomItem("Menu_ZoomOut", "Shortcut_ZoomOut", _viewMenuViewModel.CanZoomOut, DocumentZoomChange.ZoomOut);
-        AddZoomItem("Menu_ResetZoom", "Shortcut_ResetZoom", _viewMenuViewModel.CanResetZoom, DocumentZoomChange.Reset);
 
         viewSubItem.Items.Add(new MenuFlyoutSeparator());
 

@@ -34,10 +34,9 @@ export class InputAPI {
 
     /**
      * Keeps the shortcut keys working while they are pressed inside a document or window. The reload
-     * keys never reload the page. On Windows the WebView passes a key typed in the page only to the page, so
-     * the client sends two sets of shortcuts to the host. They are the close shortcuts, Ctrl+W and
-     * Ctrl+Shift+W, and the document zoom shortcuts, Ctrl with +, - or 0. The client watches its own page.
-     * A key pressed inside a same-origin frame never reaches the page around it, so call this for each
+     * keys never reload the page. On Windows the close shortcuts, Ctrl+W and Ctrl+Shift+W, go to the host.
+     * The WebView never passes a key typed in the page to the application. The client watches its own
+     * page. A key pressed inside a same-origin frame never reaches the page around it, so call this for each
      * document the frame loads. Does nothing in a page opened outside the host, where the keys keep their
      * browser meaning.
      * @param {EventTarget} target - The document or window to watch.
@@ -68,8 +67,7 @@ export class InputAPI {
 
     /**
      * Notifies the host that a global keyboard shortcut was pressed in the editor, so the host can route it
-     * to IKeyboardShortcutService. The client already forwards the close shortcuts and the document zoom
-     * shortcuts from every watched page.
+     * to IKeyboardShortcutService. The client already forwards the close shortcuts from every watched page.
      * @param {string} key - The key name (e.g. "W", "F11").
      * @param {Object} [modifiers] - Modifier key state.
      * @param {boolean} [modifiers.ctrl] - Whether Ctrl (or Cmd on macOS) is pressed.
@@ -155,12 +153,6 @@ export class InputAPI {
             if (!event.repeat) {
                 this.notifyShortcut('W', { ctrl: true, shift: event.shiftKey });
             }
-            return;
-        }
-
-        if (isZoomShortcut(event)) {
-            event.preventDefault();
-            this.notifyShortcut(event.key, { ctrl: true, shift: event.shiftKey });
         }
     }
 }
@@ -187,16 +179,6 @@ function isCloseShortcut(event) {
         !event.metaKey &&
         typeof event.key === 'string' &&
         event.key.toLowerCase() === 'w' &&
-        !isMacOS();
-}
-
-// Ctrl with +, - or 0, which change the document zoom. The + key is = with Shift on most keyboards, so both
-// count. macOS zooms on Command with the same keys. The macOS menu bar takes those chords before a page sees them.
-function isZoomShortcut(event) {
-    return event.ctrlKey &&
-        !event.altKey &&
-        !event.metaKey &&
-        ['=', '+', '-', '0'].includes(event.key) &&
         !isMacOS();
 }
 

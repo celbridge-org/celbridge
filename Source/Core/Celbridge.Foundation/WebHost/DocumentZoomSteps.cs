@@ -10,19 +10,16 @@ public static class DocumentZoomSteps
     /// </summary>
     public const int Default = 100;
 
-    // WebKit draws text at 9px or more, so below 75% the text of a page stops shrinking with its layout.
+    // The level only enlarges. The steps cover the range of the Windows Text size, from 100% to 225%.
     private static readonly int[] Steps =
     [
-        75,
-        90,
         100,
         110,
         125,
         150,
         175,
         200,
-        250,
-        300
+        225
     ];
 
     /// <summary>

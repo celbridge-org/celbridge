@@ -82,6 +82,7 @@ public class ClientApiSurfaceTests
             "canMeasure",
             "isSized",
             "onChanged",
+            "pageZoom",
             "sizeUnavailable",
             "waitForStableSize"
         },

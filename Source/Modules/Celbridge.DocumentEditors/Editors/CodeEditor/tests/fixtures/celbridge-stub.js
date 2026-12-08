@@ -23,6 +23,10 @@ const celbridge = {
         current: {},
         onChanged: (handler) => { __capturedHandlers.onViewStateChanged = handler; }
     },
+    view: {
+        pageZoom: 1,
+        onChanged: (handler) => { __capturedHandlers.onViewChanged = handler; }
+    },
     document: {
         notifyChanged: () => {},
         notifyContentLoaded: () => {},

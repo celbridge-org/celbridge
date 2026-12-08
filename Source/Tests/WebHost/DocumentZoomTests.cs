@@ -49,44 +49,43 @@ public class DocumentZoomTests
         _messengerService.UnregisterAll(this);
     }
 
-    private async Task<ControlFreeWebView> CreateWebViewAsync(WebViewOptions options)
+    private async Task<ControlFreeWebView> CreateWebViewAsync()
     {
         var webView = new ControlFreeWebView(
             Substitute.For<IWebViewPlatform>(),
             new NullLogger<ControlFreeWebView>(),
             messengerService: _messengerService);
-        await webView.ConfigureAsync(options, Substitute.For<IFeatureFlags>());
+        await webView.ConfigureAsync(WebViewOptions.Default, Substitute.For<IFeatureFlags>());
         return webView;
     }
 
     [Test]
-    public void Steps_RunFrom75To300()
+    public void Steps_RunFrom100To225()
     {
-        DocumentZoomSteps.Smallest.Should().Be(75);
-        DocumentZoomSteps.Largest.Should().Be(300);
+        DocumentZoomSteps.Smallest.Should().Be(100);
+        DocumentZoomSteps.Largest.Should().Be(225);
     }
 
     [TestCase(100, 110)]
-    [TestCase(75, 90)]
-    [TestCase(250, 300)]
-    [TestCase(300, 300)]
+    [TestCase(200, 225)]
+    [TestCase(225, 225)]
     public void Above_MovesOneStepUpAndStopsAtTheLargest(int percent, int expected)
     {
         DocumentZoomSteps.Above(percent).Should().Be(expected);
     }
 
-    [TestCase(100, 90)]
-    [TestCase(90, 75)]
-    [TestCase(75, 75)]
+    [TestCase(110, 100)]
+    [TestCase(225, 200)]
+    [TestCase(100, 100)]
     public void Below_MovesOneStepDownAndStopsAtTheSmallest(int percent, int expected)
     {
         DocumentZoomSteps.Below(percent).Should().Be(expected);
     }
 
-    [TestCase(10, 75)]
+    [TestCase(10, 100)]
     [TestCase(104, 100)]
     [TestCase(140, 150)]
-    [TestCase(1000, 300)]
+    [TestCase(1000, 225)]
     public void Nearest_SnapsAnyPercentageToAStep(int percent, int expected)
     {
         DocumentZoomSteps.Nearest(percent).Should().Be(expected);
@@ -98,7 +97,7 @@ public class DocumentZoomTests
         _documentZoomService.Percent.Should().Be(100);
         _documentZoomService.Factor.Should().Be(1.0);
         _documentZoomService.CanZoomIn.Should().BeTrue();
-        _documentZoomService.CanZoomOut.Should().BeTrue();
+        _documentZoomService.CanZoomOut.Should().BeFalse();
     }
 
     [Test]
@@ -115,13 +114,20 @@ public class DocumentZoomTests
     public void ZoomOut_StopsAtTheSmallestStep()
     {
         _documentZoomService.Apply(DocumentZoomChange.ZoomOut);
-        _documentZoomService.Apply(DocumentZoomChange.ZoomOut);
-        _changes.Clear();
 
-        _documentZoomService.Apply(DocumentZoomChange.ZoomOut);
+        _documentZoomService.Percent.Should().Be(100);
+        _changes.Should().BeEmpty();
+    }
 
-        _documentZoomService.Percent.Should().Be(75);
-        _documentZoomService.CanZoomOut.Should().BeFalse();
+    [Test]
+    public void ZoomIn_StopsAtTheLargestStep()
+    {
+        _settingsService.Set(SettingCatalog.Application.DocumentZoom, 225);
+
+        _documentZoomService.Apply(DocumentZoomChange.ZoomIn);
+
+        _documentZoomService.Percent.Should().Be(225);
+        _documentZoomService.CanZoomIn.Should().BeFalse();
         _changes.Should().BeEmpty();
     }
 
@@ -146,9 +152,10 @@ public class DocumentZoomTests
     }
 
     [Test]
-    public async Task AChange_ZoomsAViewThatUsesDocumentZoom()
+    public async Task AChange_ZoomsEveryView()
     {
-        var webView = await CreateWebViewAsync(new WebViewOptions { UsesDocumentZoom = true });
+        var webView = await CreateWebViewAsync();
+        var other = await CreateWebViewAsync();
         var raised = 0;
         webView.ZoomFactorChanged += (sender, e) => raised++;
 
@@ -156,24 +163,14 @@ public class DocumentZoomTests
 
         webView.ZoomFactor.Should().Be(1.1);
         webView.AppliedZoomFactors.Should().Equal(1.1);
+        other.ZoomFactor.Should().Be(1.1);
         raised.Should().Be(1);
-    }
-
-    [Test]
-    public async Task AChange_SkipsAViewWithoutTheOption()
-    {
-        var other = await CreateWebViewAsync(WebViewOptions.Default);
-
-        _documentZoomService.Apply(DocumentZoomChange.ZoomIn);
-
-        other.ZoomFactor.Should().Be(1.0);
-        other.AppliedZoomFactors.Should().BeEmpty();
     }
 
     [Test]
     public async Task AChange_SkipsAViewThatHasClosed()
     {
-        var webView = await CreateWebViewAsync(new WebViewOptions { UsesDocumentZoom = true });
+        var webView = await CreateWebViewAsync();
         webView.Dispose();
 
         _documentZoomService.Apply(DocumentZoomChange.ZoomIn);

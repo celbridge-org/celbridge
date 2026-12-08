@@ -60,16 +60,14 @@ public class WebViewFactoryTests
     }
 
     [Test]
-    public async Task AcquireAsync_AViewThatUsesDocumentZoom_OpensAtTheCurrentLevel()
+    public async Task AcquireAsync_OpensAViewAtTheCurrentLevel()
     {
         _documentZoomService.Factor.Returns(1.5);
         var factory = CreateFactory();
 
-        var webView = await factory.AcquireAsync(new WebViewOptions { UsesDocumentZoom = true });
-        var other = await factory.AcquireAsync(WebViewOptions.Default);
+        var webView = await factory.AcquireAsync(WebViewOptions.Default);
 
         webView.ZoomFactor.Should().Be(1.5);
-        other.ZoomFactor.Should().Be(1.0);
 
         factory.Shutdown();
     }

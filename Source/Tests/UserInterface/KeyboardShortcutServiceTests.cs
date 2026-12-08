@@ -1,11 +1,7 @@
-using Celbridge.Commands;
-using Celbridge.Dialog;
 using Celbridge.Messaging;
 using Celbridge.Messaging.Services;
 using Celbridge.UserInterface;
 using Celbridge.UserInterface.Services;
-using Celbridge.WebHost;
-using Celbridge.Workspace;
 using Windows.System;
 
 namespace Celbridge.Tests.UserInterface;
@@ -18,9 +14,6 @@ namespace Celbridge.Tests.UserInterface;
 public class KeyboardShortcutServiceTests
 {
     private IMessengerService _messengerService = null!;
-    private ICommandService _commandService = null!;
-    private IWorkspaceWrapper _workspaceWrapper = null!;
-    private IDialogService _dialogService = null!;
     private KeyboardShortcutService _shortcutService = null!;
     private object _recipient = null!;
 
@@ -28,15 +21,7 @@ public class KeyboardShortcutServiceTests
     public void Setup()
     {
         _messengerService = new MessengerService();
-        _commandService = Substitute.For<ICommandService>();
-        _workspaceWrapper = Substitute.For<IWorkspaceWrapper>();
-        _workspaceWrapper.IsWorkspaceLoaded.Returns(true);
-        _dialogService = Substitute.For<IDialogService>();
-        _shortcutService = new KeyboardShortcutService(
-            _messengerService,
-            _commandService,
-            _workspaceWrapper,
-            _dialogService);
+        _shortcutService = new KeyboardShortcutService(_messengerService);
         _recipient = new object();
     }
 
@@ -68,75 +53,6 @@ public class KeyboardShortcutServiceTests
 
         handled.Should().BeTrue();
         closeAllRequested.Should().BeTrue();
-    }
-
-    [TestCase(KeyboardShortcutService.OemPlus, false)]
-    [TestCase(KeyboardShortcutService.OemPlus, true)]
-    [TestCase(VirtualKey.Add, false)]
-    [TestCase(KeyboardShortcutService.OemMinus, false)]
-    [TestCase(VirtualKey.Subtract, false)]
-    [TestCase(VirtualKey.Number0, false)]
-    [TestCase(VirtualKey.NumberPad0, false)]
-    public void CommandWithAZoomKey_RunsTheDocumentZoomCommand(VirtualKey key, bool shift)
-    {
-        var handled = _shortcutService.HandleShortcut(key, control: true, shift: shift, alt: false);
-
-        handled.Should().BeTrue();
-        _commandService.Received(1).Execute<ISetDocumentZoomCommand>(
-            Arg.Any<Action<ISetDocumentZoomCommand>>(),
-            Arg.Any<string>(),
-            Arg.Any<int>());
-    }
-
-    [TestCase("=", DocumentZoomChange.ZoomIn)]
-    [TestCase("+", DocumentZoomChange.ZoomIn)]
-    [TestCase("-", DocumentZoomChange.ZoomOut)]
-    [TestCase("0", DocumentZoomChange.Reset)]
-    public void ControlWithAZoomKeyFromAPage_AsksForThatChange(string key, DocumentZoomChange expected)
-    {
-        var command = Substitute.For<ISetDocumentZoomCommand>();
-        _commandService
-            .When(service => service.Execute<ISetDocumentZoomCommand>(
-                Arg.Any<Action<ISetDocumentZoomCommand>>(),
-                Arg.Any<string>(),
-                Arg.Any<int>()))
-            .Do(call => call.Arg<Action<ISetDocumentZoomCommand>>()(command));
-
-        var handled = _shortcutService.HandleShortcut(key, control: true, shift: false, alt: false);
-
-        handled.Should().BeTrue();
-        command.Change.Should().Be(expected);
-    }
-
-    [Test]
-    public void AZoomKeyWithNoWorkspace_RequestsNothing()
-    {
-        _workspaceWrapper.IsWorkspaceLoaded.Returns(false);
-
-        var handled = _shortcutService.HandleShortcut(VirtualKey.Number0, control: true, shift: false, alt: false);
-
-        handled.Should().BeFalse();
-        _commandService.DidNotReceiveWithAnyArgs().Execute<ISetDocumentZoomCommand>();
-    }
-
-    [Test]
-    public void AZoomKeyWithADialogOpen_RequestsNothing()
-    {
-        _dialogService.IsDialogOpen.Returns(true);
-
-        var handled = _shortcutService.HandleShortcut(VirtualKey.Number0, control: true, shift: false, alt: false);
-
-        handled.Should().BeFalse();
-        _commandService.DidNotReceiveWithAnyArgs().Execute<ISetDocumentZoomCommand>();
-    }
-
-    [Test]
-    public void AZoomKeyWithAlt_RequestsNothing()
-    {
-        var handled = _shortcutService.HandleShortcut(VirtualKey.Number0, control: true, shift: false, alt: true);
-
-        handled.Should().BeFalse();
-        _commandService.DidNotReceiveWithAnyArgs().Execute<ISetDocumentZoomCommand>();
     }
 
     [Test]

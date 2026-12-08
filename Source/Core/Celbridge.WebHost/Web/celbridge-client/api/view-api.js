@@ -1,4 +1,7 @@
-// View API: whether this page can trust the box it is laid out in, and how to wait until it can.
+// View API: whether this page can trust the box the host lays it out in, how to wait for that box, and the page's
+// zoom.
+
+import { pageZoom } from '../core/state-store.js';
 
 // How often the size is sampled while the page is off screen, where there are no animation frames. Also the
 // bound on a sample taken while the page is on screen, since a page hidden after its frame is requested
@@ -20,11 +23,27 @@ export class ViewAPI {
     /** @type {import('../core/state-store.js').Store} */
     #viewState;
 
+    /** @type {{ current: number, onChanged: (handler: () => void) => void }} */
+    #pageZoom;
+
     /**
      * @param {import('../core/state-store.js').Store} viewState - This view's own host state store.
+     * @param {{ current: number, onChanged: (handler: () => void) => void }} [pageZoomSource] - The page zoom
+     *   and its change handlers. Defaults to the client's own.
      */
-    constructor(viewState) {
+    constructor(viewState, pageZoomSource = pageZoom) {
         this.#viewState = viewState;
+        this.#pageZoom = pageZoomSource;
+    }
+
+    /**
+     * The scale the web engine applies to the page on top of the display's scale, also set as --cel-page-zoom. It
+     * is the document zoom level on macOS and the Text size on Windows. The page's text grows by this factor, and
+     * the boxes that mirror the native chrome keep their native size.
+     * @returns {number}
+     */
+    get pageZoom() {
+        return this.#pageZoom.current;
     }
 
     /**
@@ -49,14 +68,16 @@ export class ViewAPI {
     }
 
     /**
-     * Registers a handler called whenever the host reports state for this view, which is when the answers
-     * above can change. A surface that sizes content off its own box re-measures here, so it follows the
-     * geometry the host gives it rather than measuring once. The handler runs immediately if state has
-     * already arrived.
+     * Registers a handler called whenever the host reports state for this view, and whenever the page zoom
+     * changes. Those are the moments the answers above can change. A surface that sizes content off its own box
+     * re-measures here, so the surface follows each geometry the host gives. An editor that caches text
+     * measurements measures again here when pageZoom differs from the value of its last measurement. The handler
+     * runs immediately if state has already arrived.
      * @param {() => void} handler
      */
     onChanged(handler) {
         this.#viewState.onChanged(() => handler());
+        this.#pageZoom.onChanged(() => handler());
     }
 
     /**
