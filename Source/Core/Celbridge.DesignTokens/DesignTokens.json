@@ -192,6 +192,36 @@
     },
 
     {
+      "comment": "A document's toolbar strip, mirroring the browser document's URL bar (BrowserDocumentView.xaml). The padding is the strip's inset. The gap separates the strip's groups, and the group gap separates the buttons in one group. Keep the two in sync when either changes. The separator between two groups has no native counterpart. A package's toolbar takes the same tokens to match the host's.",
+      "tokens": {
+        "toolbar-padding": {
+          "targets": ["css"],
+          "css": "--cel-toolbar-padding",
+          "value": "calc(4px / var(--cel-page-zoom)) calc(8px / var(--cel-page-zoom))",
+          "published": true
+        },
+        "toolbar-gap": {
+          "targets": ["css"],
+          "css": "--cel-toolbar-gap",
+          "value": "calc(6px / var(--cel-page-zoom))",
+          "published": true
+        },
+        "toolbar-group-gap": {
+          "targets": ["css"],
+          "css": "--cel-toolbar-group-gap",
+          "value": "calc(4px / var(--cel-page-zoom))",
+          "published": true
+        },
+        "toolbar-separator-height": {
+          "targets": ["css"],
+          "css": "--cel-toolbar-separator-height",
+          "value": "calc(20px / var(--cel-page-zoom))",
+          "published": true
+        }
+      }
+    },
+
+    {
       "comment": "Inset from a panel's edge to its content, mirroring the ScrollViewer padding the native settings panels use (PackagesSectionView.xaml). Keep the two in sync when either changes.",
       "tokens": {
         "panel-inset": {

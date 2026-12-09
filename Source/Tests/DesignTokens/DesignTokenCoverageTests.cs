@@ -10,7 +10,8 @@ namespace Celbridge.Tests.DesignTokens;
 /// token renamed or deleted in the source leaves references behind on either side, and the CSS names are
 /// a contract that packages outside this repository are written against. These tests hold both ends. They also
 /// check the XAML resource keys that code reads by name. The tokens, a XAML file or WinUI declares the key of each
-/// constant in XamlResourceKeys. Code names each key with its constant.
+/// constant in XamlResourceKeys. Code names each key with its constant. Only the tokens divide a size by the page
+/// zoom, so the web pages take each size that matches the native chrome from one place.
 /// </summary>
 [TestFixture]
 public class DesignTokenCoverageTests
@@ -182,6 +183,10 @@ public class DesignTokenCoverageTests
         "--cel-splitter-width",
         "--cel-text-primary",
         "--cel-text-secondary",
+        "--cel-toolbar-gap",
+        "--cel-toolbar-group-gap",
+        "--cel-toolbar-padding",
+        "--cel-toolbar-separator-height",
         "--cel-warning-text"
     ];
 
@@ -350,6 +355,27 @@ public class DesignTokenCoverageTests
             PublishedTokenNames,
             "a published token is part of the contribution contract, so adding, renaming or removing one "
             + "has to be matched here");
+    }
+
+    [Test]
+    public void OnlyTheTokens_DivideByThePageZoom()
+    {
+        var sourceFolder = ArchitectureHelpers.FindSourceFolder();
+        var repositoryFolder = Path.GetDirectoryName(sourceFolder)!;
+
+        // The generated token sheet, the one file that may divide a size by --cel-page-zoom.
+        var tokenSheetPath = Path.GetRelativePath(
+            repositoryFolder,
+            Path.Combine(sourceFolder, "Core", "Celbridge.WebHost", "Web", "celbridge-client", "celbridge-tokens.css"));
+
+        var failures = FindReferences(sourceFolder, StyleFileExtensions, CssReferenceRegex)
+            .Where(reference => reference.Name == "--cel-page-zoom" && reference.RelativePath != tokenSheetPath)
+            .Select(reference => $"{reference.RelativePath} reads --cel-page-zoom")
+            .ToList();
+
+        failures.Should().BeEmpty(
+            "a size that has to match the native chrome is a token in DesignTokens.json, which divides it by the page zoom: "
+            + string.Join(Environment.NewLine, failures));
     }
 
     [Test]
