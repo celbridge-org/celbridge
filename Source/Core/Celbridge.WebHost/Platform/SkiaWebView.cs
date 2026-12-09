@@ -1,5 +1,6 @@
 using Celbridge.Automation;
 using Celbridge.Logging;
+using Celbridge.Messaging;
 using Microsoft.Web.WebView2.Core;
 
 namespace Celbridge.WebHost.Platform;
@@ -10,13 +11,19 @@ namespace Celbridge.WebHost.Platform;
 /// </summary>
 public class SkiaWebView : WebViewBase
 {
-    internal SkiaWebView(WebView2 control, SkiaWebViewPlatform platform, ILogger logger, IAutomationService automationService)
-        : base(control, platform, logger, automationService)
+    internal SkiaWebView(
+        WebView2 control,
+        SkiaWebViewPlatform platform,
+        ILogger logger,
+        IAutomationService automationService,
+        IMessengerService messengerService)
+        : base(control, platform, logger, automationService, messengerService)
     {
     }
 
     // Only the developer tools setting applies, and it reaches the real WebView2 behind the Windows-under-Skia head.
-    // No Skia head implements zoom control. Sites already recognise the default User-Agent of these heads.
+    // No Skia head implements zoom control, and only macOS applies the document zoom. Sites already recognise the
+    // default User-Agent of these heads.
     protected override void ApplyOptions(WebViewOptions options)
     {
         LiveCoreWebView2.Settings.AreDevToolsEnabled = options.AreDevToolsEnabled;

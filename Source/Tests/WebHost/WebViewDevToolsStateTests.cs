@@ -1,6 +1,7 @@
 using Celbridge.Automation;
 using Celbridge.Downloads;
 using Celbridge.Localization;
+using Celbridge.Messaging;
 using Celbridge.Tests.Helpers;
 using Celbridge.UserInterface;
 using Celbridge.WebHost.Platform;
@@ -25,7 +26,8 @@ public class WebViewDevToolsStateTests
             Substitute.For<IUserInterfaceService>(),
             Substitute.For<ILocalizerService>(),
             Substitute.For<IDownloadService>(),
-            Substitute.For<IAutomationService>());
+            Substitute.For<IAutomationService>(),
+            Substitute.For<IMessengerService>());
     }
 
     [Test]

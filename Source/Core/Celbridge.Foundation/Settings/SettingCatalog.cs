@@ -31,6 +31,10 @@ public static class SettingCatalog
         // their pages. No project file can change an application setting, so only the user enables Developer Tools.
         public static readonly SettingDescriptor<bool> DeveloperTools =
             new("Application.DeveloperTools", SettingScope.Application, false);
+
+        // The zoom level of every document shown in a web view, as a percentage.
+        public static readonly SettingDescriptor<int> DocumentZoom =
+            new("Application.DocumentZoom", SettingScope.Application, 100);
     }
 
     /// <summary>

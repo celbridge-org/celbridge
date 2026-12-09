@@ -23,6 +23,24 @@ function createViewState(snapshot = {}) {
     };
 }
 
+// A fake of the client's page zoom. The test changes the zoom by hand.
+function createPageZoom(current = 1) {
+    const handlers = [];
+
+    return {
+        current,
+        onChanged(handler) {
+            handlers.push(handler);
+        },
+        change(next) {
+            this.current = next;
+            for (const handler of handlers) {
+                handler();
+            }
+        },
+    };
+}
+
 // An element whose box the test drives, since jsdom lays nothing out and reports every box as zero. One
 // entry per sample, the last one held for every sample after it. The settle loop reads the width and then
 // the height once each per sample, so advancing on the height read keeps both dimensions of a sample on the
@@ -163,13 +181,32 @@ describe('sizeUnavailable', () => {
 describe('onChanged', () => {
     it('reports the state the host has already pushed, then every change', () => {
         const viewState = createViewState({ isSized: 'false' });
-        const view = new ViewAPI(viewState);
+        const view = new ViewAPI(viewState, createPageZoom());
         const reported = [];
 
         view.onChanged(() => reported.push(view.isSized));
         viewState.push({ isSized: 'true' });
 
         expect(reported).toEqual([false, true]);
+    });
+
+    it('reports each change of the page zoom', () => {
+        const pageZoom = createPageZoom();
+        const view = new ViewAPI(createViewState(), pageZoom);
+        const reported = [];
+
+        view.onChanged(() => reported.push(view.pageZoom));
+        pageZoom.change(1.5);
+
+        expect(reported).toEqual([1, 1.5]);
+    });
+});
+
+describe('pageZoom', () => {
+    it('is the page zoom the client derived', () => {
+        const view = new ViewAPI(createViewState(), createPageZoom(1.25));
+
+        expect(view.pageZoom).toBe(1.25);
     });
 });
 

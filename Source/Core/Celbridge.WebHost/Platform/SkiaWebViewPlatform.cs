@@ -2,6 +2,7 @@ using Celbridge.Downloads;
 using Celbridge.Localization;
 using Celbridge.Automation;
 using Celbridge.Logging;
+using Celbridge.Messaging;
 using Celbridge.UserInterface;
 using Microsoft.Web.WebView2.Core;
 
@@ -26,6 +27,7 @@ internal sealed class SkiaWebViewPlatform : IWebViewPlatform
     private readonly ILocalizerService _localizerService;
     private readonly IDownloadService _downloadService;
     private readonly IAutomationService _automationService;
+    private readonly IMessengerService _messengerService;
 
     // Hidden, window-rooted host that WebView2 controls are initialized in.
     private Panel? _initHost;
@@ -46,7 +48,8 @@ internal sealed class SkiaWebViewPlatform : IWebViewPlatform
         IUserInterfaceService userInterfaceService,
         ILocalizerService localizerService,
         IDownloadService downloadService,
-        IAutomationService automationService)
+        IAutomationService automationService,
+        IMessengerService messengerService)
     {
         _logger = logger;
         _skiaWebViewLogger = skiaWebViewLogger;
@@ -56,6 +59,7 @@ internal sealed class SkiaWebViewPlatform : IWebViewPlatform
         _localizerService = localizerService;
         _downloadService = downloadService;
         _automationService = automationService;
+        _messengerService = messengerService;
     }
 
     // Windows-under-Skia hosts a real WebView2 that implements virtual-host mapping. macOS WKWebView and the
@@ -120,10 +124,16 @@ internal sealed class SkiaWebViewPlatform : IWebViewPlatform
         // Created after initialization, so the view never sees the hidden host it was initialized in.
         if (OperatingSystem.IsMacOS())
         {
-            return new MacOSWebView(control, nativeHandle, this, _macOSWebViewLogger, _automationService);
+            return new MacOSWebView(
+                control,
+                nativeHandle,
+                this,
+                _macOSWebViewLogger,
+                _automationService,
+                _messengerService);
         }
 
-        return new SkiaWebView(control, this, _skiaWebViewLogger, _automationService);
+        return new SkiaWebView(control, this, _skiaWebViewLogger, _automationService, _messengerService);
     }
 
     // EnsureCoreWebView2Async completes only for a control parented to a window. The control is

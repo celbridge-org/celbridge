@@ -1,5 +1,6 @@
 using Celbridge.Automation;
 using Celbridge.Logging;
+using Celbridge.Messaging;
 using Celbridge.Settings;
 using Celbridge.WebHost.Services;
 using Microsoft.UI.Dispatching;
@@ -23,6 +24,7 @@ public abstract class WebViewBase : IEditorWebView
     private readonly IWebViewPlatform _platform;
     private readonly ILogger _logger;
     private readonly IAutomationService _automationService;
+    private readonly IMessengerService _messengerService;
     private readonly DispatcherQueue? _dispatcherQueue;
     private readonly List<string> _documentStartScripts = new();
 
@@ -62,13 +64,19 @@ public abstract class WebViewBase : IEditorWebView
     // Set when a download replaces the navigation in flight.
     private bool _isNavigationReplacedByDownload;
 
-    protected WebViewBase(WebView2? control, IWebViewPlatform platform, ILogger logger, IAutomationService automationService)
+    protected WebViewBase(
+        WebView2? control,
+        IWebViewPlatform platform,
+        ILogger logger,
+        IAutomationService automationService,
+        IMessengerService messengerService)
     {
         Control = control;
         CoreWebView2 = control?.CoreWebView2;
         _platform = platform;
         _logger = logger;
         _automationService = automationService;
+        _messengerService = messengerService;
         _dispatcherQueue = control?.DispatcherQueue;
 
         if (control is null)
@@ -145,6 +153,35 @@ public abstract class WebViewBase : IEditorWebView
     /// </summary>
     protected WebViewOptions Options => _options;
 
+    public double ZoomFactor { get; private set; } = 1;
+
+    public event EventHandler? ZoomFactorChanged;
+
+    /// <summary>
+    /// Scales the page by a factor, for the document zoom level. Raises ZoomFactorChanged once the platform has
+    /// applied the factor.
+    /// </summary>
+    internal void SetZoomFactor(double factor)
+    {
+        if (factor == ZoomFactor)
+        {
+            return;
+        }
+
+        if (!ApplyZoomFactor(factor))
+        {
+            return;
+        }
+
+        ZoomFactor = factor;
+        ZoomFactorChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnDocumentZoomChanged(object recipient, DocumentZoomChangedMessage message)
+    {
+        SetZoomFactor(message.Factor);
+    }
+
     /// <summary>
     /// The handler routing the page's downloads, once the view is configured.
     /// </summary>
@@ -165,6 +202,8 @@ public abstract class WebViewBase : IEditorWebView
         }
 
         ApplyOptions(options);
+
+        _messengerService.Register<DocumentZoomChangedMessage>(this, OnDocumentZoomChanged);
 
         // Downloads go through the download service, so they land in the project.
         _downloadHandler = CreateDownloadHandler();
@@ -705,6 +744,14 @@ public abstract class WebViewBase : IEditorWebView
     protected abstract void ApplyOptions(WebViewOptions options);
 
     /// <summary>
+    /// Scales the page by a factor. Returns false when the platform cannot zoom the page.
+    /// </summary>
+    protected virtual bool ApplyZoomFactor(double factor)
+    {
+        return false;
+    }
+
+    /// <summary>
     /// Called when the accessible name changes.
     /// </summary>
     protected virtual void OnAccessibleNameChanged()
@@ -1194,6 +1241,7 @@ public abstract class WebViewBase : IEditorWebView
         IsSizedChanged = null;
         _newWindowRequested = null;
         PageClosed = null;
+        ZoomFactorChanged = null;
         DocumentTitleChanged = null;
         FaviconChanged = null;
         HistoryChanged = null;
@@ -1249,6 +1297,8 @@ public abstract class WebViewBase : IEditorWebView
 
         // Services drop the view here, before anything is released.
         RaiseClosing();
+
+        _messengerService.UnregisterAll(this);
 
         ClearEventHandlers();
 

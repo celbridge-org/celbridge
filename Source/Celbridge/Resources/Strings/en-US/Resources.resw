@@ -1536,6 +1536,15 @@ Open with default application instead?</value>
   <data name="Menu_Minimize" xml:space="preserve">
     <value>Minimize</value>
   </data>
+  <data name="Menu_ZoomIn" xml:space="preserve">
+    <value>Zoom In</value>
+  </data>
+  <data name="Menu_ZoomOut" xml:space="preserve">
+    <value>Zoom Out</value>
+  </data>
+  <data name="Menu_ResetZoom" xml:space="preserve">
+    <value>Reset Zoom</value>
+  </data>
   <data name="Menu_Zoom" xml:space="preserve">
     <value>Zoom</value>
   </data>

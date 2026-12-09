@@ -103,7 +103,7 @@
 
     {
       "comment": [
-        "The scale the web engine applied on top of the host's own rasterization scale, mirrored from the host on every state snapshot (see core/state-store.js). On Windows it carries the accessibility text scale, which the engine folds into its rasterization scale rather than treating as a text setting, so a CSS pixel here is larger than a device-independent pixel in the native chrome. 1 where the two agree, which is every platform without that setting.",
+        "The scale the web engine applied on top of the host's own rasterization scale, mirrored from the host on every state snapshot (see core/state-store.js). The engine folds the Windows Text size and the macOS document zoom level into its rasterization scale, so a CSS pixel here can be larger than a device-independent pixel in the native chrome. 1 where the two scales agree.",
         "A dimension that has to line up with the native chrome divides by it, so that declaring it smaller and rendering it at engine scale lands on the native value. The type sizes deliberately do not: text already matches, because both stacks grow it by the same factor."
       ],
       "tokens": {
@@ -186,6 +186,36 @@
           "targets": ["css"],
           "css": "--cel-panel-header-height",
           "value": "calc(40px / var(--cel-page-zoom))",
+          "published": true
+        }
+      }
+    },
+
+    {
+      "comment": "A document's toolbar strip, mirroring the browser document's URL bar (BrowserDocumentView.xaml). The padding is the strip's inset. The gap separates the strip's groups, and the group gap separates the buttons in one group. Keep the two in sync when either changes. The separator between two groups has no native counterpart. A package's toolbar takes the same tokens to match the host's.",
+      "tokens": {
+        "toolbar-padding": {
+          "targets": ["css"],
+          "css": "--cel-toolbar-padding",
+          "value": "calc(4px / var(--cel-page-zoom)) calc(8px / var(--cel-page-zoom))",
+          "published": true
+        },
+        "toolbar-gap": {
+          "targets": ["css"],
+          "css": "--cel-toolbar-gap",
+          "value": "calc(6px / var(--cel-page-zoom))",
+          "published": true
+        },
+        "toolbar-group-gap": {
+          "targets": ["css"],
+          "css": "--cel-toolbar-group-gap",
+          "value": "calc(4px / var(--cel-page-zoom))",
+          "published": true
+        },
+        "toolbar-separator-height": {
+          "targets": ["css"],
+          "css": "--cel-toolbar-separator-height",
+          "value": "calc(20px / var(--cel-page-zoom))",
           "published": true
         }
       }

@@ -460,6 +460,7 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
             webView.SetAccessibleName(_accessibleName);
 
             webView.IsSizedChanged += WebView_IsSizedChanged;
+            webView.ZoomFactorChanged += WebView_ZoomFactorChanged;
 
             webView.AttachTo(_webViewContainer);
 
@@ -490,8 +491,7 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         var devToolsEnabled = _contribution.Package.DeveloperToolsPolicy == DeveloperToolsPolicy.Allow
             && developerToolsAvailable;
 
-        // A custom editor is application chrome, not a browsable page, so zoom is off. It follows OS display
-        // scaling like the native panels.
+        // A custom editor is application chrome, so the engine's own zoom gestures stay off for its page.
         return new WebViewOptions
         {
             AreDevToolsEnabled = devToolsEnabled,
@@ -605,6 +605,10 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         _viewState.SetValue(
             "canSizeUnarranged",
             webView.CanSizeUnarrangedViewport ? "true" : "false");
+
+        // WebKit's zoom changes devicePixelRatio without a resolution change event. A new factor here tells the page's
+        // client to derive --cel-page-zoom again.
+        _viewState.SetValue("documentZoom", FormatZoomFactor(webView.ZoomFactor));
         _viewStateConnection = _viewState.RegisterConnection(
             snapshot => capturedHost.Rpc.NotifyWithParameterObjectAsync(StateRpcMethods.ViewStateChanged, snapshot));
 
@@ -826,6 +830,21 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         }
 
         _viewState?.SetValue("isSized", webView.IsSized ? "true" : "false");
+    }
+
+    private void WebView_ZoomFactorChanged(object? sender, EventArgs e)
+    {
+        if (sender is not IEditorWebView webView)
+        {
+            return;
+        }
+
+        _viewState?.SetValue("documentZoom", FormatZoomFactor(webView.ZoomFactor));
+    }
+
+    private static string FormatZoomFactor(double zoomFactor)
+    {
+        return zoomFactor.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     public void SetPresentedSize(double width, double height)

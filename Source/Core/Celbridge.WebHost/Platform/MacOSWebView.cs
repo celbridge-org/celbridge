@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Celbridge.Automation;
 using Celbridge.Logging;
+using Celbridge.Messaging;
 using Celbridge.WebHost.Services;
 using Microsoft.Web.WebView2.Core;
 
@@ -85,8 +86,9 @@ public sealed class MacOSWebView : SkiaWebView
         IntPtr nativeHandle,
         SkiaWebViewPlatform platform,
         ILogger logger,
-        IAutomationService automationService)
-        : base(control, platform, logger, automationService)
+        IAutomationService automationService,
+        IMessengerService messengerService)
+        : base(control, platform, logger, automationService, messengerService)
     {
         _platform = platform;
 
@@ -222,6 +224,18 @@ public sealed class MacOSWebView : SkiaWebView
         {
             SetApplicationUserAgent(options.UserAgentToken);
         }
+    }
+
+    // WebKit's page zoom multiplies the page's devicePixelRatio, and rescales an open page at once.
+    protected override bool ApplyZoomFactor(double factor)
+    {
+        if (!TryGetNativeHandle(out var nativeHandle, out var detail))
+        {
+            Logger.LogWarning("Could not set the WebView zoom factor: {Detail}", detail);
+            return false;
+        }
+
+        return MacOSWebViewInterop.SetPageZoom(nativeHandle, factor);
     }
 
     // Safari's Develop menu lists the page under its accessible name.
@@ -506,8 +520,8 @@ public sealed class MacOSWebView : SkiaWebView
     }
 
     // Page.captureScreenshot (CDP) is not implemented, so the native WKWebView is snapshotted. The bridge resolves
-    // the clip rect (viewport or selector) and a Scale that fits MaxEdge. The snapshot clips to the rect and
-    // renders at Width * Scale device pixels, since the native path divides out the backing scale.
+    // the clip rect (viewport or selector) in CSS pixels, and a Scale that fits MaxEdge. The snapshot clips to
+    // the rect and renders at Width * Scale device pixels, since the native path divides out the backing scale.
     protected override async Task<ScreenshotData> CaptureScreenshotCoreAsync(ScreenshotRequest request)
     {
         if (!TryGetNativeHandle(out var nativeHandle, out var detail))
@@ -516,15 +530,7 @@ public sealed class MacOSWebView : SkiaWebView
                 $"Could not resolve the native WKWebView for a screenshot. Walked: {detail}");
         }
 
-        var clip = request.Clip;
-        var snapshotRequest = new MacSnapshotRequest(
-            clip?.X ?? 0,
-            clip?.Y ?? 0,
-            clip?.Width ?? 0,
-            clip?.Height ?? 0,
-            clip is not null ? clip.Width * clip.Scale : 0,
-            request.Format,
-            request.Quality);
+        var snapshotRequest = MacSnapshotRequest.ForClip(request.Clip, ZoomFactor, request.Format, request.Quality);
 
         var snapshot = await MacOSWebViewInterop.TakeSnapshotAsync(nativeHandle, snapshotRequest);
         if (snapshot is null)

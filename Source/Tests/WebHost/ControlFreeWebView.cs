@@ -1,5 +1,7 @@
 using Celbridge.Automation;
 using Celbridge.Logging;
+using Celbridge.Messaging;
+using Celbridge.Messaging.Services;
 using Celbridge.WebHost;
 
 namespace Celbridge.Tests.WebHost;
@@ -8,12 +10,22 @@ namespace Celbridge.Tests.WebHost;
 /// A view built on WebViewBase with no control, for testing the shared view itself. The page answers each
 /// evaluation through Evaluate, and the download handler can report a download. ApplyingOptions and
 /// InstallingScript stand in for the platform's own steps, so a test can make either one fail. Events go to the
-/// automation service the test passes, or to a substitute.
+/// automation service the test passes, or to a substitute. The view listens for messages on the messenger the
+/// test passes, or on a messenger that no test sends to.
 /// </summary>
 internal sealed class ControlFreeWebView : WebViewBase
 {
-    public ControlFreeWebView(IWebViewPlatform platform, ILogger logger, IAutomationService? automationService = null)
-        : base(null, platform, logger, automationService ?? Substitute.For<IAutomationService>())
+    public ControlFreeWebView(
+        IWebViewPlatform platform,
+        ILogger logger,
+        IAutomationService? automationService = null,
+        IMessengerService? messengerService = null)
+        : base(
+            null,
+            platform,
+            logger,
+            automationService ?? Substitute.For<IAutomationService>(),
+            messengerService ?? new MessengerService())
     {
     }
 
@@ -28,6 +40,11 @@ internal sealed class ControlFreeWebView : WebViewBase
     public bool IsInWindowForTest { get; set; } = true;
 
     public int FocusPageCount { get; private set; }
+
+    /// <summary>
+    /// Each zoom factor the view was told to apply, in order.
+    /// </summary>
+    public List<double> AppliedZoomFactors { get; } = new();
 
     internal override bool IsInWindow => IsInWindowForTest;
 
@@ -55,6 +72,12 @@ internal sealed class ControlFreeWebView : WebViewBase
     protected override void ApplyOptions(WebViewOptions options)
     {
         ApplyingOptions(options);
+    }
+
+    protected override bool ApplyZoomFactor(double factor)
+    {
+        AppliedZoomFactors.Add(factor);
+        return true;
     }
 
     protected override void LoadHtmlStringCore(string html, string baseUrl)

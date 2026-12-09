@@ -312,6 +312,47 @@ describe('EditorController.handleExternalChange', () => {
     });
 });
 
+describe('EditorController page zoom', () => {
+    beforeEach(() => {
+        for (const key of Object.keys(__capturedHandlers)) {
+            delete __capturedHandlers[key];
+        }
+        installMonacoStub(createMockEditor(createMockModel()));
+        monaco.editor.remeasureFonts = vi.fn();
+        celbridge.view.pageZoom = 1;
+    });
+
+    afterEach(() => {
+        celbridge.view.pageZoom = 1;
+    });
+
+    it('measures the fonts again when the page zoom changes, and only then', async () => {
+        const controller = new EditorController();
+        controller.create(document.createElement('div'));
+        await controller.initializeHost({});
+
+        __capturedHandlers.onViewChanged();
+        expect(monaco.editor.remeasureFonts).not.toHaveBeenCalled();
+
+        celbridge.view.pageZoom = 1.5;
+        __capturedHandlers.onViewChanged();
+        __capturedHandlers.onViewChanged();
+
+        expect(monaco.editor.remeasureFonts).toHaveBeenCalledTimes(1);
+    });
+
+    it('measures the fonts again for a page zoom change while the page is still loading', async () => {
+        const controller = new EditorController();
+        controller.create(document.createElement('div'));
+
+        celbridge.view.pageZoom = 1.5;
+        await controller.initializeHost({});
+        __capturedHandlers.onViewChanged();
+
+        expect(monaco.editor.remeasureFonts).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe('EditorController saves', () => {
     let controller;
 

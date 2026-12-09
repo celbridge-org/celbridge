@@ -34,8 +34,8 @@ export class InputAPI {
 
     /**
      * Keeps the shortcut keys working while they are pressed inside a document or window. The reload
-     * keys never reload the page. On Windows the close shortcuts, Ctrl+W and Ctrl+Shift+W, go to the host,
-     * since the WebView never passes a key typed in the page to the application. The client watches its own
+     * keys never reload the page. On Windows the close shortcuts, Ctrl+W and Ctrl+Shift+W, go to the host.
+     * The WebView never passes a key typed in the page to the application. The client watches its own
      * page. A key pressed inside a same-origin frame never reaches the page around it, so call this for each
      * document the frame loads. Does nothing in a page opened outside the host, where the keys keep their
      * browser meaning.

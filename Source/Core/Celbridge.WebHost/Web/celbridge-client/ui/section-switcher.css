@@ -102,7 +102,11 @@
     /* A column that wrapped would build a second column outside the width the rows are sized to. */
     flex-wrap: nowrap;
     gap: var(--cel-section-row-gap);
-    width: var(--cel-section-nav-width);
+    /* The longest label word sets the nav's width, and the token sets the minimum. The page zoom grows the labels
+       and leaves the token at its native size, so each label word fits on one line. The grid column follows the
+       width, so the token goes in the minimum. */
+    width: min-content;
+    min-width: var(--cel-section-nav-width);
     /* Lines the first row up with the section heading beside it. A row is taller than the heading text,
        so the rows start slightly above the inset the heading is drawn at. */
     padding: calc(var(--cel-section-inset) - 2px) 0 0;
@@ -124,7 +128,7 @@
     align-self: start;
     /* The nav column is sized by what sits in it, so the footer takes the nav's width rather than letting a
        caption of its own widen the column the rows were measured for. */
-    width: var(--cel-section-nav-width);
+    contain: inline-size;
     margin-top: var(--cel-section-footer-gap);
     padding: 0;
     border-top: none;
@@ -188,11 +192,11 @@
     display: none;
 }
 
-/* A label too long for the row wraps, breaking inside a word only where one word is wider than the row. */
+/* A label too long for the row wraps between words. The nav widens to fit the longest word. */
 .cel-section-switcher[data-layout="inline"] .cel-section-nav-label {
     display: block;
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 /* Reports that this section has something to look at; the detail belongs in the section itself. Place it

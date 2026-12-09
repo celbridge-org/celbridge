@@ -77,6 +77,7 @@ export class EditorController {
         this.#setupScrollListener();
         this.#setupPendingScrollListener();
         this.#setupThemeListener();
+        this.#setupPageZoomListener();
         this.#setupSelectionListener();
     }
 
@@ -995,5 +996,18 @@ export class EditorController {
 
         applyMonacoTheme(celbridge.appState.current.theme);
         celbridge.appState.onChanged((appState) => applyMonacoTheme(appState.theme));
+    }
+
+    #setupPageZoomListener() {
+        // Monaco maps a click to a column with character widths it measured when the editor was created. A change
+        // of the page zoom can make those widths wrong, so they are measured again each time the page zoom changes.
+        // The listener starts here, with the editor, so it also sees a change while the rest of the page loads.
+        let pageZoom = celbridge.view.pageZoom;
+        celbridge.view.onChanged(() => {
+            if (celbridge.view.pageZoom !== pageZoom) {
+                pageZoom = celbridge.view.pageZoom;
+                monaco.editor.remeasureFonts();
+            }
+        });
     }
 }

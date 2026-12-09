@@ -1,12 +1,14 @@
 /* The document's chrome strip, matching the browser document's URL bar (BrowserDocumentView.xaml): the
    chrome fill under a divider hairline, at the same inset, so it reads as one band with the native tab strip
-   above it and steps off the Monaco canvas below. Groups sit further apart than the buttons within a group. */
+   above it and steps off the Monaco canvas below. Groups sit further apart than the buttons within a group.
+   The inset, the gaps and the separator's height come from the toolbar tokens, which divide by the page zoom.
+   So the strip keeps its native height at every zoom level. */
 #toolbar {
     flex: 0 0 auto;
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 8px;
+    gap: var(--cel-toolbar-gap);
+    padding: var(--cel-toolbar-padding);
     background-color: var(--cel-chrome-bg);
     border-bottom: 1px solid var(--cel-divider);
     font-family: var(--cel-font-ui);
@@ -21,7 +23,7 @@
 .toolbar-panel {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--cel-toolbar-group-gap);
 }
 
 .toolbar-panel[hidden] {
@@ -30,7 +32,7 @@
 
 .toolbar-separator {
     width: 1px;
-    height: 20px;
+    height: var(--cel-toolbar-separator-height);
     background-color: var(--cel-divider);
 }
 

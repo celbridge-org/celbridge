@@ -12,8 +12,9 @@ internal class WebViewFactory : IWebViewFactory, IDisposable
     private readonly IWebViewPlatform _webViewPlatform;
     private readonly IWebSurfaceMessageDispatcher _messageDispatcher;
     private readonly IFeatureFlags _featureFlags;
+    private readonly IDocumentZoomService _documentZoomService;
 
-    // Views that have been created but not handed out. A view never comes back once its owner has it.
+    // Views that have been created but not handed out. An owner never returns a view to the queue.
     private readonly Queue<WebViewBase> _prewarmQueue = new();
     private readonly Lock _lock = new();
     private bool _isShuttingDown = false;
@@ -24,12 +25,14 @@ internal class WebViewFactory : IWebViewFactory, IDisposable
         ILogger<WebViewFactory> logger,
         IWebViewPlatform webViewPlatform,
         IWebSurfaceMessageDispatcher messageDispatcher,
-        IFeatureFlags featureFlags)
+        IFeatureFlags featureFlags,
+        IDocumentZoomService documentZoomService)
     {
         _logger = logger;
         _webViewPlatform = webViewPlatform;
         _messageDispatcher = messageDispatcher;
         _featureFlags = featureFlags;
+        _documentZoomService = documentZoomService;
 
         // Start prewarming but don't await it. The queue fills in the background.
         _prewarmTask = PrewarmAsync();
@@ -176,6 +179,9 @@ internal class WebViewFactory : IWebViewFactory, IDisposable
         }
 
         _messageDispatcher.Observe(webView);
+
+        // The view has not navigated yet, so its first page opens at the current level.
+        webView.SetZoomFactor(_documentZoomService.Factor);
 
         return webView;
     }

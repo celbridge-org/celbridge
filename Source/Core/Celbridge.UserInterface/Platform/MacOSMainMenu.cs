@@ -4,6 +4,7 @@ using Celbridge.Explorer;
 using Celbridge.Settings;
 using Celbridge.UserInterface.Services;
 using Celbridge.UserInterface.ViewModels.Controls;
+using Celbridge.WebHost;
 using Celbridge.Workspace;
 
 namespace Celbridge.UserInterface.Platform;
@@ -38,6 +39,9 @@ internal static class MacOSMainMenu
     private const long TagThemeSystem = 23;
     private const long TagThemeLight = 24;
     private const long TagThemeDark = 25;
+    private const long TagZoomIn = 26;
+    private const long TagZoomOut = 27;
+    private const long TagResetZoom = 28;
 
     // Edit verb items are generated from the shortcut table, so their tags start above the fixed tags and
     // index into it.
@@ -117,14 +121,18 @@ internal static class MacOSMainMenu
                 MacMenuItem.Command(Text("Menu_UtilityArea"), TagUtilityPanel),
                 MacMenuItem.Command(Text("Menu_BottomArea"), TagBottomArea),
                 MacMenuItem.Command(Text("Menu_SideArea"), TagSideArea),
-                MacMenuItem.Separator(),
-                // Full Screen and Reset Layout act on the window as a whole rather than on one
-                // area, so they group together as they do in the layout flyout. macOS owns fullscreen,
-                // so it is a responder-chain Selector reaching the window rather than a command of ours.
-                MacMenuItem.Selector(Text("Menu_EnterFullScreen"), "toggleFullScreen:", "f", MacKeyModifier.Command | MacKeyModifier.Control),
                 MacMenuItem.Command(Text("LayoutToolbar_ResetLayoutButton"), TagResetLayout),
                 MacMenuItem.Separator(),
-                MacMenuItem.Submenu(Text("Menu_Theme"), BuildThemeItems)
+                // The key is =, the unshifted + key, so the shortcut is Command and one key.
+                MacMenuItem.Command(Text("Menu_ZoomIn"), TagZoomIn, "="),
+                MacMenuItem.Command(Text("Menu_ZoomOut"), TagZoomOut, "-"),
+                MacMenuItem.Command(Text("Menu_ResetZoom"), TagResetZoom, "0"),
+                MacMenuItem.Separator(),
+                MacMenuItem.Submenu(Text("Menu_Theme"), BuildThemeItems),
+                MacMenuItem.Separator(),
+                // Full Screen is the last item of a macOS View menu. macOS owns fullscreen, so the item is a
+                // responder-chain Selector that reaches the window.
+                MacMenuItem.Selector(Text("Menu_EnterFullScreen"), "toggleFullScreen:", "f", MacKeyModifier.Command | MacKeyModifier.Control)
             }
         };
 
@@ -306,6 +314,15 @@ internal static class MacOSMainMenu
             case TagResetLayout:
                 return WorkspaceCommandState();
 
+            case TagZoomIn:
+                return EnabledState(GetViewMenuViewModel().CanZoomIn);
+
+            case TagZoomOut:
+                return EnabledState(GetViewMenuViewModel().CanZoomOut);
+
+            case TagResetZoom:
+                return EnabledState(GetViewMenuViewModel().CanResetZoom);
+
             case TagThemeSystem:
                 return ThemeState(ApplicationColorTheme.System);
 
@@ -398,6 +415,11 @@ internal static class MacOSMainMenu
         var isWorkspaceLoaded = ServiceLocator.AcquireService<IWorkspaceWrapper>().IsWorkspaceLoaded;
 
         return isWorkspaceLoaded ? MacMenuItemState.Enabled : MacMenuItemState.Disabled;
+    }
+
+    private static MacMenuItemState EnabledState(bool isEnabled)
+    {
+        return isEnabled ? MacMenuItemState.Enabled : MacMenuItemState.Disabled;
     }
 
     private static MacMenuItemState LayoutModeState(LayoutMode layoutMode)
@@ -532,6 +554,18 @@ internal static class MacOSMainMenu
 
             case TagResetLayout:
                 GetViewMenuViewModel().ResetLayout();
+                break;
+
+            case TagZoomIn:
+                GetViewMenuViewModel().ZoomDocuments(DocumentZoomChange.ZoomIn);
+                break;
+
+            case TagZoomOut:
+                GetViewMenuViewModel().ZoomDocuments(DocumentZoomChange.ZoomOut);
+                break;
+
+            case TagResetZoom:
+                GetViewMenuViewModel().ZoomDocuments(DocumentZoomChange.Reset);
                 break;
 
             case TagThemeSystem:

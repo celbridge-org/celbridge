@@ -3,6 +3,7 @@
 #if WINDOWS
 using Celbridge.Automation;
 using Celbridge.Logging;
+using Celbridge.Messaging;
 using Microsoft.Web.WebView2.Core;
 
 namespace Celbridge.WebHost.Platform;
@@ -14,11 +15,16 @@ internal sealed class WindowsWebViewPlatform : IWebViewPlatform
 {
     private readonly ILogger<WindowsWebView> _webViewLogger;
     private readonly IAutomationService _automationService;
+    private readonly IMessengerService _messengerService;
 
-    public WindowsWebViewPlatform(ILogger<WindowsWebView> webViewLogger, IAutomationService automationService)
+    public WindowsWebViewPlatform(
+        ILogger<WindowsWebView> webViewLogger,
+        IAutomationService automationService,
+        IMessengerService messengerService)
     {
         _webViewLogger = webViewLogger;
         _automationService = automationService;
+        _messengerService = messengerService;
     }
 
     public bool SupportsVirtualHostMapping => true;
@@ -45,7 +51,7 @@ internal sealed class WindowsWebViewPlatform : IWebViewPlatform
         // The packaged WebView2 initializes without being attached to the visual tree.
         await control.EnsureCoreWebView2Async();
 
-        return new WindowsWebView(control, this, _webViewLogger, _automationService);
+        return new WindowsWebView(control, this, _webViewLogger, _automationService, _messengerService);
     }
 
     // The new page takes over a view that has not navigated, which is every view this platform creates.
