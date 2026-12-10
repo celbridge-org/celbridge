@@ -82,7 +82,7 @@ public class CustomDocumentRpcHandlerTests
             new FakeResourceMonitor(),
             new CustomDocumentCallbacks(
                 () => throw new NotSupportedException(),
-                () => throw new NotSupportedException(),
+                content => throw new NotSupportedException(),
                 pip => throw new NotSupportedException(),
                 (watchId, changes) => throw new NotSupportedException()));
     }

@@ -120,7 +120,7 @@ public class DocumentTabViewModelTests
         var documentView = Substitute.For<IDocumentView>();
         documentView.CanClose().Returns(Task.FromResult(true));
         documentView.HasUnsavedChanges.Returns(true);
-        documentView.SaveAsync().Returns(Task.FromResult<Result>(Result.Fail("simulated save failure")));
+        documentView.SaveAsync(Arg.Any<WorkspaceItemSaveReason>()).Returns(Task.FromResult(Result<WorkspaceItemSaveOutcome>.Fail("simulated save failure")));
 
         var viewModel = CreateViewModel(new ResourceKey("readonly.md"), documentView);
 
@@ -137,7 +137,7 @@ public class DocumentTabViewModelTests
         var documentView = Substitute.For<IDocumentView>();
         documentView.CanClose().Returns(Task.FromResult(true));
         documentView.HasUnsavedChanges.Returns(true);
-        documentView.SaveAsync().Returns(Task.FromResult<Result>(Result.Ok()));
+        documentView.SaveAsync(Arg.Any<WorkspaceItemSaveReason>()).Returns(Task.FromResult(Result<WorkspaceItemSaveOutcome>.Ok(WorkspaceItemSaveOutcome.Saved)));
 
         var viewModel = CreateViewModel(new ResourceKey("writable.md"), documentView);
 
@@ -145,6 +145,32 @@ public class DocumentTabViewModelTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().Be(CloseDocumentOutcome.Closed);
+        await documentView.Received(1).SaveAsync(WorkspaceItemSaveReason.Close);
+        await documentView.Received(1).PrepareToClose();
+    }
+
+    [Test]
+    public async Task CloseDocument_AnnouncesDiscardedEdits_WhenTheEditorIsNotReadyToSave()
+    {
+        // The editor has edits it would not save, even when told the document is closing. The close goes ahead,
+        // and the user learns the edits were dropped.
+        var fileResource = new ResourceKey("drawing.voxel");
+        var documentView = Substitute.For<IDocumentView>();
+        documentView.CanClose().Returns(Task.FromResult(true));
+        documentView.HasUnsavedChanges.Returns(true);
+        documentView.SaveAsync(Arg.Any<WorkspaceItemSaveReason>())
+            .Returns(Task.FromResult(Result<WorkspaceItemSaveOutcome>.Ok(WorkspaceItemSaveOutcome.NotReady)));
+
+        var viewModel = CreateViewModel(fileResource, documentView);
+
+        var discardedResources = RecordDiscardedResources(out var probe);
+
+        var result = await viewModel.CloseDocument(forceClose: false);
+
+        _messengerService.UnregisterAll(probe);
+
+        result.Value.Should().Be(CloseDocumentOutcome.Closed);
+        discardedResources.Should().Equal(new[] { fileResource });
         await documentView.Received(1).PrepareToClose();
     }
 
@@ -161,7 +187,7 @@ public class DocumentTabViewModelTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().Be(CloseDocumentOutcome.Cancelled);
-        await documentView.DidNotReceive().SaveAsync();
+        await documentView.DidNotReceive().SaveAsync(Arg.Any<WorkspaceItemSaveReason>());
         await documentView.DidNotReceive().PrepareToClose();
     }
 
@@ -386,7 +412,7 @@ public class DocumentTabViewModelTests
         _messengerService.UnregisterAll(probe);
 
         discardedResources.Should().Equal(new[] { fileResource });
-        await documentView.DidNotReceive().SaveAsync();
+        await documentView.DidNotReceive().SaveAsync(Arg.Any<WorkspaceItemSaveReason>());
     }
 
     [Test]
@@ -592,7 +618,7 @@ public class DocumentTabViewModelTests
         var documentView = Substitute.For<IDocumentView>();
         documentView.CanClose().Returns(Task.FromResult(true));
         documentView.HasUnsavedChanges.Returns(true);
-        documentView.SaveAsync().Returns(Task.FromResult<Result>(Result.Fail("simulated save failure")));
+        documentView.SaveAsync(Arg.Any<WorkspaceItemSaveReason>()).Returns(Task.FromResult(Result<WorkspaceItemSaveOutcome>.Fail("simulated save failure")));
         documentView.WritableState.Returns(WritableState.ReadOnlyAttribute);
 
         return documentView;

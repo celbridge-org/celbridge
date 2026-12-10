@@ -1042,9 +1042,16 @@ public sealed partial class BrowserDocumentView : DocumentView, IBrowserFindTarg
         return ViewModel.UpdateSaveTimer(deltaTime);
     }
 
-    protected override async Task<Result> SaveDocumentContentAsync()
+    protected override async Task<Result<WorkspaceItemSaveOutcome>> SaveDocumentContentAsync(WorkspaceItemSaveReason reason)
     {
-        return await ViewModel.SaveDocumentContent();
+        var saveResult = await ViewModel.SaveDocumentContent();
+        if (saveResult.IsFailure)
+        {
+            return Result.Fail("Failed to save the browser document")
+                .WithErrors(saveResult);
+        }
+
+        return WorkspaceItemSaveOutcome.Saved;
     }
 
     public override async Task<string?> TrySaveEditorStateAsync()

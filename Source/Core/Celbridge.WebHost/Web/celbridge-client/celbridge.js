@@ -361,7 +361,8 @@ export class Celbridge {
      *
      * @param {Object} handlers - Handler callbacks for document events.
      * @param {Function} [handlers.onContent] - Called with (content, metadata) after initialization.
-     * @param {Function} [handlers.onRequestSave] - Called when the host requests a save.
+     * @param {Function} [handlers.onRequestSave] - Called with the request when the host asks for a save. Awaits
+     *   document.save(content), or returns SaveRequestResult.NotReady when the editor cannot save yet.
      * @param {Function} [handlers.onExternalChange] - Called when the file changes externally.
      * @param {Function} [handlers.onRenamed] - Called with the document's new metadata after a rename or a move.
      * @param {Function} [handlers.onRequestState] - Called when the host requests editor state. Should return a string or null.

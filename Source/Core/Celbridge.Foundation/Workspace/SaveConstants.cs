@@ -27,6 +27,12 @@ public static class SaveConstants
     public const double MaximumRetryDelay = 15.0;
 
     /// <summary>
+    /// How long an item's editor can go on saying it is not ready to save before the item is reported as
+    /// unable to save.
+    /// </summary>
+    public const double NotReadyReportDelay = 30.0;
+
+    /// <summary>
     /// How long each item is given to write while the workspace closes. An item that has not written by
     /// then is abandoned and its unsaved content is lost.
     /// </summary>

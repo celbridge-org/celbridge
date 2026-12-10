@@ -19,6 +19,26 @@ export const ContentLoadedReason = Object.freeze({
     ExternalReload: 'external-reload',
 });
 
+/**
+ * Reason values passed to the onRequestSave handler. Values must match the SaveRequestReason constants defined on
+ * the C# host.
+ */
+export const SaveRequestReason = Object.freeze({
+    // The host saves a document about a second after its last change.
+    AutoSave: 'auto-save',
+    // The document is closing, so this is the last request to save it. Save whatever the editor can.
+    Close: 'close',
+});
+
+/**
+ * Values an onRequestSave handler can return.
+ */
+export const SaveRequestResult = Object.freeze({
+    // The editor cannot save its edits yet, for example during a drag. The host asks again a second later, and
+    // reports the document as unable to save if the editor stays not ready.
+    NotReady: 'not-ready',
+});
+
 // Base URL for project files. Every head serves the document over the loopback file server, so
 // project files are addressed root-relative under /project/, resolved against the page's own loopback
 // origin. Synthetic-origin editors do not load project files. One that did would need the same
@@ -113,12 +133,20 @@ export class DocumentAPI {
     }
 
     /**
-     * Registers a handler for save request notifications from the host.
-     * The handler should get the current content and call document.save(content).
-     * @param {Function} handler - Called when the host requests a save.
+     * Registers the handler for save requests from the host. The handler gets the current content and awaits
+     * document.save(content). An editor in the middle of a change returns SaveRequestResult.NotReady to save later.
+     * A handler must either save or return SaveRequestResult.NotReady. Any other answer counts as a failed save. A
+     * page has one save handler, so a second call replaces the first.
+     * @param {(request: { reason: string }) => (void | string | Promise<void | string>)} handler - Called with the
+     *   request. The request's reason is one of SaveRequestReason.
      */
     onRequestSave(handler) {
-        this.#transport.addEventListener('document/requestSave', handler);
+        this.#transport.setRequestHandler('document/requestSave', async (params) => {
+            const reason = params?.reason ?? SaveRequestReason.AutoSave;
+            const result = await handler({ reason });
+
+            return { ready: result !== SaveRequestResult.NotReady };
+        });
     }
 
     /**

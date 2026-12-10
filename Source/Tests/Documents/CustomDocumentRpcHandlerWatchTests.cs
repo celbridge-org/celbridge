@@ -69,7 +69,7 @@ public class CustomDocumentRpcHandlerWatchTests
             _monitor,
             new CustomDocumentCallbacks(
                 () => metadata,
-                () => throw new NotSupportedException(),
+                content => throw new NotSupportedException(),
                 pip => { },
                 (watchId, changes) =>
                 {

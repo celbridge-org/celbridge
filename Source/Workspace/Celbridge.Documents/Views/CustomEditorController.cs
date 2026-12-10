@@ -36,10 +36,8 @@ public sealed record CustomEditorFocusContext(FocusPanelId Panel, Action OnFocus
 /// </summary>
 public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarget
 {
-    private const int SaveRequestTimeoutSeconds = 30;
-
-    // Edits change the document, so the wait for an editor to apply them matches a save's. The wait is bounded, so
-    // the serial command queue moves on from an editor that stays silent.
+    // Edits change the document, so an editor gets as long to apply them as it gets to answer a save request. The
+    // wait is bounded, so the serial command queue moves on from an editor that stays silent.
     private const int EditRequestTimeoutSeconds = 30;
     private const int ReloadStateWaitSeconds = 5;
 
@@ -113,9 +111,8 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
     // The web page the editor runs in.
     private readonly EditorPage _page = new();
 
-    // Save tracking state for async save coordination with WebView
-    private bool _isSaveInProgress;
-    private bool _hasPendingSave;
+    // Asks the page for the document's content and writes that content to the file. Created with the host channel.
+    private CustomEditorSaver? _saver;
 
     // Reload coalescing: at most one external-reload runs at a time. FileSystemWatcher
     // often emits duplicate Changed events for a single logical write, and the
@@ -342,75 +339,45 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
     }
 
     /// <summary>
-    /// Saves the editor content by asking the WebView to flush its state, then writing it through the view
-    /// model. Coalesces concurrent saves and abandons the request if the editor does not respond in time.
+    /// Saves the editor content by asking the page for it. An auto-save does not wait for the page here: it
+    /// completes once the page has answered and WriteReceivedContentAsync has written the content. A page that is
+    /// still loading is not ready to save.
     /// </summary>
-    public async Task<Result> SaveContentAsync()
+    public async Task<Result<WorkspaceItemSaveOutcome>> SaveContentAsync(WorkspaceItemSaveReason reason)
     {
-        if (Host is null || _documentHandler is null)
+        if (_saver is null)
         {
-            _logger.LogDebug("Save skipped - Host not initialized");
-            return Result.Ok();
+            return WorkspaceItemSaveOutcome.NotReady;
         }
 
-        if (!TryBeginSave())
-        {
-            _logger.LogDebug("Save already in progress, queuing pending save");
-            return Result.Ok();
-        }
-
-        var saveResultTcs = new TaskCompletionSource<Result>();
-        _documentHandler.SaveResultTcs = saveResultTcs;
-
-        await Host.NotifyRequestSaveAsync();
-
-        var timeout = TimeSpan.FromSeconds(SaveRequestTimeoutSeconds);
-        var timeoutTask = Task.Delay(timeout);
-        var completedTask = await Task.WhenAny(saveResultTcs.Task, timeoutTask);
-
-        if (completedTask == timeoutTask)
-        {
-            _documentHandler.SaveResultTcs = null;
-            CompleteSave();
-
-            var errorMessage = $"Custom editor failed to respond within {SaveRequestTimeoutSeconds} seconds. " +
-                               $"File: {_viewModel.FilePath}";
-
-            _logger.LogError(errorMessage);
-
-            return Result.Fail(errorMessage);
-        }
-
-        var result = await saveResultTcs.Task;
-        _documentHandler.SaveResultTcs = null;
-
-        return result;
+        return await _saver.SaveAsync(reason);
     }
 
-    private bool TryBeginSave()
+    /// <summary>
+    /// Writes the content the page handed over for an auto-save.
+    /// </summary>
+    public async Task WriteReceivedContentAsync()
     {
-        if (_isSaveInProgress)
+        if (_saver is null)
         {
-            _hasPendingSave = true;
-            return false;
+            return;
         }
 
-        _isSaveInProgress = true;
-        _hasPendingSave = false;
-        return true;
+        await _saver.WriteReceivedContentAsync();
     }
 
-    private bool CompleteSave()
+    private async Task<Result> WriteContentAsync(string content, long changeCount)
     {
-        _isSaveInProgress = false;
-
-        if (_hasPendingSave)
+        var saveResult = await _viewModel.SaveTextContentAsync(content);
+        if (saveResult.IsFailure)
         {
-            _hasPendingSave = false;
-            return true;
+            _logger.LogError(saveResult, "Failed to save contribution document");
+            return saveResult;
         }
 
-        return false;
+        _viewModel.OnSaveCompleted(changeCount);
+
+        return Result.Ok();
     }
 
     private ICustomEditorLoader ResolveCustomEditorLoader(PackageInfo package)
@@ -549,9 +516,17 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         var workspaceWrapper = _serviceProvider.GetRequiredService<IWorkspaceWrapper>();
         var resourceMonitor = workspaceWrapper.WorkspaceService.ResourceService.Monitor;
 
+        var saveCallbacks = new CustomEditorSaveCallbacks(
+            reason => capturedHost.RequestSaveAsync(reason),
+            WriteContentAsync,
+            () => _viewModel.ChangeCount,
+            () => _viewModel.HasUnsavedChanges);
+        var saver = new CustomEditorSaver(saveCallbacks);
+        _saver = saver;
+
         var callbacks = new CustomDocumentCallbacks(
             CreateDocumentMetadata,    // Callback to construct document metadata on demand
-            CompleteSave,              // Callback to update state when saving has completed
+            saver.ReceiveContentAsync, // Callback to take the content the page saves
             SetPip,                    // Callback to report the pip the page sets
             (watchId, changes) => capturedHost.NotifyFilesChangedAsync(watchId, changes));
 
@@ -796,6 +771,7 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         _appStateConnection = null;
         _viewStateConnection = null;
         _viewState = null;
+        _saver = null;
         Host = null;
     }
 
@@ -1580,6 +1556,10 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
 
     private async void ViewModel_ReloadRequested(object? sender, EventArgs e)
     {
+        // The reload replaces the editor's content with the file, so content still waiting to be written is out of
+        // date. Writing it would put the editor's older content over the file.
+        _saver?.DiscardReceivedContent();
+
         // A page that has not loaded is not listening for the reload, and reads the file when it loads, so
         // the request waits for that load and then runs only if the file has changed. A reconnect forces its
         // reload for a page that may have missed messages, and a page still loading has missed none.

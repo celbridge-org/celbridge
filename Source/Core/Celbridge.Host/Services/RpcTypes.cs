@@ -50,6 +50,17 @@ public record LoadResult(string Content, DocumentMetadata Metadata);
 public record SaveResult(bool Success, string? Error = null);
 
 /// <summary>
+/// Parameters of the document/requestSave request.
+/// </summary>
+public record RequestSaveParams(SaveRequestReason Reason);
+
+/// <summary>
+/// The page's answer to the document/requestSave request. Ready is false when the editor said it is not ready to
+/// save yet.
+/// </summary>
+public record RequestSaveResult(bool Ready);
+
+/// <summary>
 /// Result of the dialog/pickImage request.
 /// </summary>
 public record PickImageResult(string? Path);

@@ -135,27 +135,37 @@ public abstract partial class DocumentView : UserControl, IDocumentView
     }
 
     /// <summary>
-    /// Saves the document and sends a DocumentSaveCompletedMessage on success.
+    /// Saves the document and sends a DocumentSaveCompletedMessage once the content is written.
     /// </summary>
-    public async Task<Result> SaveAsync()
+    public async Task<Result<WorkspaceItemSaveOutcome>> SaveAsync(WorkspaceItemSaveReason reason)
     {
-        var result = await SaveDocumentContentAsync();
-        if (result.IsSuccess)
+        var result = await SaveDocumentContentAsync(reason);
+        if (result.IsSuccess
+            && result.Value == WorkspaceItemSaveOutcome.Saved)
         {
             var messengerService = ServiceLocator.AcquireService<IMessengerService>();
             var message = new DocumentSaveCompletedMessage(FileResource);
             messengerService.Send(message);
         }
+
         return result;
     }
 
     /// <summary>
     /// Override this method to implement document-specific save logic.
     /// </summary>
-    protected virtual async Task<Result> SaveDocumentContentAsync()
+    protected virtual async Task<Result<WorkspaceItemSaveOutcome>> SaveDocumentContentAsync(WorkspaceItemSaveReason reason)
     {
         await Task.CompletedTask;
         throw new NotImplementedException();
+    }
+
+    /// <summary>
+    /// The base view writes the content within SaveAsync, so nothing is waiting to be written.
+    /// </summary>
+    public virtual async Task WriteReceivedContentAsync()
+    {
+        await Task.CompletedTask;
     }
 
     public virtual void SetPresentedSize(double width, double height)

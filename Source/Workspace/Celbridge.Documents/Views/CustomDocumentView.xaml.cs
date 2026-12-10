@@ -52,9 +52,14 @@ public sealed partial class CustomDocumentView : DocumentView
         return _viewModel.UpdateSaveTimer(deltaTime);
     }
 
-    protected override async Task<Result> SaveDocumentContentAsync()
+    protected override async Task<Result<WorkspaceItemSaveOutcome>> SaveDocumentContentAsync(WorkspaceItemSaveReason reason)
     {
-        return await _controller.SaveContentAsync();
+        return await _controller.SaveContentAsync(reason);
+    }
+
+    public override async Task WriteReceivedContentAsync()
+    {
+        await _controller.WriteReceivedContentAsync();
     }
 
     protected override void OnWritableStateChanged()

@@ -65,7 +65,7 @@ public class CustomDocumentRpcHandlerPipTests
             new FakeResourceMonitor(),
             new CustomDocumentCallbacks(
                 () => metadata,
-                () => throw new NotSupportedException(),
+                content => throw new NotSupportedException(),
                 pip => _reportedPips.Add(pip),
                 (watchId, changes) => throw new NotSupportedException()));
     }
