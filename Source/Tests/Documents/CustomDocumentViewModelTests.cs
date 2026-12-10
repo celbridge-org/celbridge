@@ -62,6 +62,30 @@ public class CustomDocumentViewModelTests
         }
     }
 
+    [Test]
+    public void ACompletedSave_ClearsTheUnsavedChanges_WhenNothingChangedSince()
+    {
+        _viewModel.OnDataChanged();
+        var savedChangeCount = _viewModel.ChangeCount;
+
+        _viewModel.OnSaveCompleted(savedChangeCount);
+
+        _viewModel.HasUnsavedChanges.Should().BeFalse();
+    }
+
+    [Test]
+    public void ACompletedSave_KeepsTheUnsavedChanges_WhenTheDocumentChangedAfterItsContentWasTaken()
+    {
+        // The edit is not in the content that was written, so it still needs a save.
+        _viewModel.OnDataChanged();
+        var savedChangeCount = _viewModel.ChangeCount;
+
+        _viewModel.OnDataChanged();
+        _viewModel.OnSaveCompleted(savedChangeCount);
+
+        _viewModel.HasUnsavedChanges.Should().BeTrue();
+    }
+
     [TestCase("docs/notes.md", "other.md", "docs/other.md")]
     [TestCase("docs/notes.md", "./other.md", "docs/other.md")]
     [TestCase("docs/notes.md", "sub/", "docs/sub")]

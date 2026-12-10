@@ -160,18 +160,24 @@ public sealed partial class CustomUtilityView : UserControl, IWorkspaceItem
     }
 
     /// <summary>
-    /// Flushes the editor's content to the backing file and notifies save completion, mirroring the document
+    /// Saves the editor's content to the backing file and notifies save completion, mirroring the document
     /// save path so the view model's external-change tracking stays in sync.
     /// </summary>
-    public async Task<Result> SaveAsync()
+    public async Task<Result<WorkspaceItemSaveOutcome>> SaveAsync(WorkspaceItemSaveReason reason)
     {
-        var result = await _controller.SaveContentAsync();
-        if (result.IsSuccess)
+        var result = await _controller.SaveContentAsync(reason);
+        if (result.IsSuccess
+            && result.Value == WorkspaceItemSaveOutcome.Saved)
         {
             _messengerService.Send(new DocumentSaveCompletedMessage(_viewModel.FileResource));
         }
 
         return result;
+    }
+
+    public async Task WriteReceivedContentAsync()
+    {
+        await _controller.WriteReceivedContentAsync();
     }
 
     public void FocusPanel()

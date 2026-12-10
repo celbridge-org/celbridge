@@ -44,10 +44,17 @@ public abstract partial class DocumentViewModel : ObservableObject
     private bool _hasChangeDuringSave;
 
     /// <summary>
+    /// Counts the changes reported to OnDataChanged. A completed save compares counts to tell whether the document
+    /// changed after the content it wrote.
+    /// </summary>
+    public long ChangeCount { get; private set; }
+
+    /// <summary>
     /// Marks the document as having unsaved changes and resets the save timer.
     /// </summary>
     public virtual void OnDataChanged()
     {
+        ChangeCount++;
         HasUnsavedChanges = true;
         SaveTimer = SaveConstants.SaveDelay;
     }

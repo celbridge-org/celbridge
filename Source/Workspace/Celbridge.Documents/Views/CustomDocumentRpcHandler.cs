@@ -11,12 +11,12 @@ using Celbridge.Workspace;
 namespace Celbridge.Documents.Views;
 
 /// <summary>
-/// Callbacks into the view that owns a contribution document's RPC handler. SendFilesChanged sends a watch's batch of
-/// changes to the page.
+/// Callbacks into the view that owns a contribution document's RPC handler. ReceiveContent takes the content the page
+/// saves, and completes once the content is written. SendFilesChanged sends a watch's batch of changes to the page.
 /// </summary>
 internal sealed record CustomDocumentCallbacks(
     Func<DocumentMetadata> CreateMetadata,
-    Func<bool> CompleteSave,
+    Func<string, Task<Result>> ReceiveContent,
     Action<WorkspaceItemPip?> SetPip,
     Func<int, IReadOnlyList<WatchedFileChange>, Task> SendFilesChanged);
 
@@ -36,12 +36,6 @@ internal sealed class CustomDocumentRpcHandler : IHostDocument
 
     // The page's watches, by watch id.
     private readonly Dictionary<int, IMatcherSubscription> _watches = new();
-
-    /// <summary>
-    /// Set by the owning view before requesting a save from JS.
-    /// The handler completes this when SaveAsync is called back by the contribution.
-    /// </summary>
-    internal TaskCompletionSource<Result>? SaveResultTcs { get; set; }
 
     /// <summary>
     /// Raised when the WebView client signals that content has been loaded and the editor is ready.
@@ -91,33 +85,17 @@ internal sealed class CustomDocumentRpcHandler : IHostDocument
     {
         try
         {
-            var saveResult = await _viewModel.SaveTextContentAsync(content);
-
+            var saveResult = await _callbacks.ReceiveContent(content);
             if (saveResult.IsFailure)
             {
-                _logger.LogError(saveResult, "Failed to save contribution document");
-                _callbacks.CompleteSave();
-                SaveResultTcs?.TrySetResult(saveResult);
                 return new SaveResult(false, saveResult.DiagnosticReport);
             }
 
-            _viewModel.OnSaveCompleted();
-
-            if (_callbacks.CompleteSave())
-            {
-                _logger.LogDebug("Processing pending save request");
-                _viewModel.OnDataChanged();
-            }
-
-            SaveResultTcs?.TrySetResult(Result.Ok());
             return new SaveResult(true, null);
         }
         catch (Exception exception)
         {
             _logger.LogError(exception, "Exception during contribution save");
-            _callbacks.CompleteSave();
-            var failResult = Result.Fail("Exception during save").WithException(exception);
-            SaveResultTcs?.TrySetResult(failResult);
             return new SaveResult(false, exception.Message);
         }
     }

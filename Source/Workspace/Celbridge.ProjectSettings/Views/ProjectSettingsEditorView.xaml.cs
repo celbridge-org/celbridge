@@ -219,9 +219,21 @@ public sealed partial class ProjectSettingsEditorView : UserControl, IDocumentVi
         return true;
     }
 
-    public async Task<Result> SaveAsync()
+    public async Task<Result<WorkspaceItemSaveOutcome>> SaveAsync(WorkspaceItemSaveReason reason)
     {
-        return await ViewModel.SaveConfigAsync();
+        var saveResult = await ViewModel.SaveConfigAsync();
+        if (saveResult.IsFailure)
+        {
+            return Result.Fail("Failed to save the project settings")
+                .WithErrors(saveResult);
+        }
+
+        return WorkspaceItemSaveOutcome.Saved;
+    }
+
+    public async Task WriteReceivedContentAsync()
+    {
+        await Task.CompletedTask;
     }
 
     public WritableState WritableState { get; private set; } = WritableState.Writable;

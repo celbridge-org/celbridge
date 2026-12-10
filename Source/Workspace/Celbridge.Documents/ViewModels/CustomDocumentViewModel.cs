@@ -160,10 +160,16 @@ public partial class CustomDocumentViewModel : DocumentViewModel
     }
 
     /// <summary>
-    /// Called after a successful save to reset the save state flags.
+    /// Called after a successful save, with the latest change count included in the saved content. Clears the
+    /// unsaved changes unless the document changed after that count.
     /// </summary>
-    public void OnSaveCompleted()
+    public void OnSaveCompleted(long savedChangeCount)
     {
+        if (ChangeCount != savedChangeCount)
+        {
+            return;
+        }
+
         HasUnsavedChanges = false;
         SaveTimer = 0;
     }

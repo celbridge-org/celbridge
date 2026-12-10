@@ -331,6 +331,196 @@ public class WorkspaceItemSaverTests
     }
 
     [Test]
+    public async Task SaveModifiedItems_ReturnsWithoutWaiting_WhileAnEditorIsStillSaving()
+    {
+        // The save pass runs between commands, so a pass that waited for an editor would hold up every command.
+        var item = new FakeWorkspaceItem
+        {
+            SaveInProgress = new TaskCompletionSource<Result<WorkspaceItemSaveOutcome>>()
+        };
+
+        var pass = _workspaceItemSaver.SaveModifiedItemsAsync(new[] { item }, TickDelta);
+
+        pass.IsCompleted.Should().BeTrue("the pass starts the save and moves on");
+        item.SaveCount.Should().Be(1);
+        _pendingSaveCounts.Should().Equal(new[] { 1 }, "a save in progress is still pending");
+
+        await pass;
+    }
+
+    [Test]
+    public async Task SaveModifiedItems_DoesNotAskAgain_WhileASaveIsInProgress()
+    {
+        var item = new FakeWorkspaceItem
+        {
+            SaveInProgress = new TaskCompletionSource<Result<WorkspaceItemSaveOutcome>>()
+        };
+        var items = new[] { item };
+
+        await _workspaceItemSaver.SaveModifiedItemsAsync(items, TickDelta);
+        await _workspaceItemSaver.SaveModifiedItemsAsync(items, PastFirstRetryDelta);
+
+        item.SaveCount.Should().Be(1);
+    }
+
+    [Test]
+    public async Task SaveModifiedItems_ReportsASaveInProgress_WhenItFinishesWithAFailure()
+    {
+        var saveInProgress = new TaskCompletionSource<Result<WorkspaceItemSaveOutcome>>();
+        var item = new FakeWorkspaceItem { SaveInProgress = saveInProgress };
+        var items = new[] { item };
+
+        await _workspaceItemSaver.SaveModifiedItemsAsync(items, TickDelta);
+
+        saveInProgress.SetResult(Result<WorkspaceItemSaveOutcome>.Fail("The editor did not answer"));
+        var result = await _workspaceItemSaver.SaveModifiedItemsAsync(items, TickDelta);
+
+        result.IsFailure.Should().BeTrue();
+        _retryReports.Should().ContainSingle()
+            .Which.Should().Equal(item.FileResource);
+    }
+
+    [Test]
+    public async Task SaveModifiedItems_ForgetsAFailure_WhenASaveInProgressSucceeds()
+    {
+        var item = new FakeWorkspaceItem { SaveSucceeds = false };
+        var items = new[] { item };
+
+        await _workspaceItemSaver.SaveModifiedItemsAsync(items, TickDelta);
+
+        var saveInProgress = new TaskCompletionSource<Result<WorkspaceItemSaveOutcome>>();
+        item.SaveInProgress = saveInProgress;
+        await _workspaceItemSaver.SaveModifiedItemsAsync(items, PastFirstRetryDelta);
+
+        item.HasUnsavedChanges = false;
+        saveInProgress.SetResult(WorkspaceItemSaveOutcome.Saved);
+        await _workspaceItemSaver.SaveModifiedItemsAsync(items, TickDelta);
+
+        _retryReports.Select(report => report.Count).Should().Equal(1, 0);
+    }
+
+    [Test]
+    public async Task SaveModifiedItems_WritesTheContentEditorsHandedOver_OnEveryPass()
+    {
+        // An editor hands over its content while the pass is not running, so the pass writes the content between
+        // commands.
+        var idleItem = new FakeWorkspaceItem
+        {
+            FileResource = new ResourceKey("idle.md"),
+            HasUnsavedChanges = false
+        };
+
+        var savingItem = new FakeWorkspaceItem
+        {
+            FileResource = new ResourceKey("saving.md"),
+            SaveInProgress = new TaskCompletionSource<Result<WorkspaceItemSaveOutcome>>()
+        };
+
+        var items = new[] { idleItem, savingItem };
+
+        await _workspaceItemSaver.SaveModifiedItemsAsync(items, TickDelta);
+        await _workspaceItemSaver.SaveModifiedItemsAsync(items, TickDelta);
+
+        idleItem.WriteReceivedContentCount.Should().Be(2);
+        savingItem.WriteReceivedContentCount.Should().Be(2);
+    }
+
+    [Test]
+    public async Task SaveModifiedItems_AsksANotReadyEditorAgain_OnTheItemsOwnCadence()
+    {
+        var item = new FakeWorkspaceItem { IsNotReady = true, SaveDelay = 1.0 };
+        var items = new[] { item };
+
+        await _workspaceItemSaver.SaveModifiedItemsAsync(items, TickDelta);
+        await _workspaceItemSaver.SaveModifiedItemsAsync(items, 1.0);
+        await _workspaceItemSaver.SaveModifiedItemsAsync(items, 1.0);
+        await _workspaceItemSaver.SaveModifiedItemsAsync(items, 1.0);
+
+        item.SaveCount.Should().Be(4, "an editor that is not ready has not failed, so its requests do not back off");
+        _retryReports.Should().BeEmpty();
+        _pendingSaveCounts.Should().Equal(1, 1, 1, 1);
+    }
+
+    [Test]
+    public async Task SaveModifiedItems_ReportsAnEditorThatStaysNotReady_AfterTheReportDelay()
+    {
+        var item = new FakeWorkspaceItem { IsNotReady = true };
+        var items = new[] { item };
+
+        await _workspaceItemSaver.SaveModifiedItemsAsync(items, TickDelta);
+        var beforeDelayResult = await _workspaceItemSaver.SaveModifiedItemsAsync(
+            items,
+            SaveConstants.NotReadyReportDelay - 1);
+
+        beforeDelayResult.IsSuccess.Should().BeTrue();
+        _retryReports.Should().BeEmpty();
+
+        var afterDelayResult = await _workspaceItemSaver.SaveModifiedItemsAsync(items, PastFirstRetryDelta);
+
+        afterDelayResult.IsFailure.Should().BeTrue();
+        _retryReports.Should().ContainSingle()
+            .Which.Should().Equal(item.FileResource);
+    }
+
+    [Test]
+    public async Task SaveModifiedItems_WithdrawsTheNotReadyReport_WhenTheEditorSaves()
+    {
+        var item = new FakeWorkspaceItem { IsNotReady = true };
+        var items = new[] { item };
+
+        await _workspaceItemSaver.SaveModifiedItemsAsync(items, TickDelta);
+        await _workspaceItemSaver.SaveModifiedItemsAsync(items, SaveConstants.NotReadyReportDelay);
+
+        item.IsNotReady = false;
+        item.SaveSucceeds = true;
+        await _workspaceItemSaver.SaveModifiedItemsAsync(items, TickDelta);
+
+        _retryReports.Select(report => report.Count).Should().Equal(1, 0);
+    }
+
+    [Test]
+    public async Task SaveModifiedItems_SavesAReopenedView_WithoutWaitingForTheClosedViewsSave()
+    {
+        // The resource closes and opens again in a new view between two passes.
+        var closedView = new FakeWorkspaceItem
+        {
+            SaveInProgress = new TaskCompletionSource<Result<WorkspaceItemSaveOutcome>>()
+        };
+        await _workspaceItemSaver.SaveModifiedItemsAsync(new[] { closedView }, TickDelta);
+
+        var reopenedView = new FakeWorkspaceItem { SaveSucceeds = true };
+        await _workspaceItemSaver.SaveModifiedItemsAsync(new[] { reopenedView }, TickDelta);
+
+        reopenedView.SaveCount.Should().Be(1);
+    }
+
+    [Test]
+    public async Task SaveModifiedItems_DoesNotReportAReopenedView_ForTheClosedViewsFailedSave()
+    {
+        var closedViewSave = new TaskCompletionSource<Result<WorkspaceItemSaveOutcome>>();
+        var closedView = new FakeWorkspaceItem { SaveInProgress = closedViewSave };
+        await _workspaceItemSaver.SaveModifiedItemsAsync(new[] { closedView }, TickDelta);
+
+        closedViewSave.SetResult(Result<WorkspaceItemSaveOutcome>.Fail("The closed view's save failed"));
+
+        var reopenedView = new FakeWorkspaceItem { HasUnsavedChanges = false };
+        var result = await _workspaceItemSaver.SaveModifiedItemsAsync(new[] { reopenedView }, TickDelta);
+
+        result.IsSuccess.Should().BeTrue();
+        _retryReports.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task FlushModifiedItems_SavesWithTheCloseReason()
+    {
+        var item = new FakeWorkspaceItem { SaveSucceeds = true };
+
+        await _workspaceItemSaver.FlushModifiedItemsAsync(new[] { item }, FlushTimeout);
+
+        item.LastSaveReason.Should().Be(WorkspaceItemSaveReason.Close);
+    }
+
+    [Test]
     public async Task FlushModifiedItems_WritesEveryItemHoldingUnsavedChanges()
     {
         var document = new FakeWorkspaceItem { FileResource = new ResourceKey("project:notes.txt"), SaveSucceeds = true };
@@ -408,10 +598,21 @@ public class WorkspaceItemSaverTests
 
         public bool SaveThrows { get; set; }
 
+        // Makes the editor ask to save later, leaving the file unchanged.
+        public bool IsNotReady { get; set; }
+
         // Whether the write never completes, as an editor that has stopped answering does.
         public bool SaveHangs { get; init; }
 
+        // When set, a save stays in progress until the test completes this source, like an editor still working on
+        // its answer.
+        public TaskCompletionSource<Result<WorkspaceItemSaveOutcome>>? SaveInProgress { get; set; }
+
         public int SaveCount { get; private set; }
+
+        public WorkspaceItemSaveReason? LastSaveReason { get; private set; }
+
+        public int WriteReceivedContentCount { get; private set; }
 
         public Result<bool> UpdateSaveTimer(double deltaTime)
         {
@@ -436,11 +637,17 @@ public class WorkspaceItemSaverTests
             return true;
         }
 
-        public async Task<Result> SaveAsync()
+        public async Task<Result<WorkspaceItemSaveOutcome>> SaveAsync(WorkspaceItemSaveReason reason)
         {
             await Task.CompletedTask;
 
             SaveCount++;
+            LastSaveReason = reason;
+
+            if (SaveInProgress is not null)
+            {
+                return await SaveInProgress.Task;
+            }
 
             if (SaveHangs)
             {
@@ -452,6 +659,11 @@ public class WorkspaceItemSaverTests
                 throw new InvalidOperationException("Simulated save exception");
             }
 
+            if (IsNotReady)
+            {
+                return WorkspaceItemSaveOutcome.NotReady;
+            }
+
             if (!SaveSucceeds)
             {
                 return Result.Fail("Simulated save failure");
@@ -459,7 +671,14 @@ public class WorkspaceItemSaverTests
 
             HasUnsavedChanges = false;
 
-            return Result.Ok();
+            return WorkspaceItemSaveOutcome.Saved;
+        }
+
+        public async Task WriteReceivedContentAsync()
+        {
+            await Task.CompletedTask;
+
+            WriteReceivedContentCount++;
         }
     }
 }

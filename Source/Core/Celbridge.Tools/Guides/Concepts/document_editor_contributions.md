@@ -98,7 +98,10 @@ client.viewState.onChanged((viewState) => {
 ```
 
 - **`onContent(content, metadata)`** — initial load. `content` is string or base64; `metadata.resourceKey` is the resource key. Framework calls `notifyContentLoaded()` for you. Do not save here; suppress framework update events (see trap).
-- **`onRequestSave()`** — auto-save, tab close, programmatic flush. `await client.document.save(content)`. May fire while the tab is hidden.
+- **`onRequestSave({ reason })`** — auto-save, tab close, programmatic flush. `await client.document.save(content)`. May fire while the tab is hidden. `reason` is `SaveRequestReason.AutoSave` or `SaveRequestReason.Close`. Import `SaveRequestReason` and `SaveRequestResult` from `api/document-api.js`.
+  - **Saving later.** An editor in the middle of a change, for example a drag, returns `SaveRequestResult.NotReady` to save later. The host asks again about every second until the editor saves. An editor that stays not ready for 30 seconds marks its tab as unable to save.
+  - **Closing.** For `SaveRequestReason.Close`, save whatever the editor can, for example by finishing the gesture in progress. On close, the host discards any edits that remain unsaved.
+  - **Any other answer.** A handler must either save or return `SaveRequestResult.NotReady`. Any other answer counts as a failed save, and the tab shows that the file could not be saved.
 - **`onExternalChange(args)`** — file changed on disk. `client.document.load()`, apply with the spurious-update guard, then `client.document.notifyContentLoaded(ContentLoadedReason.ExternalReload)`. Forward `args.preserveViewState`.
 - **`onRenamed(metadata)`** — the document was renamed or moved, and it stays open in the same editor. `metadata` carries the new `resourceKey`, `fileName` and `filePath`. Update anything the editor derived from them at `onContent`, such as a URL built with `projectUrl()` or a syntax mode chosen by extension. An editor that uses only its content can leave this out.
 - **`onRequestState()` / `onRestoreState(stateJson)`** — opaque string round-trip for scroll, selection, pending view state. Survives external reloads and session restore. Return `null` if nothing to preserve.

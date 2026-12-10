@@ -25,6 +25,26 @@ public enum ContentLoadedReason
     ExternalReload,
 }
 
+/// <summary>
+/// Reason values passed with document/requestSave requests. Serialized as a JSON string, with the wire strings
+/// declared via JsonStringEnumMemberName.
+/// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter<SaveRequestReason>))]
+public enum SaveRequestReason
+{
+    /// <summary>
+    /// The document's save timer came due after an edit.
+    /// </summary>
+    [JsonStringEnumMemberName("auto-save")]
+    AutoSave,
+
+    /// <summary>
+    /// The document is closing, so the editor saves what it can.
+    /// </summary>
+    [JsonStringEnumMemberName("close")]
+    Close,
+}
+
 public static class DocumentRpcMethods
 {
     public const string CurrentProtocolVersion = "1.0";
@@ -146,11 +166,11 @@ public interface IHostDocument
 public static class HostDocumentExtensions
 {
     /// <summary>
-    /// Requests the WebView to save the current document content.
-    /// JS should respond by calling document/save.
+    /// Asks the WebView to save the current document content. The editor saves by calling document/save, then
+    /// answers the request. Callers must impose their own hard timeout, since an editor can fail to answer.
     /// </summary>
-    public static Task NotifyRequestSaveAsync(this CelbridgeHost host)
-        => host.Rpc.NotifyAsync(DocumentRpcMethods.RequestSave);
+    public static Task<RequestSaveResult> RequestSaveAsync(this CelbridgeHost host, SaveRequestReason reason)
+        => host.Rpc.InvokeWithParameterObjectAsync<RequestSaveResult>(DocumentRpcMethods.RequestSave, new RequestSaveParams(reason));
 
     /// <summary>
     /// Notifies the WebView that the document has been externally modified.

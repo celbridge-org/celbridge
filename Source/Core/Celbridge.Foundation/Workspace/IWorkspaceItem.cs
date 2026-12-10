@@ -33,6 +33,38 @@ public enum PipKind
 public sealed record WorkspaceItemPip(PipKind Kind, string Label, bool IsPulsing);
 
 /// <summary>
+/// The reason a workspace item is asked to save its content.
+/// </summary>
+public enum WorkspaceItemSaveReason
+{
+    /// <summary>
+    /// The item's save timer came due after an edit.
+    /// </summary>
+    AutoSave,
+
+    /// <summary>
+    /// The item is closing, so this is the last request to save its content.
+    /// </summary>
+    Close
+}
+
+/// <summary>
+/// The outcome of a save of a workspace item that did not fail.
+/// </summary>
+public enum WorkspaceItemSaveOutcome
+{
+    /// <summary>
+    /// The item's content was written to its file resource.
+    /// </summary>
+    Saved,
+
+    /// <summary>
+    /// The item's editor asked to save later. The file keeps its earlier content.
+    /// </summary>
+    NotReady
+}
+
+/// <summary>
 /// A document or utility open in the workspace.
 /// </summary>
 public interface IWorkspaceItem
@@ -65,7 +97,14 @@ public interface IWorkspaceItem
     Result<bool> UpdateSaveTimer(double deltaTime);
 
     /// <summary>
-    /// Writes the item's content to its file resource.
+    /// Saves the item's content to its file resource. An auto-save completes only after the caller has called
+    /// WriteReceivedContentAsync to write the editor's content.
     /// </summary>
-    Task<Result> SaveAsync();
+    Task<Result<WorkspaceItemSaveOutcome>> SaveAsync(WorkspaceItemSaveReason reason);
+
+    /// <summary>
+    /// Writes the content from the item's editor for an auto-save, when content is waiting. Call this method between
+    /// commands, so the write never overlaps a command.
+    /// </summary>
+    Task WriteReceivedContentAsync();
 }

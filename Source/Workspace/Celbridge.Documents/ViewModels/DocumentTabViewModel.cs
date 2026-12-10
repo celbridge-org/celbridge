@@ -510,21 +510,18 @@ public partial class DocumentTabViewModel : ObservableObject
 
         if (DocumentView.HasUnsavedChanges)
         {
-            var saveResult = await DocumentView.SaveAsync();
+            // A locked or read-only file refuses every save, and an editor may still not be ready. Discard the
+            // unsaved edits and continue to teardown, so the close always completes.
+            var saveResult = await DocumentView.SaveAsync(WorkspaceItemSaveReason.Close);
             if (saveResult.IsFailure)
             {
-                // A non-editable document (locked file, read-only attribute) or any other
-                // permanently-refused save would otherwise jam the close path forever.
-                // Discard the unsaved edits and proceed to teardown.
                 _logger.LogWarning(saveResult, $"Saving document failed during close. Discarding unsaved edits for file resource: '{FileResource}'");
-
-                // A docked utility keeps its view and its content when the tab closes, so nothing is
-                // discarded.
-                if (!IsDockedUtility)
-                {
-                    var discardedMessage = new WorkspaceItemSaveDiscardedMessage(FileResource);
-                    _messengerService.Send(discardedMessage);
-                }
+                AnnounceDiscardedEdits();
+            }
+            else if (saveResult.Value == WorkspaceItemSaveOutcome.NotReady)
+            {
+                _logger.LogWarning($"The editor was not ready to save during close. Discarding unsaved edits for file resource: '{FileResource}'");
+                AnnounceDiscardedEdits();
             }
         }
 
@@ -535,6 +532,19 @@ public partial class DocumentTabViewModel : ObservableObject
         NotifyDocumentClosed();
 
         return Result<CloseDocumentOutcome>.Ok(CloseDocumentOutcome.Closed);
+    }
+
+    // Tells the user that the document's unsaved edits were lost when the document closed. A docked utility stays open
+    // with its content after the tab closes, so the edits survive and the announcement is skipped.
+    private void AnnounceDiscardedEdits()
+    {
+        if (IsDockedUtility)
+        {
+            return;
+        }
+
+        var discardedMessage = new WorkspaceItemSaveDiscardedMessage(FileResource);
+        _messengerService.Send(discardedMessage);
     }
 
     /// <summary>

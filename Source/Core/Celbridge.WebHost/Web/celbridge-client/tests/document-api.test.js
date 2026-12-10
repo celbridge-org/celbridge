@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DocumentAPI, projectUrl } from '../api/document-api.js';
+import { DocumentAPI, SaveRequestReason, SaveRequestResult, projectUrl } from '../api/document-api.js';
 import { RpcTransport } from '../core/rpc-transport.js';
 
 describe('projectUrl', () => {
@@ -30,6 +30,69 @@ describe('projectUrl', () => {
         // The helper is intentionally lenient on its input. A caller that
         // already trimmed the prefix should still get a sane URL.
         expect(projectUrl('packages/foo.png')).toBe('/project/packages/foo.png');
+    });
+});
+
+describe('DocumentAPI.onRequestSave', () => {
+    function createTransport() {
+        const requestHandlers = {};
+
+        return {
+            setRequestHandler(method, handler) {
+                requestHandlers[method] = handler;
+            },
+            // Answers a save request from the host the way the transport does, with the handler's result.
+            requestSave(params) {
+                return requestHandlers['document/requestSave'](params);
+            }
+        };
+    }
+
+    it('passes the reason to the handler', async () => {
+        const transport = createTransport();
+        const reasons = [];
+        new DocumentAPI(transport).onRequestSave(({ reason }) => {
+            reasons.push(reason);
+        });
+
+        await transport.requestSave({ reason: SaveRequestReason.Close });
+
+        expect(reasons).toEqual(['close']);
+    });
+
+    it('answers ready once the handler has finished', async () => {
+        const transport = createTransport();
+        let saved = false;
+        new DocumentAPI(transport).onRequestSave(async () => {
+            await Promise.resolve();
+            saved = true;
+        });
+
+        const answer = await transport.requestSave({ reason: SaveRequestReason.AutoSave });
+
+        expect(saved).toBe(true);
+        expect(answer).toEqual({ ready: true });
+    });
+
+    it('answers not ready when the handler says so', async () => {
+        const transport = createTransport();
+        new DocumentAPI(transport).onRequestSave(() => SaveRequestResult.NotReady);
+
+        const answer = await transport.requestSave({ reason: SaveRequestReason.AutoSave });
+
+        expect(answer).toEqual({ ready: false });
+    });
+
+    it('treats a request with no reason as an auto-save', async () => {
+        const transport = createTransport();
+        const reasons = [];
+        new DocumentAPI(transport).onRequestSave(({ reason }) => {
+            reasons.push(reason);
+        });
+
+        await transport.requestSave(undefined);
+
+        expect(reasons).toEqual([SaveRequestReason.AutoSave]);
     });
 });
 

@@ -73,17 +73,28 @@ public class CelbridgeHostTests
     }
 
     [Test]
-    public async Task NotifyRequestSaveAsync_SendsCorrectMethod()
+    public async Task RequestSaveAsync_SendsTheReason_AndReturnsThePagesAnswer()
     {
-        // Arrange
         _host.StartListening();
 
-        // Act
-        await _host.NotifyRequestSaveAsync();
+        var requestPosted = new TaskCompletionSource();
+        _channel.MessagePosted += () => requestPosted.TrySetResult();
 
-        // Assert
+        var requestTask = _host.RequestSaveAsync(SaveRequestReason.Close);
+        await requestPosted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
         _channel.SentMessages.Should().HaveCount(1);
-        _channel.SentMessages[0].Should().Contain("document/requestSave");
+        using var request = JsonDocument.Parse(_channel.SentMessages[0]);
+        var root = request.RootElement;
+        root.GetProperty("method").GetString().Should().Be("document/requestSave");
+        root.GetProperty("params").GetProperty("reason").GetString().Should().Be("close");
+
+        var requestId = root.GetProperty("id").GetInt64();
+        _channel.SimulateMessage($$$"""{"jsonrpc":"2.0","id":{{{requestId}}},"result":{"ready":true}}""");
+
+        var answer = await requestTask;
+
+        answer.Ready.Should().BeTrue();
     }
 
     [Test]
