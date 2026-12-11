@@ -217,6 +217,41 @@ public class CustomEditorSaverTests
     }
 
     [Test]
+    public async Task ACloseSave_HandlesALostAnswer_WhenThePageDisconnectsAfterSaving()
+    {
+        // The document closes once its content is written. The page may not have answered the save request by then.
+        _page.Answer = PageAnswer.SaveThenDisconnect;
+
+        var isExceptionUnobserved = false;
+        void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs args)
+        {
+            if (args.Exception.InnerExceptions.Any(exception => exception.Message == FakePage.DisconnectedMessage))
+            {
+                isExceptionUnobserved = true;
+            }
+        }
+
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+        try
+        {
+            var result = await _saver.SaveAsync(WorkspaceItemSaveReason.Close);
+            _page.Disconnect();
+
+            // The runtime raises UnobservedTaskException when it collects a failed task that nothing awaited.
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+
+            result.Value.Should().Be(WorkspaceItemSaveOutcome.Saved);
+        }
+        finally
+        {
+            TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
+        }
+
+        isExceptionUnobserved.Should().BeFalse();
+    }
+
+    [Test]
     public async Task AnAutoSaveAfterAClose_WaitsForTheSavePassAgain()
     {
         // A docked utility stays open after its tab closes.
@@ -308,6 +343,7 @@ public class CustomEditorSaverTests
     {
         Save,
         SaveLater,
+        SaveThenDisconnect,
         NotReady,
         Skip,
         Throw,
@@ -317,7 +353,11 @@ public class CustomEditorSaverTests
     // Fakes the editor's page and the document's file.
     private sealed class FakePage
     {
+        public const string DisconnectedMessage = "The page disconnected";
+
         private readonly TaskCompletionSource _contentTaken = new();
+
+        private readonly TaskCompletionSource _disconnected = new();
 
         private int _contentNumber;
 
@@ -360,6 +400,12 @@ public class CustomEditorSaverTests
                     await Saver.ReceiveContentAsync($"content {_contentNumber}");
                     return new RequestSaveResult(true);
 
+                case PageAnswer.SaveThenDisconnect:
+                    _contentNumber++;
+                    await Saver.ReceiveContentAsync($"content {_contentNumber}");
+                    await _disconnected.Task;
+                    return new RequestSaveResult(true);
+
                 case PageAnswer.NotReady:
                     return new RequestSaveResult(false);
 
@@ -379,6 +425,12 @@ public class CustomEditorSaverTests
         public void HandOverContent()
         {
             _contentTaken.SetResult();
+        }
+
+        // Fails the save request sent to a page answering with SaveThenDisconnect.
+        public void Disconnect()
+        {
+            _disconnected.SetException(new InvalidOperationException(DisconnectedMessage));
         }
 
         public async Task<Result> WriteContentAsync(string content, long changeCount)
