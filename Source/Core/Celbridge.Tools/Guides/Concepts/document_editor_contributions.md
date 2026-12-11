@@ -170,7 +170,7 @@ Core tokens:
 | `--cel-panel-edge` | The outline of a region carved out of the chrome surface. Stronger than a divider, so the carve reads as an object. |
 | `--cel-accent` | Accent color (hardcoded per theme; the CSS `AccentColor` keyword renders transparent in WebView2). |
 | `--cel-error-text`, `--cel-warning-text` | Semantic status colors. |
-| `--cel-radius-control`, `--cel-radius-button`, `--cel-radius-card` | Corner radii for controls, flat icon buttons, and larger cards. |
+| `--cel-radius-control`, `--cel-radius-button`, `--cel-radius-card` | Corner radii for controls, flat icon buttons, and larger cards. The button radius keeps the host's size at every zoom level, and the control radius grows with the page. Use the control radius on an element that grows with the page. |
 | `--cel-toolbar-padding`, `--cel-toolbar-gap`, `--cel-toolbar-group-gap`, `--cel-toolbar-separator-height` | A toolbar strip, matching the host's own. The `.cel-toolbar` component lays out a strip from these tokens. The padding is the strip's inset. The gap separates groups of buttons, and the group gap separates the buttons in one group. The separator height sizes a separator between two groups. |
 | `--cel-page-zoom` | The scale the web engine applies on top of the host's own: the document zoom level on macOS, or the accessibility text size on Windows. See below. |
 
