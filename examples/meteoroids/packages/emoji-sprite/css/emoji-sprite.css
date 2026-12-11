@@ -1,4 +1,4 @@
-/* Fonts, colours, theme switching, the toolbar rail, the section surface, the form fields and the controls'
+/* Fonts, colours, theme switching, the toolbar, the section surface, the form fields and the controls'
    look all come from celbridge.css. Everything here is the utility's own: how the panel fills the document,
    the emoji field, and the grid of generated sprites. */
 
@@ -12,7 +12,7 @@ body {
     flex-direction: column;
 }
 
-/* The section surface fills whatever the rail leaves, inset from the document edge by the same margin the
+/* The section surface fills whatever the toolbar leaves, inset from the document edge by the same margin the
    host's own settings surfaces keep. */
 #content {
     display: flex;
@@ -103,8 +103,13 @@ body {
 
 /* ── Toolbar ── */
 
-/* Deleting a set takes two clicks; the armed state says the next one lands. The icon stays put so the rail
-   keeps its geometry — the colour and the tooltip are what change. */
+/* The strip has no fill, and a subtle hairline below. */
+#toolbar {
+    border-bottom: 1px solid var(--cel-divider-subtle);
+}
+
+/* Deleting a set takes two clicks. The armed state says the next click deletes the set. The icon stays put so
+   the toolbar keeps its geometry, and the colour and the tooltip change instead. */
 #set-delete.armed {
     color: var(--cel-error-text);
     background: var(--cel-button-hover-bg);

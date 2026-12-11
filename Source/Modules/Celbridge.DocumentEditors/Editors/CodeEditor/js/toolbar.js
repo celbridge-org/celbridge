@@ -2,9 +2,9 @@
 // that reloads the preview, and the optional snippet insertion menu. All are
 // plain DOM — no framework.
 //
-// The toolbar elements are declared in index.html and are hidden by default
-// via CSS. initializeToolbar() reveals whichever sections the package options
-// have activated and attaches click handlers. The reload button waits for
+// The toolbar elements are declared in index.html and start hidden.
+// initializeToolbar() reveals whichever sections the package options have
+// activated and attaches click handlers. The reload button waits for
 // showToolbarReloadButton(), since only the preview's renderer knows whether
 // it needs one.
 
@@ -202,13 +202,7 @@ function updateViewModeButtons(activeMode) {
         if (!button) {
             continue;
         }
-        if (mode === activeMode) {
-            button.classList.add('active');
-            button.setAttribute('aria-pressed', 'true');
-        } else {
-            button.classList.remove('active');
-            button.setAttribute('aria-pressed', 'false');
-        }
+        button.setAttribute('aria-pressed', String(mode === activeMode));
     }
 }
 

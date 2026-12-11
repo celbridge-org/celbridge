@@ -8,6 +8,7 @@
     "IE_FileType_Bmp": "Bitmap Image",
     "IE_FileType_Ico": "Icon",
     "IE_Toolbar_Label": "Image Tools",
+    "IE_CropBar_Label": "Crop",
     "IE_Undo": "Undo (Ctrl+Z)",
     "IE_Redo": "Redo (Ctrl+Y)",
     "IE_Crop": "Crop (C)",

@@ -1,106 +1,24 @@
 /* The document's chrome strip, matching the browser document's URL bar (BrowserDocumentView.xaml): the
-   chrome fill under a divider hairline, at the same inset, so it reads as one band with the native tab strip
-   above it and steps off the Monaco canvas below. Groups sit further apart than the buttons within a group.
-   The inset, the gaps and the separator's height come from the toolbar tokens, which divide by the page zoom.
-   So the strip keeps its native height at every zoom level. */
+   chrome fill under a divider hairline. The strip reads as one band with the native tab strip above, and steps
+   off the Monaco canvas below. The shared toolbar component lays out the strip and draws the buttons. */
 #toolbar {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    gap: var(--cel-toolbar-gap);
-    padding: var(--cel-toolbar-padding);
     background-color: var(--cel-chrome-bg);
     border-bottom: 1px solid var(--cel-divider);
-    font-family: var(--cel-font-ui);
-    font-size: var(--cel-font-size-base);
-    color: var(--cel-text-primary);
-}
-
-#toolbar[hidden] {
-    display: none;
-}
-
-.toolbar-panel {
-    display: flex;
-    align-items: center;
-    gap: var(--cel-toolbar-group-gap);
-}
-
-.toolbar-panel[hidden] {
-    display: none;
-}
-
-.toolbar-separator {
-    width: 1px;
-    height: var(--cel-toolbar-separator-height);
-    background-color: var(--cel-divider);
-}
-
-.toolbar-separator[hidden] {
-    display: none;
-}
-
-/* Mirrors the native flat icon button (IconButtonBaseStyle in Styles.xaml): a transparent square that tints
-   on hover and press, dims when disabled, and fills with the accent while it is the active view mode. The
-   square, its rounding and the glyph inside it are sized from the tokens, so a button here matches one in
-   the chrome above it. */
-.toolbar-btn {
-    box-sizing: border-box;
-    width: var(--cel-icon-button-size);
-    height: var(--cel-icon-button-size);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: none;
-    border-radius: var(--cel-radius-button);
-    background-color: transparent;
-    color: var(--cel-text-primary);
-    font-size: var(--cel-icon-size-medium);
-    line-height: 1;
-    cursor: pointer;
-}
-
-.toolbar-btn:hover:not(:disabled) {
-    background-color: var(--cel-button-hover-bg);
-}
-
-.toolbar-btn:active:not(:disabled) {
-    background-color: var(--cel-button-active-bg);
-}
-
-/* The accent holds through hover and press, as the native checked states do, so the active mode never reads
-   as though the pointer had deselected it. */
-.toolbar-btn.active,
-.toolbar-btn.active:hover,
-.toolbar-btn.active:active {
-    background-color: var(--cel-accent);
-    color: var(--cel-accent-text);
-}
-
-.toolbar-btn:focus-visible {
-    outline: 2px solid var(--cel-accent);
-    outline-offset: 1px;
-}
-
-.toolbar-btn:disabled {
-    opacity: 0.5;
-    cursor: default;
 }
 
 /* The preview is older than the source, so a reload would change what it shows. The fill matches the app's
    other reload-to-apply buttons: Reload Project in Project Settings and the console's Reopen button. A
    disabled button cannot be pressed, so it shows no fill. */
-.toolbar-btn.is-stale:not(:disabled) {
+.cel-icon-button.is-stale:not(:disabled) {
     background-color: var(--cel-accent);
     color: var(--cel-accent-text);
 }
 
-.toolbar-btn.is-stale:hover:not(:disabled) {
+.cel-icon-button.is-stale:hover:not(:disabled) {
     background-color: var(--cel-accent-hover);
 }
 
-.toolbar-btn.is-stale:active:not(:disabled) {
+.cel-icon-button.is-stale:active:not(:disabled) {
     background-color: var(--cel-accent-pressed);
 }
 

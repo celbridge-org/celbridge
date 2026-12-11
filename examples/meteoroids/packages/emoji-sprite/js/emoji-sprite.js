@@ -634,7 +634,7 @@ function disarmDelete() {
     setDeleteTooltip('EmojiSprite_Toolbar_Delete');
 }
 
-// A rail button is a fixed-size icon, so the armed state cannot announce itself by swapping the icon
+// A toolbar button is a fixed-size icon, so the armed state cannot announce itself by swapping the icon
 // out for text the way a labelled button could. The colour carries it, and the tooltip says what the
 // next click does. data-loc-key moves with it so the host's own localization pass agrees.
 function setDeleteTooltip(key) {

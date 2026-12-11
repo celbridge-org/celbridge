@@ -6,7 +6,7 @@ namespace Celbridge.WebHost;
 public static class DocumentZoomSteps
 {
     /// <summary>
-    /// The level of a new installation, and the level Reset Zoom returns to.
+    /// The level of a new installation. The Actual Size menu item returns to this level.
     /// </summary>
     public const int Default = 100;
 

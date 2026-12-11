@@ -256,34 +256,34 @@ function updateToolbarSeparators() {
 
     // First, show all separators
     children.forEach(child => {
-        if (child.classList.contains('toolbar-separator')) {
-            child.style.display = '';
+        if (child.classList.contains('cel-toolbar-separator')) {
+            child.hidden = false;
         }
     });
 
-    // Get only currently visible elements (groups may be hidden via CSS)
+    // Get only currently visible elements (groups may be hidden)
     const visibleChildren = children.filter(child => child.offsetParent !== null);
 
     // Hide separators that are at the start, end, or next to other separators
     visibleChildren.forEach((child, index) => {
-        if (!child.classList.contains('toolbar-separator')) return;
+        if (!child.classList.contains('cel-toolbar-separator')) return;
 
         const isFirst = index === 0;
         const isLast = index === visibleChildren.length - 1;
-        const prevIsSeparator = index > 0 && visibleChildren[index - 1].classList.contains('toolbar-separator');
-        const nextIsSeparator = index < visibleChildren.length - 1 && visibleChildren[index + 1].classList.contains('toolbar-separator');
+        const prevIsSeparator = index > 0 && visibleChildren[index - 1].classList.contains('cel-toolbar-separator');
+        const nextIsSeparator = index < visibleChildren.length - 1 && visibleChildren[index + 1].classList.contains('cel-toolbar-separator');
 
         if (isFirst || isLast || prevIsSeparator || nextIsSeparator) {
-            child.style.display = 'none';
+            child.hidden = true;
         }
     });
 }
 
 // Main toolbar state updates
 function updateToolbar() {
-    toolbarEl.querySelectorAll('.toolbar-btn[data-action]').forEach(btn => {
+    toolbarEl.querySelectorAll('.cel-icon-button[data-action]').forEach(btn => {
         const action = btn.dataset.action;
-        let isActive = false;
+        let isActive;
 
         switch (action) {
             case 'bold': isActive = editor.isActive('bold'); break;
@@ -303,9 +303,10 @@ function updateToolbar() {
             case 'image': isActive = editor.state.selection.node?.type.name === 'image'; break;
             case 'table': isActive = editor.isActive('table'); break;
             case 'toc': isActive = tocPanel.classList.contains('visible'); break;
+            default: return;
         }
 
-        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
     });
 
     updateToolbarSeparators();
@@ -413,7 +414,7 @@ function applyReadOnlyState(readOnly) {
         // overwrite the user's read-only attribute on disk.
         editor.setEditable(!isReadOnly, false);
     }
-    toolbarEl.querySelectorAll('.toolbar-btn[data-action]').forEach(btn => {
+    toolbarEl.querySelectorAll('.cel-icon-button[data-action]').forEach(btn => {
         const action = btn.dataset.action;
         if (NON_MUTATING_TOOLBAR_ACTIONS.has(action)) {
             return;
@@ -444,7 +445,7 @@ function reportEditAvailability() {
 
 // Main toolbar click handler
 toolbarEl.addEventListener('click', (e) => {
-    const btn = e.target.closest('.toolbar-btn[data-action]');
+    const btn = e.target.closest('.cel-icon-button[data-action]');
     if (!btn) return;
 
     const action = btn.dataset.action;
@@ -536,7 +537,7 @@ async function initializeEditor() {
 
                 // Show the editor
                 editorWrapperEl.classList.add('visible');
-                toolbarEl.classList.add('visible');
+                toolbarEl.hidden = false;
             },
             onRequestSave: async () => {
                 const jsonContent = JSON.stringify(editor.getJSON());

@@ -154,7 +154,7 @@ Link the shared stylesheet to inherit the host's fonts and colors, so a WebView 
 
 It defines design tokens as CSS custom properties. Both it and the native app's theme dictionaries are generated from one source (`Source/Core/Celbridge.DesignTokens/DesignTokens.json`), so a token holds the same value on either side. Theme switching is automatic: the client mirrors the host theme onto `html[data-theme]` on every state snapshot, so tokens re-resolve with no editor JS — do not subscribe to `appState.theme` to swap a stylesheet or toggle a class. Build surfaces from the tokens, or key your own rules on `[data-theme="dark"]` for anything a token does not cover.
 
-An editor that hand-styles its own chrome (the CodeEditor is the precedent) can link `/assets/celbridge-client/celbridge-tokens.css` instead — the same tokens with none of the bare-element control rules — so it gets the host palette without the generic button/input styling leaking into its surface. It can still take a shared component whole, because each one is also served on its own under `/assets/celbridge-client/ui/`: the CodeEditor links `ui/splitter.css` for the divider between its editor and preview panes and styles the rest by hand.
+An editor that styles its own chrome by hand can link `/assets/celbridge-client/celbridge-tokens.css` instead. That sheet has the same tokens and leaves out the bare-element control rules. So the editor gets the host palette, and the generic button and input styling stays off the editor's surface. The editor can still take a shared component whole, because each component is also served alone under `/assets/celbridge-client/ui/`. The CodeEditor is the precedent. The CodeEditor links the tokens sheet, `ui/splitter.css` for the divider between its editor and preview panes, and `ui/toolbar.css` for its toolbar.
 
 Core tokens:
 
@@ -170,8 +170,8 @@ Core tokens:
 | `--cel-panel-edge` | The outline of a region carved out of the chrome surface. Stronger than a divider, so the carve reads as an object. |
 | `--cel-accent` | Accent color (hardcoded per theme; the CSS `AccentColor` keyword renders transparent in WebView2). |
 | `--cel-error-text`, `--cel-warning-text` | Semantic status colors. |
-| `--cel-radius-control`, `--cel-radius-button`, `--cel-radius-card` | Corner radii for controls, flat icon buttons, and larger cards. |
-| `--cel-toolbar-padding`, `--cel-toolbar-gap`, `--cel-toolbar-group-gap`, `--cel-toolbar-separator-height` | A toolbar strip along the top of an editor, matching the host's own. The padding is the strip's inset. The gap separates groups of buttons, and the group gap separates the buttons in one group. The separator height sizes a separator between two groups. |
+| `--cel-radius-control`, `--cel-radius-button`, `--cel-radius-card` | Corner radii for controls, flat icon buttons, and larger cards. The button radius keeps the host's size at every zoom level, and the control radius grows with the page. Use the control radius on an element that grows with the page. |
+| `--cel-toolbar-padding`, `--cel-toolbar-gap`, `--cel-toolbar-group-gap`, `--cel-toolbar-separator-height` | A toolbar strip, matching the host's own. The `.cel-toolbar` component lays out a strip from these tokens. The padding is the strip's inset. The gap separates groups of buttons, and the group gap separates the buttons in one group. The separator height sizes a separator between two groups. |
 | `--cel-page-zoom` | The scale the web engine applies on top of the host's own: the document zoom level on macOS, or the accessibility text size on Windows. See below. |
 
 Most editors can ignore `--cel-page-zoom`. The web engine folds an enlargement into the scale it renders at. On macOS the enlargement is the document zoom level, set from the View menu. On Windows it is the accessibility text size. A CSS pixel in a WebView is then larger than a device-independent pixel in the native chrome. A box declared at 40px lands taller than the 40px XAML panel header beside the box. Text grows with the enlargement, and so does any box sized by its content. Only a fixed pixel dimension diverges. Where one has to line up with the native chrome, divide it: `height: calc(40px / var(--cel-page-zoom, 1))`. The tokens that mirror a native dimension already do this. A toolbar strip built from `--cel-icon-button-size` and the toolbar tokens keeps the native height, while the text inside grows. Leave room in such a box for its text at 225%. A plain `40px` elsewhere is fine and stays consistent with everything else on the page. A page zoomed from the View menu on a Mac looks the same as the page on Windows at the same text size. An editor that caches text measurements measures again when `client.view.pageZoom` changes, as the section on sizing content off your own box describes.
@@ -180,6 +180,8 @@ The stylesheet also imports the Cascadia Mono face and applies the UI font, base
 
 Shared components sit above the bare-element rules. Each component mirrors a native control, so a WebView surface reads as a peer of the XAML panels beside the surface. The components are:
 
+- `.cel-icon-button`, a flat icon button, covered under toolbars below.
+- `.cel-toolbar`, a strip of commands and tools, covered below.
 - `.cel-expander`, a collapsible card.
 - `.cel-splitter`, a draggable divider, driven by `attachSplitter()` from `ui/splitter.js`.
 - `.cel-info-bar`, a message with an icon that shows how severe the message is, covered below.
@@ -321,6 +323,53 @@ Four things can explain a setting, and each has its own job:
 - **Hint** (`.field-hint`) — a message about the current value, for example a count of the value's items.
 
 A setting with a title that says enough gets no description. That is why the console's shortcut Label and Command carry none while its Icon does: `bs-play-fill` is a naming scheme nobody guesses. A tooltip says only what the title and the description leave out, for example the setting's default.
+
+### Toolbars
+
+A toolbar is a strip of commands and tools. `.cel-toolbar` lays out the strip from the toolbar tokens, so the strip keeps the host's size at every zoom level. Put the buttons in groups:
+
+```html
+<div class="cel-toolbar" role="toolbar" aria-label="Formatting">
+  <div class="cel-toolbar-group">
+    <button class="cel-icon-button" type="button" title="Bold" aria-label="Bold"><i class="bi bi-type-bold"></i></button>
+    <button class="cel-icon-button" type="button" title="Italic" aria-label="Italic" aria-pressed="true">
+      <i class="bi bi-type-italic"></i>
+    </button>
+  </div>
+  <div class="cel-toolbar-separator"></div>
+  <div class="cel-toolbar-group">...</div>
+  <div class="cel-toolbar-spacer"></div>
+  <div class="cel-toolbar-group">...</div>
+</div>
+```
+
+- Give each toolbar the `toolbar` role and a label. The Tab key reaches each button in turn.
+- A separator between two groups is optional. The gap alone separates the groups.
+- A spacer takes the free space in its row, so the groups after the spacer in that row sit at the row's end.
+- When the strip is too narrow, the groups wrap whole onto more rows. Each row keeps the host's height. A group wider than the strip clips at the strip's end. The strip never scrolls.
+- A label or a select box in a toolbar has text, and the text grows with the page. The row then grows to fit.
+- The `hidden` attribute hides the strip, a group, a separator, a spacer or an icon button.
+
+The component lays out what is inside the strip. The editor decides where the strip sits, and gives the strip a fill and edges. A strip across the top of a document matches the host's own toolbars with two rules:
+
+```css
+#toolbar {
+  background: var(--cel-chrome-bg);
+  border-bottom: 1px solid var(--cel-divider);
+}
+```
+
+Add `aria-orientation="vertical"` for a column of tools. The groups stack, and each separator runs across the strip. A vertical strip never wraps, and a strip that is too short clips the last buttons. A column of tools over a view can take the content's color, with hairlines on the sides that face the view.
+
+```html
+<div class="cel-toolbar" role="toolbar" aria-orientation="vertical" aria-label="Tools">...</div>
+```
+
+`.cel-icon-button` is the host's flat icon button, in a toolbar or out of one. It shows the native button's hover, press, focus and disabled states. A toggle sets `aria-pressed`, and takes the accent fill while `aria-pressed` is `"true"`. The accent stays under hover and press. A command leaves `aria-pressed` out, so a screen reader can tell a command from a toggle.
+
+The rail and the toolbar are two components. A rail's buttons choose the surface the editor shows, and the rail spans the editor's full height. A toolbar contains commands and tools, and takes the size of its content.
+
+The component is optional. An editor can build its own toolbar from the toolbar tokens and `.cel-icon-button`, and still match the host's.
 
 ### Inspector rail
 

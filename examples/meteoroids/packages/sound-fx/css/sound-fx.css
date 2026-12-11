@@ -16,39 +16,12 @@ html, body {
     display: none !important;
 }
 
-.toolbar {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    min-height: 40px;
-    padding: 0 6px;
+/* The strips have no fill, and a subtle hairline below. The shared toolbar component lays out each strip and draws
+   its buttons. */
+#toolbar,
+#preset-bar,
+#plain-bar {
     border-bottom: 1px solid var(--cel-divider-subtle);
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: thin;
-}
-
-.toolbar-separator {
-    flex: 0 0 1px;
-    align-self: stretch;
-    margin: 8px 4px;
-    background: var(--cel-divider);
-}
-
-.toolbar-spacer {
-    flex: 1 1 auto;
-    min-width: 8px;
-}
-
-.cel-icon-button:disabled {
-    opacity: 0.4;
-    cursor: default;
-    background: transparent;
-}
-
-.toolbar .cel-icon-button[aria-pressed="true"] {
-    background: var(--cel-button-active-bg);
 }
 
 /* Opens below the About button at the right end of the toolbar. */
@@ -100,18 +73,11 @@ html, body {
     display: none;
 }
 
-.preset-bar {
-    flex: 0 0 auto;
-    display: flex;
+/* The presets wrap inside their group, so each preset stays in reach in a narrow document. */
+#preset-buttons {
+    flex-shrink: 1;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 12px;
-    border-bottom: 1px solid var(--cel-divider-subtle);
-}
-
-.preset-bar .toolbar-separator {
-    margin: 4px 2px;
+    min-width: 0;
 }
 
 .preset-buttons {

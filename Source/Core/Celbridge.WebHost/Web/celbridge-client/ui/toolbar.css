@@ -1,0 +1,92 @@
+/* One of the shared components celbridge.css links. Link this sheet beside celbridge-tokens.css to take the
+   toolbar alone, without the bare-element control rules. */
+
+@import url('/assets/celbridge-client/ui/icon-button.css');
+
+/* Toolbar: a strip of commands and tools in groups. The component lays out what is inside the strip, from the
+   toolbar tokens. The tokens divide by the page zoom, so the strip keeps the native size at every zoom level. The
+   page places the strip, and gives the strip a fill and edges. A strip across the top of a document takes the
+   chrome fill under a divider hairline.
+
+   Use as:
+
+     <div class="cel-toolbar" role="toolbar" aria-label="Formatting">
+       <div class="cel-toolbar-group">
+         <button class="cel-icon-button" type="button" title="Bold"><i class="bi bi-type-bold"></i></button>
+         <button class="cel-icon-button" type="button" title="Italic" aria-pressed="true">
+           <i class="bi bi-type-italic"></i>
+         </button>
+       </div>
+       <div class="cel-toolbar-separator"></div>
+       <div class="cel-toolbar-group">...</div>
+       <div class="cel-toolbar-spacer"></div>
+       <div class="cel-toolbar-group">...</div>
+     </div>
+
+   When a horizontal strip is too narrow, the groups wrap whole onto more rows. A group wider than the strip
+   clips at the strip's end. A strip with aria-orientation="vertical" stacks the groups. When a vertical strip is
+   too short, the last buttons clip. A strip never scrolls. */
+.cel-toolbar {
+    /* Declared here, so the strip's size stays the same on a page that links this sheet without the reset in
+       celbridge.css. */
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--cel-toolbar-gap);
+    row-gap: var(--cel-toolbar-group-gap);
+    padding: var(--cel-toolbar-padding);
+    /* Clip, so focus on a clipped button never scrolls the strip. */
+    overflow: clip;
+    font-family: var(--cel-font-ui);
+    font-size: var(--cel-font-size-base);
+    color: var(--cel-text-primary);
+}
+
+/* A group is at least as tall as an icon button. So a row of text controls is as tall as a row of icons, and
+   taller text grows the row. */
+.cel-toolbar-group {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--cel-toolbar-group-gap);
+    min-height: var(--cel-icon-button-size);
+}
+
+.cel-toolbar-separator {
+    flex: 0 0 auto;
+    width: 1px;
+    height: var(--cel-toolbar-separator-height);
+    background: var(--cel-divider);
+}
+
+/* Takes the free space in its row, so the groups after the spacer in that row sit at the row's end. */
+.cel-toolbar-spacer {
+    flex: 1 1 auto;
+}
+
+.cel-toolbar[aria-orientation="vertical"] {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    row-gap: var(--cel-toolbar-gap);
+}
+
+.cel-toolbar[aria-orientation="vertical"] .cel-toolbar-group {
+    flex-direction: column;
+    min-width: var(--cel-icon-button-size);
+    min-height: 0;
+}
+
+.cel-toolbar[aria-orientation="vertical"] .cel-toolbar-separator {
+    width: var(--cel-toolbar-separator-height);
+    height: 1px;
+}
+
+/* Without these rules, the display rules above would show a hidden part. */
+.cel-toolbar[hidden],
+.cel-toolbar-group[hidden],
+.cel-toolbar-separator[hidden],
+.cel-toolbar-spacer[hidden] {
+    display: none;
+}

@@ -1,8 +1,10 @@
 /* One of the shared components celbridge.css links. Link it beside celbridge-tokens.css to take this
    component on its own, without the bare-element control rules. */
 
-/* Transparent icon button, mirroring the IconButton control in Styles.xaml: a rounded square hit target
-   that shows a subtle fill on hover. The square size, corner radius and icon scale come from the tokens. */
+/* Transparent icon button, mirroring the IconButton control in Styles.xaml: a rounded square hit target with the
+   native button's hover, press, focus and disabled states. A toggle sets aria-pressed, and takes the accent fill
+   while aria-pressed is true, like the native checked state. The square size, corner radius and icon scale come
+   from the tokens. */
 .cel-icon-button {
     display: inline-flex;
     align-items: center;
@@ -18,6 +20,36 @@
     cursor: pointer;
 }
 
-.cel-icon-button:hover {
+/* Without this rule, the flex display above would show a hidden button. */
+.cel-icon-button[hidden] {
+    display: none;
+}
+
+.cel-icon-button:hover:not(:disabled) {
     background: var(--cel-button-hover-bg);
+}
+
+.cel-icon-button:active:not(:disabled) {
+    background: var(--cel-button-active-bg);
+}
+
+.cel-icon-button:focus-visible {
+    outline: var(--cel-focus-ring-width) solid var(--cel-accent);
+    outline-offset: var(--cel-focus-ring-gap);
+}
+
+/* The bare button rules in celbridge.css fill a button on hover. The background rule keeps a disabled icon
+   button transparent under the pointer. */
+.cel-icon-button:disabled {
+    opacity: 0.5;
+    background: transparent;
+    cursor: default;
+}
+
+/* The accent stays under hover and press, and dims with a disabled button. */
+.cel-icon-button[aria-pressed="true"],
+.cel-icon-button[aria-pressed="true"]:hover,
+.cel-icon-button[aria-pressed="true"]:active {
+    background: var(--cel-accent);
+    color: var(--cel-accent-text);
 }

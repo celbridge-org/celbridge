@@ -8,8 +8,8 @@ into a project folder.
 Work is organised into named **sprite sets**. A sprite set is a glyph list, a resolution,
 and a destination folder — everything needed to regenerate one consumer's artwork in a
 single click, without touching another's. The utility ships with a set for
-`meteoroids`. The toolbar rail creates, duplicates, and deletes sets; the picker
-below it chooses one, and the fields under that edit whichever is selected.
+`meteoroids`. The toolbar creates, duplicates, and deletes sets. The picker
+below the toolbar chooses a set, and the fields under the picker edit that set.
 
 The term is deliberate. "Profile" is overloaded — colour profiles, user profiles — and all
 of those connote settings that change how something behaves, whereas a sprite set defines

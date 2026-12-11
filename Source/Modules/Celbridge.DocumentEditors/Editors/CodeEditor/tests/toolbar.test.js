@@ -11,18 +11,18 @@ import { ViewMode } from '../js/view-mode-controller.js';
 
 function buildToolbarDom() {
     document.body.innerHTML = `
-        <div id="toolbar" hidden>
-            <div id="view-mode-panel" class="toolbar-panel" hidden>
+        <div id="toolbar" class="cel-toolbar" role="toolbar" hidden>
+            <div id="view-mode-panel" class="cel-toolbar-group" hidden>
                 <button id="view-mode-preview" type="button"></button>
                 <button id="view-mode-split" type="button"></button>
                 <button id="view-mode-source" type="button" aria-pressed="true"></button>
             </div>
-            <div id="preview-reload-separator" class="toolbar-separator" hidden></div>
-            <div id="preview-reload-panel" class="toolbar-panel" hidden>
+            <div id="preview-reload-separator" class="cel-toolbar-separator" hidden></div>
+            <div id="preview-reload-panel" class="cel-toolbar-group" hidden>
                 <button id="preview-reload-button" type="button"></button>
             </div>
-            <div id="snippet-separator" class="toolbar-separator" hidden></div>
-            <div id="snippet-panel" class="toolbar-panel" hidden>
+            <div id="snippet-separator" class="cel-toolbar-separator" hidden></div>
+            <div id="snippet-panel" class="cel-toolbar-group" hidden>
                 <button id="snippet-button" type="button" aria-haspopup="true" aria-expanded="false"></button>
             </div>
         </div>

@@ -6,7 +6,7 @@
 
 :root {
     --bg-primary: #ffffff;
-    --bg-toolbar: #ffffff;
+    --bg-secondary: #ffffff;
     --text-primary: #1a1a1a;
     --text-secondary: #6b7280;
     --border-color: #e5e7eb;
@@ -25,7 +25,7 @@
    theme setting rather than only the OS prefers-color-scheme. */
 :root[data-theme="dark"] {
     --bg-primary: #1e1e1e;
-    --bg-toolbar: #2d2d2d;
+    --bg-secondary: #2d2d2d;
     --text-primary: #dadada;
     --text-secondary: #aaaaaa;
     --border-color: #404040;
@@ -51,62 +51,11 @@ body {
     flex-direction: column;
 }
 
+/* A strip across the top of the document: the chrome fill under a divider hairline. The shared toolbar component
+   lays out the strip and draws its buttons. */
 #toolbar {
-    display: none;
-    flex-shrink: 0;
-    padding: 4px 8px;
-    background: var(--bg-toolbar);
-    border-bottom: 1px solid var(--border-color);
-    gap: 2px;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-}
-
-#toolbar.visible {
-    display: flex;
-}
-
-.toolbar-separator {
-    width: 1px;
-    height: 20px;
-    background: var(--border-color);
-    margin: 0 4px;
-}
-
-.toolbar-group {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    flex-wrap: nowrap;
-}
-
-.toolbar-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 28px;
-    height: 28px;
-    padding: 2px 6px;
-    border: none;
-    border-radius: 4px;
-    background: transparent;
-    color: var(--text-primary);
-    cursor: pointer;
-    font-size: 13px;
-    font-family: inherit;
-    font-weight: 500;
-    line-height: 1;
-    user-select: none;
-}
-
-.toolbar-btn:hover {
-    background: var(--hover-bg);
-}
-
-.toolbar-btn.active {
-    background: var(--active-bg);
-    color: var(--accent-color);
+    background: var(--cel-chrome-bg);
+    border-bottom: 1px solid var(--cel-divider);
 }
 
 #editor-wrapper {
@@ -236,20 +185,11 @@ body {
     display: none;
 }
 
-.toolbar-btn .bi {
-    font-size: 16px;
-    line-height: 1;
-}
-
-.toolbar-btn svg {
-    display: block;
-}
-
 /* Shared popover styles */
 
 .popover {
     display: none;
-    background: var(--bg-toolbar);
+    background: var(--bg-secondary);
     border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 12px;
@@ -429,7 +369,7 @@ body {
 }
 
 .tiptap th {
-    background: var(--bg-toolbar);
+    background: var(--bg-secondary);
     font-weight: 600;
 }
 
