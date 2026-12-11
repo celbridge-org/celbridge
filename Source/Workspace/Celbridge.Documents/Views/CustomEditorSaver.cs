@@ -1,3 +1,4 @@
+using Celbridge.Documents.Helpers;
 using Celbridge.Host;
 using Celbridge.Workspace;
 
@@ -239,6 +240,10 @@ internal sealed class CustomEditorSaver
         var timeoutTask = Task.Delay(RequestTimeout, _timeProvider, timeoutCancellation.Token);
         var completedTask = await Task.WhenAny(answerTask, request.ContentReceived, timeoutTask);
         timeoutCancellation.Cancel();
+
+        // A save can complete before the page answers its request. If the document then closes, the request fails with
+        // nothing awaiting it.
+        AbandonedTaskObserver.Observe(answerTask);
 
         if (completedTask == timeoutTask)
         {
