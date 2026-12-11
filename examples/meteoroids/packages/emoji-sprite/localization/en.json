@@ -5,6 +5,7 @@
     "EmojiSprite_Section_Title": "Sprite Sets",
     "EmojiSprite_Section_Description": "Turns emoji into PNG sprites a game can draw.",
 
+    "EmojiSprite_Toolbar_Label": "Sprite Set Tools",
     "EmojiSprite_Toolbar_New": "New Sprite Set",
     "EmojiSprite_Toolbar_Duplicate": "Duplicate This Sprite Set",
     "EmojiSprite_Toolbar_Delete": "Delete This Sprite Set",

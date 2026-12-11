@@ -7,6 +7,7 @@
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="/assets/bootstrap-icons/bootstrap-icons.css">
     <link rel="stylesheet" href="/assets/celbridge-client/celbridge-tokens.css">
+    <link rel="stylesheet" href="/assets/celbridge-client/ui/toolbar.css">
     <link rel="stylesheet" href="css/note.css">
     <link rel="stylesheet" href="css/note-image-popover.css">
     <link rel="stylesheet" href="css/note-link-popover.css">
@@ -14,46 +15,46 @@
     <link rel="stylesheet" href="css/note-toc.css">
 </head>
 <body>
-    <div id="toolbar">
-        <div class="toolbar-group">
-            <button class="toolbar-btn" data-action="toc" data-loc-key="Note_Toolbar_TableOfContents" data-loc-attr="title"><i class="bi bi-list-nested"></i></button>
+    <div id="toolbar" class="cel-toolbar" role="toolbar" data-loc-key="Note_Toolbar_Label" data-loc-attr="aria-label" hidden>
+        <div class="cel-toolbar-group">
+            <button class="cel-icon-button" data-action="toc" data-loc-key="Note_Toolbar_TableOfContents" data-loc-attr="title"><i class="bi bi-list-nested"></i></button>
         </div>
-        <div class="toolbar-separator"></div>
-        <div class="toolbar-group">
-            <button class="toolbar-btn" data-action="bold" data-loc-key="Note_Toolbar_Bold" data-loc-attr="title"><i class="bi bi-type-bold"></i></button>
-            <button class="toolbar-btn" data-action="italic" data-loc-key="Note_Toolbar_Italic" data-loc-attr="title"><i class="bi bi-type-italic"></i></button>
-            <button class="toolbar-btn" data-action="strike" data-loc-key="Note_Toolbar_Strikethrough" data-loc-attr="title"><i class="bi bi-type-strikethrough"></i></button>
-            <button class="toolbar-btn" data-action="code" data-loc-key="Note_Toolbar_InlineCode" data-loc-attr="title"><i class="bi bi-code-slash"></i></button>
+        <div class="cel-toolbar-separator"></div>
+        <div class="cel-toolbar-group">
+            <button class="cel-icon-button" data-action="bold" data-loc-key="Note_Toolbar_Bold" data-loc-attr="title"><i class="bi bi-type-bold"></i></button>
+            <button class="cel-icon-button" data-action="italic" data-loc-key="Note_Toolbar_Italic" data-loc-attr="title"><i class="bi bi-type-italic"></i></button>
+            <button class="cel-icon-button" data-action="strike" data-loc-key="Note_Toolbar_Strikethrough" data-loc-attr="title"><i class="bi bi-type-strikethrough"></i></button>
+            <button class="cel-icon-button" data-action="code" data-loc-key="Note_Toolbar_InlineCode" data-loc-attr="title"><i class="bi bi-code-slash"></i></button>
         </div>
-        <div class="toolbar-separator"></div>
-        <div class="toolbar-group">
-            <button class="toolbar-btn" data-action="heading1" data-loc-key="Note_Toolbar_Heading1" data-loc-attr="title"><i class="bi bi-type-h1"></i></button>
-            <button class="toolbar-btn" data-action="heading2" data-loc-key="Note_Toolbar_Heading2" data-loc-attr="title"><i class="bi bi-type-h2"></i></button>
-            <button class="toolbar-btn" data-action="heading3" data-loc-key="Note_Toolbar_Heading3" data-loc-attr="title"><i class="bi bi-type-h3"></i></button>
-            <button class="toolbar-btn" data-action="paragraph" data-loc-key="Note_Toolbar_Paragraph" data-loc-attr="title"><i class="bi bi-text-paragraph"></i></button>
+        <div class="cel-toolbar-separator"></div>
+        <div class="cel-toolbar-group">
+            <button class="cel-icon-button" data-action="heading1" data-loc-key="Note_Toolbar_Heading1" data-loc-attr="title"><i class="bi bi-type-h1"></i></button>
+            <button class="cel-icon-button" data-action="heading2" data-loc-key="Note_Toolbar_Heading2" data-loc-attr="title"><i class="bi bi-type-h2"></i></button>
+            <button class="cel-icon-button" data-action="heading3" data-loc-key="Note_Toolbar_Heading3" data-loc-attr="title"><i class="bi bi-type-h3"></i></button>
+            <button class="cel-icon-button" data-action="paragraph" data-loc-key="Note_Toolbar_Paragraph" data-loc-attr="title"><i class="bi bi-text-paragraph"></i></button>
         </div>
-        <div class="toolbar-separator"></div>
-        <div class="toolbar-group">
-            <button class="toolbar-btn" data-action="bulletList" data-loc-key="Note_Toolbar_BulletList" data-loc-attr="title"><i class="bi bi-list-ul"></i></button>
-            <button class="toolbar-btn" data-action="orderedList" data-loc-key="Note_Toolbar_OrderedList" data-loc-attr="title"><i class="bi bi-list-ol"></i></button>
-            <button class="toolbar-btn" data-action="taskList" data-loc-key="Note_Toolbar_TaskList" data-loc-attr="title"><i class="bi bi-list-check"></i></button>
+        <div class="cel-toolbar-separator"></div>
+        <div class="cel-toolbar-group">
+            <button class="cel-icon-button" data-action="bulletList" data-loc-key="Note_Toolbar_BulletList" data-loc-attr="title"><i class="bi bi-list-ul"></i></button>
+            <button class="cel-icon-button" data-action="orderedList" data-loc-key="Note_Toolbar_OrderedList" data-loc-attr="title"><i class="bi bi-list-ol"></i></button>
+            <button class="cel-icon-button" data-action="taskList" data-loc-key="Note_Toolbar_TaskList" data-loc-attr="title"><i class="bi bi-list-check"></i></button>
         </div>
-        <div class="toolbar-separator"></div>
-        <div class="toolbar-group">
-            <button class="toolbar-btn" data-action="blockquote" data-loc-key="Note_Toolbar_Blockquote" data-loc-attr="title"><i class="bi bi-blockquote-left"></i></button>
-            <button class="toolbar-btn" data-action="codeBlock" data-loc-key="Note_Toolbar_CodeBlock" data-loc-attr="title"><i class="bi bi-braces"></i></button>
-            <button class="toolbar-btn" data-action="horizontalRule" data-loc-key="Note_Toolbar_HorizontalRule" data-loc-attr="title"><i class="bi bi-dash-lg"></i></button>
+        <div class="cel-toolbar-separator"></div>
+        <div class="cel-toolbar-group">
+            <button class="cel-icon-button" data-action="blockquote" data-loc-key="Note_Toolbar_Blockquote" data-loc-attr="title"><i class="bi bi-blockquote-left"></i></button>
+            <button class="cel-icon-button" data-action="codeBlock" data-loc-key="Note_Toolbar_CodeBlock" data-loc-attr="title"><i class="bi bi-braces"></i></button>
+            <button class="cel-icon-button" data-action="horizontalRule" data-loc-key="Note_Toolbar_HorizontalRule" data-loc-attr="title"><i class="bi bi-dash-lg"></i></button>
         </div>
-        <div class="toolbar-separator"></div>
-        <div class="toolbar-group">
-            <button class="toolbar-btn" data-action="link" data-loc-key="Note_Toolbar_InsertLink" data-loc-attr="title"><i class="bi bi-link-45deg"></i></button>
-            <button class="toolbar-btn" data-action="image" data-loc-key="Note_Toolbar_InsertImage" data-loc-attr="title"><i class="bi bi-image"></i></button>
-            <button class="toolbar-btn" data-action="table" data-loc-key="Note_Toolbar_InsertTable" data-loc-attr="title"><i class="bi bi-table"></i></button>
+        <div class="cel-toolbar-separator"></div>
+        <div class="cel-toolbar-group">
+            <button class="cel-icon-button" data-action="link" data-loc-key="Note_Toolbar_InsertLink" data-loc-attr="title"><i class="bi bi-link-45deg"></i></button>
+            <button class="cel-icon-button" data-action="image" data-loc-key="Note_Toolbar_InsertImage" data-loc-attr="title"><i class="bi bi-image"></i></button>
+            <button class="cel-icon-button" data-action="table" data-loc-key="Note_Toolbar_InsertTable" data-loc-attr="title"><i class="bi bi-table"></i></button>
         </div>
-        <div class="toolbar-separator"></div>
-        <div class="toolbar-group">
-            <button class="toolbar-btn" data-action="undo" data-loc-key="Note_Toolbar_Undo" data-loc-attr="title"><i class="bi bi-arrow-counterclockwise"></i></button>
-            <button class="toolbar-btn" data-action="redo" data-loc-key="Note_Toolbar_Redo" data-loc-attr="title"><i class="bi bi-arrow-clockwise"></i></button>
+        <div class="cel-toolbar-separator"></div>
+        <div class="cel-toolbar-group">
+            <button class="cel-icon-button" data-action="undo" data-loc-key="Note_Toolbar_Undo" data-loc-attr="title"><i class="bi bi-arrow-counterclockwise"></i></button>
+            <button class="cel-icon-button" data-action="redo" data-loc-key="Note_Toolbar_Redo" data-loc-attr="title"><i class="bi bi-arrow-clockwise"></i></button>
         </div>
     </div>
 

@@ -148,7 +148,7 @@ export function init(context) {
     // Dismiss on scroll, resize, click outside, or window blur
     setupDismiss(editorWrapper, imagePopoverEl, hidePopover, (e) => {
         if (currentWrapperEl && currentWrapperEl.contains(e.target)) return true;
-        if (e.target.closest('.toolbar-btn[data-action="image"]')) return true;
+        if (e.target.closest('.cel-icon-button[data-action="image"]')) return true;
         return false;
     }, () => isPickerOpen);
 

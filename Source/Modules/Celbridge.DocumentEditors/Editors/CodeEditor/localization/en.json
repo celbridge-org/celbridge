@@ -6,6 +6,7 @@
     "CodeEditor_FileType_Code": "Code",
     "CodeEditor_FileType_Markdown": "Markdown Document",
     "CodeEditor_FileType_Html": "HTML Document",
+    "CodeEditor_Toolbar_Label": "Document Tools",
     "CodeEditor_ViewMode_Preview": "Rendered Preview",
     "CodeEditor_ViewMode_Split": "Editor and Preview Side by Side",
     "CodeEditor_ViewMode_Source": "Source Editor",

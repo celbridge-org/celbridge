@@ -9,16 +9,22 @@
     <link rel="stylesheet" href="/assets/bootstrap-icons/bootstrap-icons.css" />
     <link rel="stylesheet" href="/assets/celbridge-client/celbridge-tokens.css" />
     <link rel="stylesheet" href="/assets/celbridge-client/ui/splitter.css" />
+    <link rel="stylesheet" href="/assets/celbridge-client/ui/toolbar.css" />
     <link rel="stylesheet" href="./css/editor.css" />
     <link rel="stylesheet" href="./css/toolbar.css" />
 </head>
 <body>
     <div id="editor-root">
-        <div id="toolbar" hidden>
-            <div id="view-mode-panel" class="toolbar-panel" hidden>
+        <div id="toolbar"
+             class="cel-toolbar"
+             role="toolbar"
+             data-loc-key="CodeEditor_Toolbar_Label"
+             data-loc-attr="aria-label"
+             hidden>
+            <div id="view-mode-panel" class="cel-toolbar-group" hidden>
                 <button id="view-mode-preview"
                         type="button"
-                        class="toolbar-btn"
+                        class="cel-icon-button"
                         data-loc-key="CodeEditor_ViewMode_Preview"
                         data-loc-attr="title"
                         aria-pressed="false">
@@ -26,7 +32,7 @@
                 </button>
                 <button id="view-mode-split"
                         type="button"
-                        class="toolbar-btn"
+                        class="cel-icon-button"
                         data-loc-key="CodeEditor_ViewMode_Split"
                         data-loc-attr="title"
                         aria-pressed="false">
@@ -34,7 +40,7 @@
                 </button>
                 <button id="view-mode-source"
                         type="button"
-                        class="toolbar-btn"
+                        class="cel-icon-button"
                         data-loc-key="CodeEditor_ViewMode_Source"
                         data-loc-attr="title"
                         aria-pressed="true">
@@ -42,24 +48,24 @@
                 </button>
             </div>
 
-            <div id="preview-reload-separator" class="toolbar-separator" hidden></div>
+            <div id="preview-reload-separator" class="cel-toolbar-separator" hidden></div>
 
-            <div id="preview-reload-panel" class="toolbar-panel" hidden>
+            <div id="preview-reload-panel" class="cel-toolbar-group" hidden>
                 <button id="preview-reload-button"
                         type="button"
-                        class="toolbar-btn"
+                        class="cel-icon-button"
                         data-loc-key="CodeEditor_Preview_Reload"
                         data-loc-attr="title">
                     <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
                 </button>
             </div>
 
-            <div id="snippet-separator" class="toolbar-separator" hidden></div>
+            <div id="snippet-separator" class="cel-toolbar-separator" hidden></div>
 
-            <div id="snippet-panel" class="toolbar-panel" hidden>
+            <div id="snippet-panel" class="cel-toolbar-group" hidden>
                 <button id="snippet-button"
                         type="button"
-                        class="toolbar-btn"
+                        class="cel-icon-button"
                         data-loc-key="CodeEditor_Snippet_Insert"
                         data-loc-attr="title"
                         aria-haspopup="true"

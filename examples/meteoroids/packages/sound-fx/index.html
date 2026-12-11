@@ -14,19 +14,25 @@
 </head>
 <body>
     <div id="app" hidden>
-        <div id="toolbar" class="toolbar" role="toolbar" data-loc-key="SFX_Toolbar_Label" data-loc-attr="aria-label">
-            <button id="play" class="cel-icon-button" type="button"
-                    data-loc-key="SFX_Play" data-loc-attr="title,aria-label"><i class="bi bi-play-fill"></i></button>
-            <button id="play-on-change" class="cel-icon-button" type="button" aria-pressed="true"
-                    data-loc-key="SFX_PlayOnChange" data-loc-attr="title,aria-label"><i class="bi bi-volume-up"></i></button>
-            <div class="toolbar-separator" data-sound-fx></div>
-            <button id="undo" class="cel-icon-button" type="button" data-edit data-sound-fx
-                    data-loc-key="SFX_Undo" data-loc-attr="title,aria-label"><i class="bi bi-arrow-90deg-left"></i></button>
-            <button id="redo" class="cel-icon-button" type="button" data-edit data-sound-fx
-                    data-loc-key="SFX_Redo" data-loc-attr="title,aria-label"><i class="bi bi-arrow-90deg-right"></i></button>
-            <div class="toolbar-spacer"></div>
-            <button id="about" class="cel-icon-button" type="button" popovertarget="about-popover"
-                    data-loc-key="SFX_About_Button" data-loc-attr="title,aria-label"><i class="bi bi-info-circle"></i></button>
+        <div id="toolbar" class="cel-toolbar" role="toolbar" data-loc-key="SFX_Toolbar_Label" data-loc-attr="aria-label">
+            <div class="cel-toolbar-group">
+                <button id="play" class="cel-icon-button" type="button"
+                        data-loc-key="SFX_Play" data-loc-attr="title,aria-label"><i class="bi bi-play-fill"></i></button>
+                <button id="play-on-change" class="cel-icon-button" type="button" aria-pressed="true"
+                        data-loc-key="SFX_PlayOnChange" data-loc-attr="title,aria-label"><i class="bi bi-volume-up"></i></button>
+            </div>
+            <div class="cel-toolbar-separator" data-sound-fx></div>
+            <div class="cel-toolbar-group" data-sound-fx>
+                <button id="undo" class="cel-icon-button" type="button" data-edit
+                        data-loc-key="SFX_Undo" data-loc-attr="title,aria-label"><i class="bi bi-arrow-90deg-left"></i></button>
+                <button id="redo" class="cel-icon-button" type="button" data-edit
+                        data-loc-key="SFX_Redo" data-loc-attr="title,aria-label"><i class="bi bi-arrow-90deg-right"></i></button>
+            </div>
+            <div class="cel-toolbar-spacer"></div>
+            <div class="cel-toolbar-group">
+                <button id="about" class="cel-icon-button" type="button" popovertarget="about-popover"
+                        data-loc-key="SFX_About_Button" data-loc-attr="title,aria-label"><i class="bi bi-info-circle"></i></button>
+            </div>
         </div>
 
         <div id="about-popover" class="about-popover" popover data-loc-key="SFX_About"></div>
@@ -46,19 +52,24 @@
             </div>
         </div>
 
-        <div id="preset-bar" class="preset-bar" role="toolbar" data-sound-fx
+        <div id="preset-bar" class="cel-toolbar" role="toolbar" data-sound-fx
              data-loc-key="SFX_Presets_Label" data-loc-attr="aria-label">
-            <div id="preset-buttons" class="preset-buttons"></div>
-            <div class="toolbar-separator"></div>
-            <button id="mutate" type="button" data-edit
-                    data-loc-key="SFX_Mutate" data-loc-title="SFX_Mutate_Tooltip"></button>
-            <button id="random" type="button" data-edit
-                    data-loc-key="SFX_Random" data-loc-title="SFX_Random_Tooltip"></button>
+            <div id="preset-buttons" class="cel-toolbar-group"></div>
+            <div class="cel-toolbar-separator"></div>
+            <div class="cel-toolbar-group">
+                <button id="mutate" type="button" data-edit
+                        data-loc-key="SFX_Mutate" data-loc-title="SFX_Mutate_Tooltip"></button>
+                <button id="random" type="button" data-edit
+                        data-loc-key="SFX_Random" data-loc-title="SFX_Random_Tooltip"></button>
+            </div>
         </div>
 
         <!-- Replaces the preset bar for a WAV without Sound FX settings. -->
-        <div id="plain-bar" class="preset-bar" data-plain hidden>
-            <button id="start-from-preset" type="button" data-edit data-loc-key="SFX_StartFromPreset"></button>
+        <div id="plain-bar" class="cel-toolbar" role="toolbar" data-plain hidden
+             data-loc-key="SFX_Presets_Label" data-loc-attr="aria-label">
+            <div class="cel-toolbar-group">
+                <button id="start-from-preset" type="button" data-edit data-loc-key="SFX_StartFromPreset"></button>
+            </div>
         </div>
 
         <div id="replace-panel" class="replace-panel" role="dialog" hidden>

@@ -68,10 +68,6 @@ public class DesignTokenCoverageTests
         // WorkspaceConstants; the web names carry the same floor for a document sizing itself against it.
         "--cel-document-min-width",
         "--cel-document-min-height",
-        // The workspace rail drops a selected button to this tone while its panel is unfocused, drawn from
-        // ButtonActiveBackgroundBrush. An editor's own rail deliberately holds its accent fill for as long as
-        // the surface is open, so nothing on the web side takes the tone.
-        "--cel-button-active-bg",
         // Every host command icon is the medium step. The larger name stays for a package whose surface
         // wants a more prominent glyph than the host chrome uses.
         "--cel-icon-size-large",

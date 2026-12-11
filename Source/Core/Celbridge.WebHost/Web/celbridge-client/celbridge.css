@@ -6,10 +6,10 @@
 
    This is the full package: the design tokens, every shared component under ui/, and the box-sizing reset,
    body defaults and approximate-Fluent bare-element rules below. An editor that wants the tokens but brings
-   its own chrome links celbridge-tokens.css directly instead, to avoid those bare-element rules, and links
-   the ui/ component sheets it wants beside it. The CodeEditor does this, taking ui/splitter.css and nothing
-   else. Each component sheet holds one component and imports whatever that component is built on, so any of
-   them can be linked on its own.
+   its own chrome links celbridge-tokens.css directly instead, to avoid those bare-element rules. That editor
+   links the ui/ component sheets it needs beside the tokens sheet. The CodeEditor does this, taking
+   ui/splitter.css and ui/toolbar.css. Each component sheet contains one component and imports whatever that
+   component is built on, so each sheet can be linked alone.
 
    CSS requires the imports to lead the file, so the components are parsed before the rules below rather than
    after. Every component rule carries a class and the rules below select bare elements, so the components
@@ -24,6 +24,7 @@
 @import url('/assets/celbridge-client/ui/info-bar.css');
 @import url('/assets/celbridge-client/ui/section-switcher.css');
 @import url('/assets/celbridge-client/ui/rail.css');
+@import url('/assets/celbridge-client/ui/toolbar.css');
 @import url('/assets/celbridge-client/ui/field.css');
 @import url('/assets/celbridge-client/ui/setting-checkbox.css');
 @import url('/assets/celbridge-client/ui/radio-group.css');

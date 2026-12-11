@@ -89,7 +89,7 @@ Left to right:
 - **Rotate left / Rotate right** (90°) and **Flip horizontal / Flip vertical.** These apply immediately.
 - **Zoom:** 100%, zoom out, zoom in, and the current zoom percentage. There is no fit button: the image opens fitted, and the user sets the zoom from there.
 - Every toolbar control is an icon with a tooltip. No control has a text label.
-- Toolbar controls keep their size and spacing. When the tab is too narrow to show the whole toolbar (or crop bar), it clips on the right rather than scrolling or squeezing.
+- Toolbar controls keep their size and spacing. When the tab is too narrow to show the whole toolbar (or crop bar), its groups wrap onto more rows.
 - **Save settings**, only for formats that have options (JPEG quality, WebP quality/lossless). It sets the options used when the file itself is saved. Changing them counts as a change and triggers a save.
 
 ### Canvas

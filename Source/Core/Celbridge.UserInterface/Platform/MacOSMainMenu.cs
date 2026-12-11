@@ -41,7 +41,7 @@ internal static class MacOSMainMenu
     private const long TagThemeDark = 25;
     private const long TagZoomIn = 26;
     private const long TagZoomOut = 27;
-    private const long TagResetZoom = 28;
+    private const long TagActualSize = 28;
 
     // Edit verb items are generated from the shortcut table, so their tags start above the fixed tags and
     // index into it.
@@ -126,7 +126,7 @@ internal static class MacOSMainMenu
                 // The key is =, the unshifted + key, so the shortcut is Command and one key.
                 MacMenuItem.Command(Text("Menu_ZoomIn"), TagZoomIn, "="),
                 MacMenuItem.Command(Text("Menu_ZoomOut"), TagZoomOut, "-"),
-                MacMenuItem.Command(Text("Menu_ResetZoom"), TagResetZoom, "0"),
+                MacMenuItem.Command(Text("Menu_ActualSize"), TagActualSize, "0"),
                 MacMenuItem.Separator(),
                 MacMenuItem.Submenu(Text("Menu_Theme"), BuildThemeItems),
                 MacMenuItem.Separator(),
@@ -320,7 +320,7 @@ internal static class MacOSMainMenu
             case TagZoomOut:
                 return EnabledState(GetViewMenuViewModel().CanZoomOut);
 
-            case TagResetZoom:
+            case TagActualSize:
                 return EnabledState(GetViewMenuViewModel().CanResetZoom);
 
             case TagThemeSystem:
@@ -564,7 +564,7 @@ internal static class MacOSMainMenu
                 GetViewMenuViewModel().ZoomDocuments(DocumentZoomChange.ZoomOut);
                 break;
 
-            case TagResetZoom:
+            case TagActualSize:
                 GetViewMenuViewModel().ZoomDocuments(DocumentZoomChange.Reset);
                 break;
 
