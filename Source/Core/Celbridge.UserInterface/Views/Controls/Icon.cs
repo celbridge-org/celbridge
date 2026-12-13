@@ -26,6 +26,9 @@ public sealed class Icon : FontIcon
     public Icon()
     {
         _iconService = ServiceLocator.AcquireService<IIconService>();
+
+        // An icon keeps one size at every system text size, and fits inside a button.
+        IsTextScaleFactorEnabled = false;
     }
 
     /// <summary>

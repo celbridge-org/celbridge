@@ -189,7 +189,7 @@
                                  ToolTipService.ToolTip="{x:Bind ViewModel.WholeWordTooltip, Mode=OneWay}"
                                  Padding="8,6"
                                  MinWidth="36">
-        <TextBlock Text="ab" FontWeight="SemiBold"/>
+        <TextBlock Text="ab" FontWeight="SemiBold" IsTextScaleFactorEnabled="False"/>
       </controls:IconToggleButton>
 
       <!-- Search Filters toggle button. A dot on the button says that a hidden filter is in force. -->

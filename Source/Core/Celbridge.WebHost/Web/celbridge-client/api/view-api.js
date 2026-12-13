@@ -37,9 +37,9 @@ export class ViewAPI {
     }
 
     /**
-     * The scale the web engine applies to the page on top of the display's scale, also set as --cel-page-zoom. It
-     * is the document zoom level on macOS and the Text size on Windows. The page's text grows by this factor, and
-     * the boxes that mirror the native chrome keep their native size.
+     * The scale the web engine applies to the page on top of the display's scale, also set as --cel-page-zoom. On
+     * macOS it is the system's Text Size times the document zoom level. On Windows it is the system's Text size.
+     * The page's text grows by this factor, and the boxes that mirror the native chrome keep their native size.
      * @returns {number}
      */
     get pageZoom() {

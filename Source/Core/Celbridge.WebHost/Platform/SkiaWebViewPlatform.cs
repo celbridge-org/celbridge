@@ -76,6 +76,9 @@ internal sealed class SkiaWebViewPlatform : IWebViewPlatform
     // WKWebsiteDataStore instead. The Windows and Linux Skia heads have no such path.
     public bool SupportsLiveBrowsingDataClear => OperatingSystem.IsMacOS();
 
+    // WebView2 applies the system's text size, and WKWebView ignores the setting. Windows-under-Skia hosts WebView2.
+    public bool AppliesSystemTextSize => !OperatingSystem.IsMacOS();
+
     // Only macOS hit-tests each press against the native web views.
     public bool IsLastPressInWebView => OperatingSystem.IsMacOS() && MacOSWebViewFocusMonitor.IsLastPressInWebView;
 

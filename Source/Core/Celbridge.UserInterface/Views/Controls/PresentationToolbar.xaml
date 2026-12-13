@@ -41,12 +41,13 @@
                   Spacing="8"
                   HorizontalAlignment="Center"
                   VerticalAlignment="Center"
-                  Padding="16,6,16,6">
+                  Padding="16,0">
         <controls:Icon
                   Symbol="Windowed"
                   FontSize="14"/>
-        <TextBlock Text="{x:Bind ExitPresentationString}"
-                   VerticalAlignment="Center"/>
+        <Viewbox Style="{StaticResource BarTextViewboxStyle}">
+          <TextBlock Text="{x:Bind ExitPresentationString}"/>
+        </Viewbox>
       </StackPanel>
     </Grid>
   </Grid>

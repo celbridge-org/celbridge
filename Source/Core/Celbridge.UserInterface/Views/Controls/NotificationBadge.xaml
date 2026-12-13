@@ -87,20 +87,23 @@
 
           <!-- Wide enough for two digits, which is as many as the count can reach, so the badge does not reflow
                as the count passes from nine to ten. -->
-          <TextBlock x:Name="CountText"
-                     Style="{StaticResource BadgeCountTextStyle}"
-                     MinWidth="14"
-                     TextAlignment="Center"
-                     VerticalAlignment="Center"/>
+          <Viewbox Style="{StaticResource BarTextViewboxStyle}">
+            <TextBlock x:Name="CountText"
+                       Style="{StaticResource BadgeCountTextStyle}"
+                       MinWidth="14"
+                       TextAlignment="Center"/>
+          </Viewbox>
         </StackPanel>
       </controls:IconButton>
     </Grid>
 
-    <TextBlock x:Name="SafeModeLabel"
-               AutomationProperties.AutomationId="safe-mode-label"
-               Style="{StaticResource SupportingTextStyle}"
-               VerticalAlignment="Center"
-               Visibility="Collapsed"/>
+    <Viewbox x:Name="SafeModeLabelViewbox"
+             Style="{StaticResource BarTextViewboxStyle}"
+             Visibility="Collapsed">
+      <TextBlock x:Name="SafeModeLabel"
+                 AutomationProperties.AutomationId="safe-mode-label"
+                 Style="{StaticResource SupportingTextStyle}"/>
+    </Viewbox>
 
   </StackPanel>
 </UserControl>

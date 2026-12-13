@@ -36,6 +36,8 @@ internal sealed class WindowsWebViewPlatform : IWebViewPlatform
 
     public bool SupportsLiveBrowsingDataClear => true;
 
+    public bool AppliesSystemTextSize => true;
+
     // A press in a web view never reaches the managed tree here, since the page lives in its own child window.
     public bool IsLastPressInWebView => false;
 

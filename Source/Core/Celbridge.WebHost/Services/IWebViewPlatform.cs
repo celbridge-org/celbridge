@@ -28,6 +28,11 @@ public interface IWebViewPlatform
     bool SupportsLiveBrowsingDataClear { get; }
 
     /// <summary>
+    /// True when the web views apply the system's text size to their pages themselves.
+    /// </summary>
+    bool AppliesSystemTextSize { get; }
+
+    /// <summary>
     /// Whether the most recent mouse press landed in a web view. The value is already current when the managed
     /// pointer pipeline raises that press. False where the platform cannot tell.
     /// </summary>

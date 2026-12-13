@@ -14,9 +14,10 @@
        carved out of the workspace, with the gutter as the channel between them. -->
   <Grid ColumnSpacing="{StaticResource GutterSize}">
     <Grid.ColumnDefinitions>
-      <!-- Width is set in code-behind from SectionNavWidth, which is a Double. -->
-      <ColumnDefinition x:Name="NavColumn"/>
-      <ColumnDefinition Width="*"/>
+      <!-- Widens to show each label on one line. -->
+      <ColumnDefinition Width="Auto" MinWidth="{StaticResource SectionNavWidth}"/>
+      <!-- MinWidth is set in code-behind from DocumentMinWidth. -->
+      <ColumnDefinition x:Name="SectionColumn" Width="*"/>
     </Grid.ColumnDefinitions>
 
     <StackPanel>
@@ -25,7 +26,8 @@
          code-behind from SectionInset, and is a Margin rather than a Padding because ItemsControl has no
          template to bind Padding to. -->
     <ItemsControl x:Name="RailItems"
-                  VerticalAlignment="Top">
+                  VerticalAlignment="Top"
+                  SizeChanged="NavContent_SizeChanged">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate>
           <StackPanel Spacing="{StaticResource SectionRowGap}"/>
@@ -60,7 +62,6 @@
 
               <TextBlock Grid.Column="1"
                          Text="{x:Bind Label}"
-                         TextWrapping="Wrap"
                          VerticalAlignment="Center"/>
             </Grid>
           </controls:IconToggleButton>
@@ -71,7 +72,14 @@
       <!-- Whatever the surface wants to sit under its rail, grouped with the section rows rather than
            pinned to the bottom of the column. Empty in a surface that supplies none. The gap above it is
            set in code-behind from SectionFooterGap, which is a Double. -->
-      <ContentPresenter x:Name="RailFooterPresenter"/>
+      <ContentPresenter x:Name="RailFooterPresenter"
+                        SizeChanged="NavContent_SizeChanged"/>
+
+      <TextBlock x:Name="RailFooterCaptionText"
+                 Margin="0,8,0,0"
+                 Style="{StaticResource SupportingTextStyle}"
+                 TextWrapping="Wrap"
+                 Visibility="Collapsed"/>
 
     </StackPanel>
 

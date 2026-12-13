@@ -20,7 +20,7 @@
                              Margin="0,0,2,0">
             <Button.Flyout>
                 <Flyout x:Name="PanelLayoutFlyout" Placement="Bottom">
-                    <StackPanel Width="250" Spacing="8">
+                    <StackPanel MinWidth="250" Spacing="8">
                         <!-- Window Mode Selection -->
                         <TextBlock x:Name="WindowModeHeader" 
                                    FontWeight="SemiBold" 

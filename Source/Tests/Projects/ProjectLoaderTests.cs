@@ -948,7 +948,7 @@ public class ProjectLoaderTests
     private static bool IsSafeModeAlert(ConfirmationDialogOptions? options)
     {
         return options is not null
-            && options.PrimaryButtonText == "View Load Report"
+            && options.PrimaryButtonText == "View Report"
             && options.SecondaryButtonText == "Close";
     }
 

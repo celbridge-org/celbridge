@@ -26,11 +26,12 @@
                                Margin="6,0,0,0"/>
 
     <!-- Title -->
-    <TextBlock Grid.Column="1"
-               Text="{x:Bind Title, Mode=OneWay}"
-               Style="{StaticResource PanelTitleTextStyle}"
-               Margin="6,0,0,0"
-               VerticalAlignment="Center"/>
+    <Viewbox Grid.Column="1"
+             Style="{StaticResource BarTextViewboxStyle}"
+             Margin="6,0,0,0">
+      <TextBlock Text="{x:Bind Title, Mode=OneWay}"
+                 Style="{StaticResource PanelTitleTextStyle}"/>
+    </Viewbox>
 
     <!-- Toolbar Content Slot -->
     <ContentPresenter Grid.Column="3"

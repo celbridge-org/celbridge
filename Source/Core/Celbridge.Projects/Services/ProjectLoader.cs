@@ -372,7 +372,7 @@ internal class ProjectLoader : IProjectLoader
 
         var options = new ConfirmationDialogOptions
         {
-            PrimaryButtonText = _stringLocalizer.GetString("ProjectSafeModeAlert_ViewLoadReport"),
+            PrimaryButtonText = _stringLocalizer.GetString("ProjectSafeModeAlert_ViewReport"),
             SecondaryButtonText = _stringLocalizer.GetString("DialogButton_Close")
         };
 

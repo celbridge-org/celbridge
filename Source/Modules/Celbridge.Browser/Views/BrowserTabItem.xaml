@@ -18,20 +18,21 @@
 
             <!-- The hidden copy sets the label's width at the heavier weight a selected tab draws. Selecting a tab
                  then leaves the tab's width unchanged. -->
-            <Grid MaxWidth="150"
-                  VerticalAlignment="Center">
-                <TextBlock Text="{x:Bind Tab.Label, Mode=OneWay}"
-                           FontWeight="SemiBold"
-                           TextTrimming="CharacterEllipsis"
-                           TextWrapping="NoWrap"
-                           Opacity="0"
-                           IsHitTestVisible="False"
-                           AutomationProperties.AccessibilityView="Raw" />
+            <Viewbox Style="{StaticResource BarTextViewboxStyle}">
+                <Grid MaxWidth="150">
+                    <TextBlock Text="{x:Bind Tab.Label, Mode=OneWay}"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
+                               TextWrapping="NoWrap"
+                               Opacity="0"
+                               IsHitTestVisible="False"
+                               AutomationProperties.AccessibilityView="Raw" />
 
-                <TextBlock Text="{x:Bind Tab.Label, Mode=OneWay}"
-                           TextTrimming="CharacterEllipsis"
-                           TextWrapping="NoWrap" />
-            </Grid>
+                    <TextBlock Text="{x:Bind Tab.Label, Mode=OneWay}"
+                               TextTrimming="CharacterEllipsis"
+                               TextWrapping="NoWrap" />
+                </Grid>
+            </Viewbox>
         </StackPanel>
     </muxc:TabViewItem.Header>
 

@@ -11,19 +11,19 @@ public enum DocumentZoomChange
 }
 
 /// <summary>
-/// The one zoom level for every document shown in a web view. The level is an application setting.
+/// The zoom of every document shown in a web view. One level, an application setting, applies to all of them.
 /// </summary>
 public interface IDocumentZoomService
 {
     /// <summary>
     /// The level as a percentage, always one of the steps.
     /// </summary>
-    int Percent { get; }
+    int ZoomLevel { get; }
 
     /// <summary>
-    /// The factor a web view scales its page by at the current level. 1 is 100%.
+    /// The factor that a web view scales its page by. On macOS this is the level times the system's text size.
     /// </summary>
-    double Factor { get; }
+    double ZoomFactor { get; }
 
     /// <summary>
     /// Returns true if the level is below the largest step.

@@ -8,6 +8,7 @@
   <Border x:Name="AvatarTile">
     <TextBlock x:Name="InitialsText"
                FontWeight="SemiBold"
+               IsTextScaleFactorEnabled="False"
                Foreground="White"
                HorizontalAlignment="Center"
                VerticalAlignment="Center"/>

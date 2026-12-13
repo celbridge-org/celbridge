@@ -159,6 +159,14 @@
     <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
   </Style>
 
+  <!-- Contains the text in a bar with a fixed height. The text grows with the system's text size until the text
+       fills the bar. -->
+  <Style x:Key="BarTextViewboxStyle" TargetType="Viewbox">
+    <Setter Property="Stretch" Value="Uniform"/>
+    <Setter Property="StretchDirection" Value="DownOnly"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+
   <!-- The shared appearance of a flat icon button: a transparent hit target that tints on hover and press,
        dims when disabled, and fills with the accent while checked, with its content in the tone chosen to
        read against it. Sized from its content down to a 32px square floor, which an icon at the IconSize

@@ -29,7 +29,7 @@ public class WebViewFactoryTests
         });
 
         _documentZoomService = Substitute.For<IDocumentZoomService>();
-        _documentZoomService.Factor.Returns(1.0);
+        _documentZoomService.ZoomFactor.Returns(1.0);
     }
 
     private WebViewFactory CreateFactory()
@@ -62,7 +62,7 @@ public class WebViewFactoryTests
     [Test]
     public async Task AcquireAsync_OpensAViewAtTheCurrentLevel()
     {
-        _documentZoomService.Factor.Returns(1.5);
+        _documentZoomService.ZoomFactor.Returns(1.5);
         var factory = CreateFactory();
 
         var webView = await factory.AcquireAsync(WebViewOptions.Default);

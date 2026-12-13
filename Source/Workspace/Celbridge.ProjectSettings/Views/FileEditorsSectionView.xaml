@@ -17,8 +17,8 @@
           <DataTemplate x:DataType="vm:FileTypeRowViewModel">
             <Grid Margin="0,3,0,3">
               <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="96"/>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*" MaxWidth="200"/>
+                <ColumnDefinition Width="2*"/>
               </Grid.ColumnDefinitions>
               <StackPanel Grid.Column="0" VerticalAlignment="Center">
                 <TextBlock Text="{x:Bind Extension}"

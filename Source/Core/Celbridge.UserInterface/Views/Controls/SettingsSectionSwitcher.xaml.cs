@@ -68,6 +68,9 @@ public sealed partial class SettingsSectionSwitcher : UserControl
     // The inset around a section's content, which the heading band above it also takes.
     private readonly double _sectionInset;
 
+    // The smallest width of the nav column. The column contains the rail, the footer and the caption.
+    private readonly double _navWidth;
+
     /// <summary>
     /// The sections to show, in rail order.
     /// </summary>
@@ -119,6 +122,22 @@ public sealed partial class SettingsSectionSwitcher : UserControl
             new PropertyMetadata(null, OnRailFooterChanged));
 
     /// <summary>
+    /// Text under the footer, wrapped to the width of the nav column. An empty caption is hidden.
+    /// </summary>
+    public string RailFooterCaption
+    {
+        get => (string?)GetValue(RailFooterCaptionProperty) ?? string.Empty;
+        set => SetValue(RailFooterCaptionProperty, value);
+    }
+
+    public static readonly DependencyProperty RailFooterCaptionProperty =
+        DependencyProperty.Register(
+            nameof(RailFooterCaption),
+            typeof(string),
+            typeof(SettingsSectionSwitcher),
+            new PropertyMetadata(string.Empty, OnRailFooterCaptionChanged));
+
+    /// <summary>
     /// The tooltip and accessible name of the close button, which shows only while this is set.
     /// </summary>
     public string CloseButtonTooltip
@@ -148,16 +167,15 @@ public sealed partial class SettingsSectionSwitcher : UserControl
         var panelCornerRadius = (double)resources["PanelCornerRadius"];
         SectionArea.CornerRadius = new CornerRadius(panelCornerRadius);
 
-        var navWidth = (double)resources["SectionNavWidth"];
-        NavColumn.Width = new GridLength(navWidth);
+        _navWidth = (double)resources["SectionNavWidth"];
 
-        // The switcher stops shrinking once the section beside the rail reaches the smallest legible document
-        // width. A host narrower than that clips the switcher on the right.
-        var gutterSize = (double)resources["GutterSize"];
-        MinWidth = navWidth + gutterSize + WorkspaceConstants.DocumentMinWidth;
+        // The section stops shrinking at the smallest legible document width. A narrower host clips the section on
+        // the right.
+        SectionColumn.MinWidth = WorkspaceConstants.DocumentMinWidth;
 
         var footerGap = (double)resources["SectionFooterGap"];
         RailFooterPresenter.Margin = new Thickness(0, footerGap, 0, 0);
+        RailFooterCaptionText.MaxWidth = _navWidth;
 
         _sectionInset = (double)resources["SectionInset"];
         SectionHeader.Padding = new Thickness(_sectionInset);
@@ -189,6 +207,12 @@ public sealed partial class SettingsSectionSwitcher : UserControl
     {
         var switcher = (SettingsSectionSwitcher)d;
         switcher.RailFooterPresenter.Content = e.NewValue;
+    }
+
+    private static void OnRailFooterCaptionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var switcher = (SettingsSectionSwitcher)d;
+        switcher.ApplyRailFooterCaption();
     }
 
     private static void OnCloseButtonTooltipChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -253,6 +277,14 @@ public sealed partial class SettingsSectionSwitcher : UserControl
         SectionDescription.Text = selectedSection?.Description ?? string.Empty;
     }
 
+    private void ApplyRailFooterCaption()
+    {
+        var caption = RailFooterCaption;
+
+        RailFooterCaptionText.Text = caption;
+        RailFooterCaptionText.Visibility = caption.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void ApplyCloseButton()
     {
         var tooltip = CloseButtonTooltip ?? string.Empty;
@@ -261,6 +293,13 @@ public sealed partial class SettingsSectionSwitcher : UserControl
         CloseButton.Visibility = hasTooltip ? Visibility.Visible : Visibility.Collapsed;
         ToolTipService.SetToolTip(CloseButton, hasTooltip ? tooltip : null);
         AutomationProperties.SetName(CloseButton, tooltip);
+    }
+
+    // The rail and the footer set the width of the nav column, and the caption wraps to that width.
+    private void NavContent_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var contentWidth = Math.Max(RailItems.DesiredSize.Width, RailFooterPresenter.DesiredSize.Width);
+        RailFooterCaptionText.MaxWidth = Math.Max(_navWidth, contentWidth);
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e)
