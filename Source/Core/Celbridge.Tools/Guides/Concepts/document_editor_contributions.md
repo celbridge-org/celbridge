@@ -348,7 +348,7 @@ A toolbar is a strip of commands and tools. `.cel-toolbar` lays out the strip fr
 - A spacer takes the free space in its row, so the groups after the spacer in that row sit at the row's end.
 - When the strip is too narrow, the groups wrap whole onto more rows. Each row keeps the host's height. A group wider than the strip clips at the strip's end. The strip never scrolls.
 - A label or a select box in a toolbar has text, and the text grows with the page. The row then grows to fit.
-- The `hidden` attribute hides the strip, a group, a separator, a spacer or an icon button.
+- The `hidden` attribute hides the strip, a group, a separator, a spacer or an icon button. A group with every part hidden is hidden too, so each row of a wrapped strip shows something.
 
 The component lays out what is inside the strip. The editor decides where the strip sits, and gives the strip a fill and edges. A strip across the top of a document matches the host's own toolbars with two rules:
 

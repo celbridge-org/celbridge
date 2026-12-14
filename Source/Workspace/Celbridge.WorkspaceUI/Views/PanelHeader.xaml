@@ -14,7 +14,6 @@
 
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="Auto"/>
-      <ColumnDefinition Width="Auto"/>
       <ColumnDefinition Width="*"/>
       <ColumnDefinition Width="Auto"/>
       <ColumnDefinition Width="Auto"/>
@@ -25,16 +24,17 @@
                                Grid.Column="0"
                                Margin="6,0,0,0"/>
 
-    <!-- Title -->
-    <Viewbox Grid.Column="1"
-             Style="{StaticResource BarTextViewboxStyle}"
-             Margin="6,0,0,0">
+    <!-- Title. It takes the width left beside the toolbar and the collapse button. A long title ends in an
+         ellipsis. -->
+    <controls:ConstrainedPanel Grid.Column="1"
+                               Margin="6,0,0,0">
       <TextBlock Text="{x:Bind Title, Mode=OneWay}"
-                 Style="{StaticResource PanelTitleTextStyle}"/>
-    </Viewbox>
+                 Style="{StaticResource PanelTitleTextStyle}"
+                 TextTrimming="CharacterEllipsis"/>
+    </controls:ConstrainedPanel>
 
     <!-- Toolbar Content Slot -->
-    <ContentPresenter Grid.Column="3"
+    <ContentPresenter Grid.Column="2"
                       Content="{x:Bind ToolbarContent, Mode=OneWay}"
                       VerticalAlignment="Center"
                       Margin="0,0,4,0"/>
@@ -42,7 +42,7 @@
     <!-- Collapse Button. The chevron points towards the edge the panel collapses into, which depends on the
          surface the header sits in, so it is set in code-behind rather than declared here. -->
     <controls:IconButton x:Name="CollapseButton"
-                         Grid.Column="4"
+                         Grid.Column="3"
                          ToolTipService.ToolTip="{x:Bind CollapseButtonTooltip}"
                          AutomationProperties.Name="{x:Bind CollapseButtonTooltip}"
                          Margin="0,0,8,0"

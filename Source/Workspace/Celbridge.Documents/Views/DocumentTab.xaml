@@ -101,8 +101,7 @@
 
                 <!-- The hidden copy holds the label at the width it takes when the tab is selected and drawn
                      at the heavier weight, so selecting a tab does not widen it. -->
-                <Viewbox Style="{StaticResource BarTextViewboxStyle}"
-                         Margin="4,0,0,0">
+                <controls:ConstrainedPanel Margin="4,0,0,0">
                     <Grid>
                         <TextBlock Text="{x:Bind ViewModel.DocumentName, Mode=OneWay}"
                                    FontWeight="SemiBold"
@@ -114,7 +113,7 @@
                                    ToolTipService.ToolTip="{x:Bind ViewModel.TabTooltip, Mode=OneWay}"
                                    ToolTipService.Placement="Bottom" />
                     </Grid>
-                </Viewbox>
+                </controls:ConstrainedPanel>
             </StackPanel>
         </Grid>
     </muxc:TabViewItem.Header>

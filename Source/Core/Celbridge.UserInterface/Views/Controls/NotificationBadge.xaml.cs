@@ -107,7 +107,7 @@ public sealed partial class NotificationBadge : UserControl
         ToolTipService.SetToolTip(BadgeButton, summary);
         AutomationProperties.SetName(BadgeButton, summary);
 
-        SafeModeLabelViewbox.Visibility = ViewModel.IsSafeMode ? Visibility.Visible : Visibility.Collapsed;
+        SafeModeLabelPanel.Visibility = ViewModel.IsSafeMode ? Visibility.Visible : Visibility.Collapsed;
 
         SetBadgeVisible(true);
     }

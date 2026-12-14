@@ -96,9 +96,9 @@
         <controls:ProjectAvatar ProjectName="{x:Bind ViewModel.ProjectTitle, Mode=OneWay}"
                                 Size="18"
                                 VerticalAlignment="Center"/>
-        <Viewbox Style="{StaticResource BarTextViewboxStyle}">
+        <controls:ConstrainedPanel>
           <TextBlock Text="{x:Bind ViewModel.ProjectTitle, Mode=OneWay}"/>
-        </Viewbox>
+        </controls:ConstrainedPanel>
       </StackPanel>
 
       <!-- Part of the button rather than a target of its own. -->

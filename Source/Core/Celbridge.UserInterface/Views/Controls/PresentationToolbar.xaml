@@ -45,9 +45,9 @@
         <controls:Icon
                   Symbol="Windowed"
                   FontSize="14"/>
-        <Viewbox Style="{StaticResource BarTextViewboxStyle}">
+        <controls:ConstrainedPanel>
           <TextBlock Text="{x:Bind ExitPresentationString}"/>
-        </Viewbox>
+        </controls:ConstrainedPanel>
       </StackPanel>
     </Grid>
   </Grid>
