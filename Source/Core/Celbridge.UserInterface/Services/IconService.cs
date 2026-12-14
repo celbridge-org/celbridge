@@ -113,7 +113,7 @@ public class IconService : IIconService
             color = colorHex;
         }
 
-        var iconDefinition = new IconDefinition(glyph.FontCharacter, color, glyph.FontFamily, DefaultFontSize);
+        var iconDefinition = new IconDefinition(iconName, glyph.FontCharacter, color, glyph.FontFamily, DefaultFontSize);
 
         return Result<IconDefinition>.Ok(iconDefinition);
     }

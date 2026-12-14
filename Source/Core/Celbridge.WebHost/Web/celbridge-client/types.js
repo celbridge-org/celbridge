@@ -2,11 +2,23 @@
 // JSDoc typedefs for the Celbridge client API.
 
 /**
+ * The icon on a document's tab.
+ * @typedef {Object} DocumentIcon
+ * @property {string} name - The icon's name with its font prefix, like 'bs-boxes'. The 'bs-' prefix is Bootstrap
+ *   Icons. A page shows 'bs-boxes' as `<i class="bi bi-boxes">`.
+ * @property {string} lightColor - The tab's color for the icon in the light theme, as '#rrggbb', or '#rrggbbaa' for
+ *   a translucent color.
+ * @property {string} darkColor - The tab's color for the icon in the dark theme, in the same form.
+ */
+
+/**
  * @typedef {Object} DocumentMetadata
  * @property {string} filePath - Full path to the file on disk.
  * @property {string} resourceKey - The resource key in the project.
  * @property {string} fileName - The file name only.
  * @property {string} locale - The UI locale (e.g., "en", "fr") for localization loading.
+ * @property {DocumentIcon|null} icon - The icon on the document's tab, or null when the tab shows the default file
+ *   icon.
  */
 
 /**

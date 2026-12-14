@@ -20,7 +20,7 @@ namespace Celbridge.Tests.UserInterface;
 [TestFixture]
 public class ResourcePickerViewModelTests
 {
-    private static readonly IconDefinition FileIcon = new("f", "#FFFFFF", "Segoe Fluent Icons", "16");
+    private static readonly IconDefinition FileIcon = new("bs-file", "f", "#FFFFFF", "Segoe Fluent Icons", "16");
 
     // Each folder's children, in the order a folder's listing gives them: folders first, then files.
     private Dictionary<ResourceKey, List<FolderChild>> _folders = null!;

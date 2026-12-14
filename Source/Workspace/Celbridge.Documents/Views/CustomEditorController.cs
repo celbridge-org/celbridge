@@ -887,12 +887,17 @@ public sealed class CustomEditorController : IHostInput, IHostContext, IEditTarg
         var languageServerService = workspaceWrapper.WorkspaceService.LanguageServerService;
         var languageServer = languageServerService.GetServerId(_viewModel.FileResource);
 
+        // The tab resolves its icon from the resource name, so the page's icon is resolved from the same name.
+        var iconService = _serviceProvider.GetRequiredService<IIconService>();
+        var icon = DocumentIconResolver.Resolve(iconService, _viewModel.FileResource.ResourceName);
+
         var metaData = new DocumentMetadata(
             _viewModel.FilePath,
             _viewModel.FileResource.ToString(),
             Path.GetFileName(_viewModel.FilePath),
             locale,
-            languageServer);
+            languageServer,
+            icon);
 
         return metaData;
     }
