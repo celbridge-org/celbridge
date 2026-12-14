@@ -1,15 +1,23 @@
 namespace Celbridge.Host;
 
 /// <summary>
+/// The icon on a document's tab. Name is the prefixed icon name, for example "bs-boxes". LightColor and DarkColor
+/// are the tab's CSS hex colors for the icon in the light and dark themes.
+/// </summary>
+public record DocumentIcon(string Name, string LightColor, string DarkColor);
+
+/// <summary>
 /// Metadata about the document being edited. Includes the locale for JS-side localization loading. LanguageServer
 /// is the id of the language server that covers the document, and is empty when no server covers the document.
+/// Icon is null when the document's tab shows the default file icon.
 /// </summary>
 public record DocumentMetadata(
     string FilePath,
     string ResourceKey,
     string FileName,
     string Locale,
-    string LanguageServer);
+    string LanguageServer,
+    DocumentIcon? Icon);
 
 /// <summary>
 /// A range in an editor's text. Lines and columns count from 1.

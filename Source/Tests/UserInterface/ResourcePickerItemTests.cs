@@ -13,7 +13,7 @@ namespace Celbridge.Tests.UserInterface;
 public class ResourcePickerItemTests
 {
     private static readonly IconDefinition Icon =
-        new("a", "#FFFFFF", "Segoe Fluent Icons", "16");
+        new("bs-file", "a", "#FFFFFF", "Segoe Fluent Icons", "16");
 
     private static readonly ResourcePickerItemState Writable =
         new(IsHidden: false, WritableState.Writable, ReadOnlyMessage: string.Empty);

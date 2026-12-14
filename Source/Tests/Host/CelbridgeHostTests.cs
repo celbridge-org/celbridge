@@ -116,7 +116,8 @@ public class CelbridgeHostTests
     public async Task NotifyRenamedAsync_SendsTheNewNameAndPath()
     {
         _host.StartListening();
-        var metadata = new DocumentMetadata(@"C:\Acme\site\renamed.html", "project:site/renamed.html", "renamed.html", "en", "");
+        var icon = new DocumentIcon("bs-filetype-html", "#a33b17", "#ec7d58");
+        var metadata = new DocumentMetadata(@"C:\Acme\site\renamed.html", "project:site/renamed.html", "renamed.html", "en", "", icon);
 
         await _host.NotifyRenamedAsync(metadata);
 
@@ -128,5 +129,24 @@ public class CelbridgeHostTests
         var sentMetadata = message.RootElement.GetProperty("params").GetProperty("metadata");
         sentMetadata.GetProperty("resourceKey").GetString().Should().Be("project:site/renamed.html");
         sentMetadata.GetProperty("fileName").GetString().Should().Be("renamed.html");
+
+        var sentIcon = sentMetadata.GetProperty("icon");
+        sentIcon.GetProperty("name").GetString().Should().Be("bs-filetype-html");
+        sentIcon.GetProperty("lightColor").GetString().Should().Be("#a33b17");
+        sentIcon.GetProperty("darkColor").GetString().Should().Be("#ec7d58");
+    }
+
+    [Test]
+    public async Task NotifyRenamedAsync_SendsANullIcon_WhenTheTabShowsTheDefaultIcon()
+    {
+        _host.StartListening();
+        var metadata = new DocumentMetadata(@"C:\Acme\notes.acme", "project:notes.acme", "notes.acme", "en", "", null);
+
+        await _host.NotifyRenamedAsync(metadata);
+
+        // A page tests the icon against null, so the field is sent as null and never left out.
+        using var message = JsonDocument.Parse(_channel.SentMessages[0]);
+        var sentMetadata = message.RootElement.GetProperty("params").GetProperty("metadata");
+        sentMetadata.GetProperty("icon").ValueKind.Should().Be(JsonValueKind.Null);
     }
 }

@@ -8,9 +8,10 @@ public record IconGlyph(string FontCharacter, string FontFamily);
 
 /// <summary>
 /// Everything required to draw an icon with the FontIcon control: the glyph, the font it belongs to,
-/// and the colour and size it is drawn at.
+/// and the colour and size it is drawn at. IconName is the prefixed name of the glyph, for example
+/// "bs-boxes".
 /// </summary>
-public record IconDefinition(string FontCharacter, string FontColor, string FontFamily, string FontSize);
+public record IconDefinition(string IconName, string FontCharacter, string FontColor, string FontFamily, string FontSize);
 
 /// <summary>
 /// An icon offered to the user, and the keywords it can be searched by. A keyword is a word the icon is
