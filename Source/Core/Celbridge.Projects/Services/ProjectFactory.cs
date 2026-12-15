@@ -38,6 +38,14 @@ internal class ProjectFactory
             return Result<IProject>.Fail($"Project file does not exist: '{projectFilePath}'");
         }
 
+        var nameResult = ProjectFileHelper.GetProjectName(projectFilePath);
+        if (nameResult.IsFailure)
+        {
+            return Result<IProject>.Fail($"Failed to load the project: '{projectFilePath}'")
+                .WithErrors(nameResult);
+        }
+        var projectName = nameResult.Value;
+
         var dataFolderResult = await _projectDataFolderService.EnsureDataFolderAsync(projectFilePath);
         if (dataFolderResult.IsFailure)
         {
@@ -48,7 +56,6 @@ internal class ProjectFactory
 
         try
         {
-            var projectName = Path.GetFileNameWithoutExtension(projectFilePath);
             var projectFolderPath = Path.GetDirectoryName(projectFilePath)!;
 
             bool migrationSucceeded = migrationResult.OperationResult.IsSuccess;

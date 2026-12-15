@@ -96,7 +96,8 @@ public class ProjectFactoryTests
             result.IsSuccess.Should().BeTrue();
             result.Value.Should().NotBeNull();
             result.Value.ProjectFilePath.Should().Be(projectPath);
-            result.Value.ProjectName.Should().Be(Path.GetFileNameWithoutExtension(projectPath));
+            var projectFolderPath = Path.GetDirectoryName(projectPath);
+            result.Value.ProjectName.Should().Be(Path.GetFileName(projectFolderPath));
         }
         finally
         {
@@ -199,7 +200,7 @@ public class ProjectFactoryTests
         var tempFolder = Path.Combine(Path.GetTempPath(), $"TestProject_{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempFolder);
         
-        var projectPath = Path.Combine(tempFolder, "test.celbridge");
+        var projectPath = Path.Combine(tempFolder, "project.celbridge");
         var content = """
             [celbridge]
             celbridge-version = "1.0.0"

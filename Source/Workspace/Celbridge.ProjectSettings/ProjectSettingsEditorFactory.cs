@@ -7,9 +7,8 @@ using Microsoft.Extensions.Localization;
 namespace Celbridge.ProjectSettings;
 
 /// <summary>
-/// Creates the Project Settings editor for the loaded project's .celbridge file. A folder may hold
-/// several configurations; only the loaded one has a running reconciliation behind it, so the others
-/// fall through to the Code Editor and are hand-edited as TOML.
+/// Creates the Project Settings editor for the loaded project's project file. Any other .celbridge file opens in the
+/// code editor.
 /// </summary>
 public class ProjectSettingsEditorFactory : DocumentEditorFactoryBase
 {
@@ -20,7 +19,7 @@ public class ProjectSettingsEditorFactory : DocumentEditorFactoryBase
 
     public override string DisplayName => _stringLocalizer.GetString("DocumentEditor_ProjectSettings");
 
-    public override IReadOnlyList<string> SupportedExtensions { get; } = [ProjectConstants.ProjectFileExtension];
+    public override IReadOnlyList<string> SupportedExtensions { get; } = [ProjectFileHelper.ProjectFileExtension];
 
     public override string DocumentTabTitle => DisplayName;
 

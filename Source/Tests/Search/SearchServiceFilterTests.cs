@@ -10,7 +10,7 @@ using Celbridge.Workspace;
 namespace Celbridge.Tests.Search;
 
 /// <summary>
-/// Tests for the size and extension rules that decide whether a walked file is searched.
+/// Tests for the size, extension and name rules that decide whether a walked file is searched.
 /// </summary>
 [TestFixture]
 public class SearchServiceFilterTests
@@ -53,9 +53,18 @@ public class SearchServiceFilterTests
     }
 
     [Test]
-    public void ShouldSearchFile_MetadataExtension_ReturnsFalse()
+    public void ShouldSearchFile_ProjectFile_ReturnsFalseUnlessMetadataFilesAreIncluded()
     {
-        _service.ShouldSearchFile(WalkedFile("test.celbridge", 8)).Should().BeFalse();
+        var projectFile = WalkedFile("project.celbridge", 8);
+
+        _service.ShouldSearchFile(projectFile).Should().BeFalse();
+        _service.ShouldSearchFile(projectFile, includeMetadataFiles: true).Should().BeTrue();
+    }
+
+    [Test]
+    public void ShouldSearchFile_AnotherCelbridgeFile_ReturnsTrue()
+    {
+        _service.ShouldSearchFile(WalkedFile("test.celbridge", 8)).Should().BeTrue();
     }
 
     [Test]

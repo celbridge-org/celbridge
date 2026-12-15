@@ -4,16 +4,14 @@ using Celbridge.Projects;
 using Celbridge.Projects.Services;
 using Celbridge.Settings;
 using Celbridge.Tests.Helpers;
-using Celbridge.Messaging;
-using Celbridge.Messaging.Services;
 using Celbridge.Resources;
 
 namespace Celbridge.Tests.Projects;
 
 /// <summary>
-/// Covers the recent projects list: the order it comes back in, the entries it drops, and how the list
-/// excludes the open project by its path. Also covers creating a project, the trust of a project, and a failed
-/// install of a dependency recorded on the project.
+/// Tests the recent projects list: its order, the entries it drops, and how it excludes the open project by path.
+/// Also tests finding a folder's project file, creating a project, trusting a project, and recording a failed install
+/// of a dependency.
 /// </summary>
 [TestFixture]
 public class ProjectServiceTests
@@ -24,7 +22,6 @@ public class ProjectServiceTests
 
     private ISettingsService _settingsService = null!;
     private ILocalFileSystem _fileSystem = null!;
-    private IMessengerService _messengerService = null!;
     private IProjectTemplateService _projectTemplateService = null!;
     private FakeProjectDataFolderService _projectDataFolderService = null!;
     private ProjectService _projectService = null!;
@@ -50,13 +47,11 @@ public class ProjectServiceTests
             _projectDataFolderService,
             _fileSystem);
 
-        _messengerService = new MessengerService();
         _projectTemplateService = Substitute.For<IProjectTemplateService>();
 
         _projectService = new ProjectService(
             new NullLogger<ProjectService>(),
             _settingsService,
-            _messengerService,
             projectFactory,
             _projectTemplateService,
             _projectDataFolderService,
@@ -72,7 +67,8 @@ public class ProjectServiceTests
 
         var template = CreateEmptyTemplate();
         var clearedBeforeTheTemplate = false;
-        _projectTemplateService.CreateFromTemplateAsync(projectFilePath, template, Arg.Any<bool>())
+        var projectFolderPath = Path.GetDirectoryName(projectFilePath)!;
+        _projectTemplateService.CreateFromTemplateAsync(projectFolderPath, template)
             .Returns(_ =>
             {
                 clearedBeforeTheTemplate = _projectDataFolderService.ClearedPaths.Contains(projectFilePath);
@@ -93,7 +89,8 @@ public class ProjectServiceTests
         StubProjectMissing(projectFilePath);
 
         var template = CreateEmptyTemplate();
-        _projectTemplateService.CreateFromTemplateAsync(projectFilePath, template, Arg.Any<bool>())
+        var projectFolderPath = Path.GetDirectoryName(projectFilePath)!;
+        _projectTemplateService.CreateFromTemplateAsync(projectFolderPath, template)
             .Returns(Result.Ok());
 
         var result = await _projectService.CreateProjectAsync(new NewProjectConfig(projectFilePath, template));
@@ -123,7 +120,7 @@ public class ProjectServiceTests
         var result = await _projectService.CreateProjectAsync(new NewProjectConfig(projectFilePath, template));
 
         result.IsFailure.Should().BeTrue();
-        await _projectTemplateService.DidNotReceiveWithAnyArgs().CreateFromTemplateAsync(default!, default!, default);
+        await _projectTemplateService.DidNotReceiveWithAnyArgs().CreateFromTemplateAsync(default!, default!);
     }
 
     [Test]
@@ -139,74 +136,112 @@ public class ProjectServiceTests
 
         result.IsFailure.Should().BeTrue();
         _projectDataFolderService.ClearedPaths.Should().BeEmpty();
-        await _projectTemplateService.DidNotReceiveWithAnyArgs().CreateFromTemplateAsync(default!, default!, default);
+        await _projectTemplateService.DidNotReceiveWithAnyArgs().CreateFromTemplateAsync(default!, default!);
     }
 
     [Test]
-    public async Task CreateProject_CarriesTheReplaceDecisionToTheTemplate()
+    public void ValidateNewProjectConfig_AFolderInAnExistingLocation_IsValid()
     {
-        // Replacing is opted into the whole way down. A service that dropped the flag would turn an
-        // approved replacement into a refusal, or an unapproved one into silent data loss.
-        var projectFilePath = MakeProjectFilePath("Created");
-        StubProjectMissing(projectFilePath);
+        var config = new NewProjectConfig(MakeProjectFilePath("Created"), CreateEmptyTemplate());
 
-        var template = new ProjectTemplate
-        {
-            Id = "Empty",
-            Name = "Empty Project",
-            Description = "An empty project",
-            Icon = "bs-file-earmark"
-        };
-        var config = new NewProjectConfig(projectFilePath, template);
+        var result = _projectService.ValidateNewProjectConfig(config);
 
-        _projectTemplateService.CreateFromTemplateAsync(projectFilePath, template, Arg.Any<bool>())
-            .Returns(Result.Ok());
-
-        await _projectService.CreateProjectAsync(config, replaceExistingFiles: true);
-        await _projectTemplateService.Received(1).CreateFromTemplateAsync(projectFilePath, template, true);
-
-        await _projectService.CreateProjectAsync(config);
-        await _projectTemplateService.Received(1).CreateFromTemplateAsync(projectFilePath, template, false);
+        result.IsSuccess.Should().BeTrue(result.MessageChain);
     }
 
     [Test]
-    public async Task GetConflictingFileNames_AsksTheTemplateAboutTheConfiguredDestination()
+    public void ValidateNewProjectConfig_AnotherFileName_IsInvalid()
     {
-        var projectFilePath = MakeProjectFilePath("Created");
+        var projectFilePath = Path.Combine(Path.GetTempPath(), "Created", "Created.celbridge");
+        var config = new NewProjectConfig(projectFilePath, CreateEmptyTemplate());
 
-        var template = new ProjectTemplate
-        {
-            Id = "Empty",
-            Name = "Empty Project",
-            Description = "An empty project",
-            Icon = "bs-file-earmark"
-        };
-        var config = new NewProjectConfig(projectFilePath, template);
+        var result = _projectService.ValidateNewProjectConfig(config);
 
-        var conflictingFileNames = new List<string> { "readme.md" };
-        _projectTemplateService.GetConflictingFileNamesAsync(projectFilePath, template)
-            .Returns(conflictingFileNames.OkResult<IReadOnlyList<string>>());
-
-        var result = await _projectService.GetConflictingFileNamesAsync(config);
-
-        result.IsSuccess.Should().BeTrue();
-        result.Value.Should().Equal("readme.md");
+        result.IsFailure.Should().BeTrue();
     }
 
     [Test]
-    public void RenamingTheProjectFile_UpdatesTheLoadedProjectIdentity()
+    public void ValidateNewProjectConfig_AFolderWithNoName_IsInvalid()
+    {
+        var rootPath = Path.GetPathRoot(Path.GetTempPath())!;
+        var projectFilePath = Path.Combine(rootPath, "project.celbridge");
+        var config = new NewProjectConfig(projectFilePath, CreateEmptyTemplate());
+
+        var result = _projectService.ValidateNewProjectConfig(config);
+
+        result.IsFailure.Should().BeTrue();
+        result.FirstErrorMessage.Should().Contain("folder has no name");
+    }
+
+    [Test]
+    public async Task FindProjectFile_AFolderWithAProjectFile_GivesTheFile()
+    {
+        var folderPath = MakeFolderPath("Acme");
+        var projectFilePath = Path.Combine(folderPath, "project.celbridge");
+        StubFolderContents(folderPath, projectFilePath, Path.Combine(folderPath, "Older.celbridge"));
+
+        var result = await _projectService.FindProjectFileAsync(folderPath);
+
+        result.IsSuccess.Should().BeTrue(result.MessageChain);
+        result.Value.Should().Be(new ProjectFileLocation(projectFilePath, Exists: true));
+    }
+
+    [Test]
+    public async Task FindProjectFile_AFolderWithOneOtherCelbridgeFile_GivesThatFile()
+    {
+        var folderPath = MakeFolderPath("Acme");
+        var olderFilePath = Path.Combine(folderPath, "Older.celbridge");
+        StubFolderContents(folderPath, olderFilePath, Path.Combine(folderPath, "notes.md"));
+
+        var result = await _projectService.FindProjectFileAsync(folderPath);
+
+        result.IsSuccess.Should().BeTrue(result.MessageChain);
+        result.Value.Should().Be(new ProjectFileLocation(olderFilePath, Exists: true));
+    }
+
+    [Test]
+    public async Task FindProjectFile_AFolderWithNoCelbridgeFile_GivesThePathOfANewFile()
+    {
+        var folderPath = MakeFolderPath("Acme");
+        StubFolderContents(folderPath, Path.Combine(folderPath, "notes.md"));
+
+        var result = await _projectService.FindProjectFileAsync(folderPath);
+
+        result.IsSuccess.Should().BeTrue(result.MessageChain);
+        result.Value.Should().Be(new ProjectFileLocation(Path.Combine(folderPath, "project.celbridge"), Exists: false));
+    }
+
+    [Test]
+    public async Task FindProjectFile_AFolderWithSeveralOtherCelbridgeFiles_Fails()
+    {
+        var folderPath = MakeFolderPath("Acme");
+        StubFolderContents(
+            folderPath,
+            Path.Combine(folderPath, "First.celbridge"),
+            Path.Combine(folderPath, "Second.celbridge"));
+
+        var result = await _projectService.FindProjectFileAsync(folderPath);
+
+        result.IsFailure.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task FindProjectFile_AFolderWithNoName_Fails()
+    {
+        var rootPath = Path.GetPathRoot(Path.GetTempPath())!;
+        StubFolderContents(rootPath, Path.Combine(rootPath, "project.celbridge"));
+
+        var result = await _projectService.FindProjectFileAsync(rootPath);
+
+        result.IsFailure.Should().BeTrue();
+    }
+
+    [Test]
+    public void ALoadedProject_TakesItsNameFromItsFolder()
     {
         var project = LoadProjectNamed(NewestProject);
 
-        _messengerService.Send(new ResourceKeyChangedMessage(
-            new ResourceKey("Newest.celbridge"),
-            new ResourceKey("Renamed.celbridge")));
-
-        var current = _projectService.CurrentProject;
-        current.Should().NotBeNull();
-        current!.ProjectName.Should().Be("Renamed");
-        current.ProjectFilePath.Should().Be(Path.Combine(project.ProjectFolderPath, "Renamed.celbridge"));
-        current.ProjectFolderPath.Should().Be(project.ProjectFolderPath);
+        project.ProjectName.Should().Be("Newest");
     }
 
     [Test]
@@ -218,68 +253,6 @@ public class ProjectServiceTests
         _projectService.RecordDependencyInstallFailure(failure);
 
         _projectService.CurrentProject!.DependencyInstallFailure.Should().Be(failure);
-    }
-
-    [Test]
-    public void RenamingTheProjectFile_KeepsTheDependencyInstallFailure()
-    {
-        LoadProjectNamed(NewestProject);
-        var failure = new DependencyInstallFailure(FeatureFlagCatalog.Python, "uv", Result.Fail("The network is down"));
-        _projectService.RecordDependencyInstallFailure(failure);
-
-        _messengerService.Send(new ResourceKeyChangedMessage(
-            new ResourceKey("Newest.celbridge"),
-            new ResourceKey("Renamed.celbridge")));
-
-        var current = _projectService.CurrentProject!;
-        current.ProjectName.Should().Be("Renamed");
-        current.DependencyInstallFailure.Should().Be(failure);
-    }
-
-    [Test]
-    public void RenamingTheProjectFile_KeepsTheDataFolder()
-    {
-        // The data folder belongs to the project folder, which a rename in place leaves alone.
-        var project = LoadProjectNamed(NewestProject);
-        project.ProjectDataFolderPath.Should().Be(MakeDataFolderPath(NewestProject));
-
-        _messengerService.Send(new ResourceKeyChangedMessage(
-            new ResourceKey("Newest.celbridge"),
-            new ResourceKey("Renamed.celbridge")));
-
-        _projectService.CurrentProject!.ProjectDataFolderPath.Should().Be(project.ProjectDataFolderPath);
-    }
-
-    [Test]
-    public void RenamingTheProjectFile_RewritesItsRecentProjectsEntryInPlace()
-    {
-        var project = LoadProjectNamed(NewestProject);
-
-        var stored = new List<string> { OldestProject, project.ProjectFilePath, DeletedProject };
-        _settingsService.Get(SettingCatalog.Project.RecentProjects).Returns(stored);
-
-        _messengerService.Send(new ResourceKeyChangedMessage(
-            new ResourceKey("Newest.celbridge"),
-            new ResourceKey("Renamed.celbridge")));
-
-        var renamedPath = Path.Combine(project.ProjectFolderPath, "Renamed.celbridge");
-        _settingsService.Received().Set(
-            SettingCatalog.Project.RecentProjects,
-            Arg.Is<List<string>>(list => list.Count == 3 && list[1] == renamedPath));
-    }
-
-    [Test]
-    public void MovingTheProjectFileIntoAFolder_LeavesTheLoadedProjectAlone()
-    {
-        // A move changes the project folder, which the loaded workspace has already resolved every path
-        // against, so it is reported rather than reconciled.
-        var project = LoadProjectNamed(NewestProject);
-
-        _messengerService.Send(new ResourceKeyChangedMessage(
-            new ResourceKey("Newest.celbridge"),
-            new ResourceKey("sub/Newest.celbridge")));
-
-        _projectService.CurrentProject!.ProjectFilePath.Should().Be(project.ProjectFilePath);
     }
 
     [Test]
@@ -318,16 +291,71 @@ public class ProjectServiceTests
             .Should().Equal(NewestProject, OldestProject);
     }
 
-    // RecentProject splits the path into a folder and a name and requires both, so the separators have to
-    // be the running platform's. These tests run on Linux in CI.
+    [Test]
+    public void GetRecentProjects_TakesEachNameFromTheProjectFolder()
+    {
+        StubStoredProjects(NewestProject);
+
+        var recentProjects = _projectService.GetRecentProjects(excludeCurrentProject: false);
+
+        var projectFolderPath = Path.GetDirectoryName(NewestProject)!;
+        recentProjects.Should().Equal(new RecentProject(NewestProject, projectFolderPath, "Newest"));
+    }
+
+    [Test]
+    public void GetRecentProjects_DropsAProjectInAFolderWithNoName()
+    {
+        var rootPath = Path.GetPathRoot(Path.GetTempPath())!;
+        var rootProject = Path.Combine(rootPath, "project.celbridge");
+        StubProjectExists(rootProject);
+        StubStoredProjects(rootProject, OldestProject);
+
+        var recentProjects = _projectService.GetRecentProjects(excludeCurrentProject: false);
+
+        recentProjects.Select(recentProject => recentProject.ProjectFilePath)
+            .Should().Equal(OldestProject);
+    }
+
+    [Test]
+    public void ReplaceRecentProject_AProjectThatIsNotListed_ChangesNothing()
+    {
+        StubStoredProjects(NewestProject);
+
+        _projectService.ReplaceRecentProject(OldestProject, DeletedProject);
+
+        _settingsService.DidNotReceiveWithAnyArgs().Set(SettingCatalog.Project.RecentProjects, default!);
+    }
+
+    [Test]
+    public void ReplaceRecentProject_WhenTheNewPathIsAlreadyListed_ListsTheProjectOnce()
+    {
+        var olderNameFilePath = Path.Combine(Path.GetDirectoryName(NewestProject)!, "Newest.celbridge");
+        StubStoredProjects(NewestProject, OldestProject, olderNameFilePath);
+
+        _projectService.ReplaceRecentProject(olderNameFilePath, NewestProject);
+
+        var expectedProjects = new[] { OldestProject, NewestProject };
+        _settingsService.Received(1).Set(
+            SettingCatalog.Project.RecentProjects,
+            Arg.Is<List<string>>(projects => projects.SequenceEqual(expectedProjects)));
+    }
+
+    // Use the platform's separators, because the service splits each path into a folder and a file.
     private static string MakeProjectFilePath(string projectName)
     {
-        return Path.Combine(Path.GetTempPath(), projectName, $"{projectName}.celbridge");
+        return Path.Combine(MakeFolderPath(projectName), "project.celbridge");
+    }
+
+    private static string MakeFolderPath(string folderName)
+    {
+        return Path.Combine(Path.GetTempPath(), folderName);
     }
 
     private static string MakeDataFolderPath(string projectFilePath)
     {
-        return Path.Combine(Path.GetTempPath(), "Data", Path.GetFileNameWithoutExtension(projectFilePath));
+        var projectFolderPath = Path.GetDirectoryName(projectFilePath);
+
+        return Path.Combine(Path.GetTempPath(), "Data", Path.GetFileName(projectFolderPath)!);
     }
 
     // A fake IProjectDataFolderService that records each clear and returns ClearResult.
@@ -385,10 +413,10 @@ public class ProjectServiceTests
         // file name has to use Path rather than ToString.
         var project = LoadProjectNamed(NewestProject);
 
-        project.IsProjectFile(new ResourceKey("Newest.celbridge")).Should().BeTrue();
+        project.IsProjectFile(new ResourceKey("project.celbridge")).Should().BeTrue();
         project.IsProjectFile(new ResourceKey("Other.celbridge")).Should().BeFalse();
-        project.IsProjectFile(new ResourceKey("sub/Newest.celbridge")).Should().BeFalse();
-        project.IsProjectFile(new ResourceKey("temp:Newest.celbridge")).Should().BeFalse();
+        project.IsProjectFile(new ResourceKey("sub/project.celbridge")).Should().BeFalse();
+        project.IsProjectFile(new ResourceKey("temp:project.celbridge")).Should().BeFalse();
     }
 
     [Test]
@@ -396,11 +424,11 @@ public class ProjectServiceTests
     {
         var project = LoadProjectNamed(NewestProject);
 
-        project.ProjectFileResource.Should().Be(new ResourceKey("Newest.celbridge"));
+        project.ProjectFileResource.Should().Be(new ResourceKey("project.celbridge"));
     }
 
-    // Loads a project through the real service so CurrentProject is populated the way the rename handler
-    // finds it. The stubbed file system makes the config parse fail, which these tests do not care about.
+    // Loads a project through the real service, so CurrentProject is populated. The stubbed file system makes the
+    // config parse fail. These tests don't read the config.
     private IProject LoadProjectNamed(string projectFilePath)
     {
         // An unstubbed settings read returns null, which the recent-projects update would throw on.

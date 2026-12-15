@@ -1,5 +1,4 @@
 using Celbridge.Localization;
-using Celbridge.Projects;
 
 namespace Celbridge.Resources.Helpers;
 
@@ -28,13 +27,9 @@ public static class ResourceOperationFailureFormatter
 
     private static string FormatReason(FailedResource failedResource, ILocalizerService localizerService)
     {
-        if (failedResource.Reason is ProjectFileMoveRefusedError refusedMove)
+        if (failedResource.Reason is ProjectFileChangeRefusedError)
         {
-            var stringKey = refusedMove.Refusal == ProjectFileMoveRefusal.OutsideProjectFolder
-                ? "ProjectFile_CannotMoveOutOfProjectFolder"
-                : "ProjectFile_CannotChangeExtension";
-
-            return localizerService.GetString(stringKey, ProjectConstants.ProjectFileExtension);
+            return localizerService.GetString("ProjectFile_CannotChange");
         }
 
         if (failedResource.Reason is LinkNotFollowedError)

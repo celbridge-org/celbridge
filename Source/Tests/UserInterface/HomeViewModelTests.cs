@@ -3,6 +3,7 @@ using Celbridge.Dialog;
 using Celbridge.FileSystem;
 using Celbridge.Projects;
 using Celbridge.Tests.Helpers;
+using Celbridge.Tests.Localization;
 using Celbridge.UserInterface.Services;
 using Celbridge.UserInterface.ViewModels;
 
@@ -16,10 +17,7 @@ namespace Celbridge.Tests.UserInterface;
 [TestFixture]
 public class HomeViewModelTests
 {
-    // RecentProject splits the path into a folder and a name and requires both, so the separators have to
-    // be the running platform's. These tests run on Linux in CI.
-    private static readonly string RecentProjectPath =
-        Path.Combine(Path.GetTempPath(), "Recent", "Recent.celbridge");
+    private const string RecentProjectPath = "/projects/Recent/project.celbridge";
 
     private IProjectService _projectService = null!;
 
@@ -28,7 +26,7 @@ public class HomeViewModelTests
     {
         _projectService = Substitute.For<IProjectService>();
         _projectService.GetRecentProjects(Arg.Any<bool>())
-            .Returns(new List<RecentProject> { new(RecentProjectPath) });
+            .Returns(new List<RecentProject> { new(RecentProjectPath, "/projects/Recent", "Recent") });
     }
 
     [Test]
@@ -50,9 +48,13 @@ public class HomeViewModelTests
         var commandService = Substitute.For<ICommandService>();
 
         var mainMenuUtils = new MainMenuUtils(
+            new NullLogger<MainMenuUtils>(),
+            TestStringLocalizer.Create(),
             dialogService,
             filePickerService,
-            commandService);
+            commandService,
+            _projectService,
+            Substitute.For<IProjectTemplateService>());
 
         return new HomeViewModel(
             new NullLogger<HomeViewModel>(),

@@ -10,8 +10,8 @@ public sealed partial class HomeView : UserControl
     private string StartString => _stringLocalizer.GetString("Home_Start");
     private string NewProjectString => _stringLocalizer.GetString("Home_NewProject");
     private string NewProjectTooltipString => _stringLocalizer.GetString("Home_NewProjectTooltip");
-    private string OpenProjectString => _stringLocalizer.GetString("Home_OpenProject");
-    private string OpenProjectTooltipString => _stringLocalizer.GetString("Home_OpenProjectTooltip");
+    private string OpenFolderString => _stringLocalizer.GetString("Home_OpenFolder");
+    private string OpenFolderTooltipString => _stringLocalizer.GetString("Home_OpenFolderTooltip");
     private string CommunityString => _stringLocalizer.GetString("Home_Community");
     private string CelbridgeString => _stringLocalizer.GetString("Home_Celbridge");
     private string CelbridgeTooltipString => _stringLocalizer.GetString("Home_CelbridgeTooltip");
@@ -43,7 +43,6 @@ public sealed partial class HomeView : UserControl
             return;
         }
 
-        var projectFilePath = Path.Combine(recentProject.ProjectFolderPath, $"{recentProject.ProjectName}{ProjectConstants.ProjectFileExtension}");
-        await ViewModel.OpenProjectAsync(projectFilePath);
+        await ViewModel.OpenProjectAsync(recentProject.ProjectFilePath);
     }
 }

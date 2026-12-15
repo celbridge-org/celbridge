@@ -35,6 +35,18 @@ public enum WritableState
 }
 
 /// <summary>
+/// The error in the failed Result when something tries to move, rename or delete the project file or the project
+/// folder. The UI checks for this error so that it can show a localized message.
+/// </summary>
+public sealed class ProjectFileChangeRefusedError : Exception
+{
+    public ProjectFileChangeRefusedError()
+        : base("The project file can't be moved, renamed or deleted.")
+    {
+    }
+}
+
+/// <summary>
 /// The workspace-scoped resource operation service. Layers session-local undo
 /// and redo, batched grouping, and soft-delete trash on top of the IResourceFileSystem
 /// gateway. Only changes under the project root can be undone. Every method names
@@ -63,7 +75,8 @@ public interface IResourceOperationService
 
     /// <summary>
     /// Moves a file or folder from one resource location to another, with its
-    /// paired sidecar.
+    /// paired sidecar. Moving the project file or the project folder is refused with
+    /// a ProjectFileChangeRefusedError.
     /// </summary>
     Task<Result> MoveAsync(ResourceKey source, ResourceKey dest);
 
@@ -71,7 +84,8 @@ public interface IResourceOperationService
     /// Deletes the resource. An undoable delete moves the resource and its paired
     /// sidecar to the trash, and undo restores them. A link, or a folder that
     /// contains a link, is deleted permanently and can't be undone. Returns true if
-    /// undo can restore the resource.
+    /// undo can restore the resource. Deleting the project file or the project
+    /// folder is refused with a ProjectFileChangeRefusedError.
     /// </summary>
     Task<Result<bool>> DeleteAsync(ResourceKey resource);
 
@@ -108,7 +122,8 @@ public interface IResourceOperationService
     /// Read-only prediction of whether the resource can be deleted, renamed,
     /// moved, or cut. Mirrors the structural-change gate the executor enforces,
     /// including root writability. A failure carries the matched
-    /// PolicyDenialError so the UI can name the rule.
+    /// PolicyDenialError or ProjectFileChangeRefusedError so the UI can name the
+    /// rule.
     /// </summary>
     Task<Result> CanModifyResourceAsync(ResourceKey resource);
 

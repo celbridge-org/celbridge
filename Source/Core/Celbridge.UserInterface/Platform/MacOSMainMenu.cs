@@ -18,7 +18,7 @@ internal static class MacOSMainMenu
     private const long TagSettings = 1;
     private const long TagQuit = 2;
     private const long TagNewProject = 3;
-    private const long TagOpenProject = 4;
+    private const long TagOpenFolder = 4;
     private const long TagReloadProject = 5;
     private const long TagCloseProject = 6;
     private const long TagHelpWebsite = 7;
@@ -85,11 +85,11 @@ internal static class MacOSMainMenu
             Title = Text("Menu_File"),
             Items = new List<MacMenuItem>
             {
-                MacMenuItem.Command(Text("MainMenu_NewProject"), TagNewProject, "n", MacKeyModifier.Command | MacKeyModifier.Shift),
+                MacMenuItem.Command(Text("MainMenu_NewProject"), TagNewProject),
                 MacMenuItem.Command(Text("MainMenu_NewFile"), TagNewFile, "n"),
                 MacMenuItem.Command(Text("MainMenu_NewFolder"), TagNewFolder),
                 MacMenuItem.Separator(),
-                MacMenuItem.Command(Text("MainMenu_OpenProject"), TagOpenProject, "o"),
+                MacMenuItem.Command(Text("MainMenu_OpenFolder"), TagOpenFolder),
                 MacMenuItem.Submenu(Text("MainMenu_OpenRecent"), BuildRecentProjectItems),
                 MacMenuItem.Separator(),
                 MacMenuItem.Command(Text("MainMenu_ReloadProject"), TagReloadProject),
@@ -508,8 +508,8 @@ internal static class MacOSMainMenu
                 });
                 break;
 
-            case TagOpenProject:
-                viewModel.OpenProject();
+            case TagOpenFolder:
+                viewModel.OpenFolder();
                 break;
 
             case TagReloadProject:

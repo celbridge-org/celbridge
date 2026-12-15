@@ -26,7 +26,7 @@ public sealed partial class ProjectSwitcher : UserControl
     public ProjectSwitcherViewModel ViewModel { get; }
 
     private string NewProjectString => _stringLocalizer.GetString("MainMenu_NewProject");
-    private string OpenProjectString => _stringLocalizer.GetString("MainMenu_OpenProject");
+    private string OpenFolderString => _stringLocalizer.GetString("MainMenu_OpenFolder");
     private string ReloadProjectString => _stringLocalizer.GetString("MainMenu_ReloadProject");
     private string CloseProjectString => _stringLocalizer.GetString("MainMenu_CloseProject");
     private string CurrentProjectHeaderString => _stringLocalizer.GetString("TitleBar_CurrentProjectHeader");
@@ -139,9 +139,9 @@ public sealed partial class ProjectSwitcher : UserControl
         _applicationMenuViewModel?.NewProject();
     }
 
-    private void OpenProject(object sender, RoutedEventArgs e)
+    private void OpenFolder(object sender, RoutedEventArgs e)
     {
-        _applicationMenuViewModel?.OpenProject();
+        _applicationMenuViewModel?.OpenFolder();
     }
 
     private void ReloadProject(object sender, RoutedEventArgs e)

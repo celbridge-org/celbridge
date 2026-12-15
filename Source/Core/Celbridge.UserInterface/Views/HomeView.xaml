@@ -41,12 +41,12 @@
       </HyperlinkButton>
 
       <HyperlinkButton Foreground="{ThemeResource AccentContrastBrush}"
-                       Command="{x:Bind ViewModel.OpenProjectCommand}"
-                       ToolTipService.ToolTip="{x:Bind OpenProjectTooltipString}">
+                       Command="{x:Bind ViewModel.OpenFolderCommand}"
+                       ToolTipService.ToolTip="{x:Bind OpenFolderTooltipString}">
         <StackPanel Orientation="Horizontal">
           <controls:Icon Symbol="FolderOpen"/>
           <TextBlock Margin="8 0 0 0"
-                     Text="{x:Bind OpenProjectString}"/>
+                     Text="{x:Bind OpenFolderString}"/>
         </StackPanel>
       </HyperlinkButton>
 

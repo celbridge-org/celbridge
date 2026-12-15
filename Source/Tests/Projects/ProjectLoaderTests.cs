@@ -20,7 +20,7 @@ namespace Celbridge.Tests.Projects;
 
 /// <summary>
 /// Covers ProjectLoader's workflow. Each test starts with another project open in this instance. Some checks can
-/// refuse a project, and they run before that project closes. They cover a second project file in the folder, a
+/// refuse a project, and they run before that project closes. They cover the folder's name, the project file's name, a
 /// project already open here, the lock, the version and the upgrade prompt. A lock that another instance has taken
 /// leads to a different outcome for each way a load can start. The tests also cover when the lock is kept and
 /// released, and the load report. They also cover a load that fails or throws, and the alerts a refused version
@@ -30,9 +30,9 @@ namespace Celbridge.Tests.Projects;
 [TestFixture]
 public class ProjectLoaderTests
 {
-    private const string ProjectFilePath = "/projects/Acme/Acme.celbridge";
-    private const string OtherProjectFilePath = "/projects/Acme/Other.celbridge";
-    private const string CurrentProjectFilePath = "/projects/Current/Current.celbridge";
+    private static readonly string ProjectFilePath = Path.GetFullPath("/projects/Acme/project.celbridge");
+    private static readonly string OlderNameFilePath = Path.GetFullPath("/projects/Acme/Acme.celbridge");
+    private static readonly string CurrentProjectFilePath = Path.GetFullPath("/projects/Current/project.celbridge");
     private const string TrustDialogTitle = "Do you trust this project?";
 
     private IProjectMigrationService _migrationService = null!;
@@ -48,6 +48,7 @@ public class ProjectLoaderTests
     private IProjectLoadReporter _loadReporter = null!;
     private ICommandService _commandService = null!;
     private IDependencyService _dependencyService = null!;
+    private ILocalFileSystem _fileSystem = null!;
     private ProjectUnloader _projectUnloader = null!;
     private ProjectLoader _projectLoader = null!;
 
@@ -65,6 +66,7 @@ public class ProjectLoaderTests
         _loadReporter = Substitute.For<IProjectLoadReporter>();
         _commandService = Substitute.For<ICommandService>();
         _dependencyService = Substitute.For<IDependencyService>();
+        _fileSystem = Substitute.For<ILocalFileSystem>();
 
         // Another project is open in this instance, and this instance has the project's lock. The project service
         // tracks the current project as the loader and the unloader change it.
@@ -76,7 +78,6 @@ public class ProjectLoaderTests
         // By default the project's version is current, and its workspace loads. A test changes the project service's answer
         // through _projectLoadResult, since stubbing the call again would run this callback.
         _migrationService.CheckMigrationAsync(ProjectFilePath).Returns(MigrationResult.Success());
-        StubFolderProjectFiles(ProjectFilePath);
         _projectLoadResult = Result<IProject>.Ok(CreateProject(ProjectFilePath));
         _projectService.LoadProjectAsync(Arg.Any<string>(), Arg.Any<MigrationResult>(), Arg.Any<bool>())
             .Returns(_ =>
@@ -88,6 +89,7 @@ public class ProjectLoaderTests
 
                 return _projectLoadResult;
             });
+        _fileSystem.MoveFileAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>()).Returns(Result.Ok());
         // By default the project is trusted, so no trust dialog shows.
         _projectService.IsTrustedAsync(Arg.Any<string>()).Returns(true);
         _projectService.TrustProjectAsync(Arg.Any<string>()).Returns(Result.Ok());
@@ -118,7 +120,8 @@ public class ProjectLoaderTests
             _automationService,
             TestStringLocalizer.Create(),
             _loadReporter,
-            _dependencyService);
+            _dependencyService,
+            _fileSystem);
     }
 
     [Test]
@@ -212,8 +215,6 @@ public class ProjectLoaderTests
     [Test]
     public async Task AProjectAlreadyOpenHere_IsNotLoadedAgain()
     {
-        StubFolderProjectFiles(CurrentProjectFilePath);
-
         var result = await _projectLoader.LoadProjectAsync(CurrentProjectFilePath, ProjectLoadOrigin.RunningWindow);
 
         result.IsSuccess.Should().BeTrue();
@@ -227,7 +228,6 @@ public class ProjectLoaderTests
     {
         // When the lock fails for a reason other than another instance, the project opens without the lock.
         _projectLockService.HeldProjectFiles.Clear();
-        StubFolderProjectFiles(CurrentProjectFilePath);
 
         var result = await _projectLoader.LoadProjectAsync(CurrentProjectFilePath, ProjectLoadOrigin.RunningWindow);
 
@@ -241,31 +241,14 @@ public class ProjectLoaderTests
     public async Task AProjectFileRenamedOutsideCelbridge_IsTheProjectAlreadyOpenHere()
     {
         // The open project's file now has another name, and that file is the only project file in the folder.
-        var renamedProjectFilePath = "/projects/Current/Renamed.celbridge";
-        StubFolderProjectFiles(renamedProjectFilePath);
+        var renamedProjectFilePath = Path.GetFullPath("/projects/Current/Renamed.celbridge");
 
         var result = await _projectLoader.LoadProjectAsync(renamedProjectFilePath, ProjectLoadOrigin.RunningWindow);
 
         result.IsSuccess.Should().BeTrue();
+        await _fileSystem.Received(1).MoveFileAsync(renamedProjectFilePath, CurrentProjectFilePath, false);
         AssertTheCurrentProjectStaysOpen();
         _projectLockService.Calls.Should().BeEmpty();
-    }
-
-    [Test]
-    public async Task AnotherProjectFileInTheCurrentProjectsFolder_NamesTheCurrentProjectFile()
-    {
-        var copyProjectFilePath = "/projects/Current/Copy.celbridge";
-        StubFolderProjectFiles(copyProjectFilePath, CurrentProjectFilePath);
-
-        var result = await _projectLoader.LoadProjectAsync(copyProjectFilePath, ProjectLoadOrigin.RunningWindow);
-
-        result.IsFailure.Should().BeTrue();
-        await _dialogService.Received(1).ShowAlertDialogAsync(
-            "Multiple Project Files",
-            Arg.Is<string>(message => message.Contains("\"Current.celbridge\"")));
-        AssertTheCurrentProjectStaysOpen();
-        _projectLockService.Calls.Should().BeEmpty();
-        _automationService.Received(1).LogEvent(new ProjectLoadFailedEvent(copyProjectFilePath));
     }
 
     [Test]
@@ -346,15 +329,15 @@ public class ProjectLoaderTests
     [Test]
     public async Task ACheckThatThrowsBeforeTheLock_ReportsTheFailure()
     {
-        _projectService.FindProjectFilesAsync(Arg.Any<string>())
-            .Returns<Task<Result<IReadOnlyList<string>>>>(_ => throw new InvalidOperationException("The folder check threw"));
+        _fileSystem.MoveFileAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>())
+            .Returns<Task<Result>>(_ => throw new InvalidOperationException("The rename threw"));
 
-        var result = await _projectLoader.LoadProjectAsync(ProjectFilePath, ProjectLoadOrigin.RunningWindow);
+        var result = await _projectLoader.LoadProjectAsync(OlderNameFilePath, ProjectLoadOrigin.RunningWindow);
 
         result.IsFailure.Should().BeTrue();
         AssertTheCurrentProjectStaysOpen();
         _projectLockService.Calls.Should().BeEmpty();
-        _automationService.Received(1).LogEvent(new ProjectLoadFailedEvent(ProjectFilePath));
+        _automationService.Received(1).LogEvent(new ProjectLoadFailedEvent(OlderNameFilePath));
     }
 
     [Test]
@@ -505,41 +488,99 @@ public class ProjectLoaderTests
     }
 
     [Test]
-    public async Task AnotherProjectFileInTheFolder_NamesItAndLeavesTheCurrentProjectOpen()
+    public async Task AProjectFileWithTheRightName_IsNotRenamed()
     {
-        StubFolderProjectFiles(OtherProjectFilePath, ProjectFilePath);
+        await _projectLoader.LoadProjectAsync(ProjectFilePath, ProjectLoadOrigin.RunningWindow);
 
-        var result = await _projectLoader.LoadProjectAsync(ProjectFilePath, ProjectLoadOrigin.RunningWindow);
+        await _fileSystem.DidNotReceiveWithAnyArgs().MoveFileAsync(default!, default!, default);
+    }
 
-        result.IsFailure.Should().BeTrue();
-        await _dialogService.Received(1).ShowAlertDialogAsync(
-            "Multiple Project Files",
-            Arg.Is<string>(message => message.Contains("\"Other.celbridge\"")));
-        AssertTheCurrentProjectStaysOpen();
-        _projectLockService.Calls.Should().BeEmpty();
-        _automationService.Received(1).LogEvent(new ProjectLoadFailedEvent(ProjectFilePath));
+    [TestCase("Acme.celbridge")]
+    [TestCase("Project.celbridge")]
+    public async Task AProjectFileWithAnotherName_IsRenamedAndOpens(string fileName)
+    {
+        var requestedFilePath = Path.Combine(Path.GetDirectoryName(ProjectFilePath)!, fileName);
+
+        var result = await _projectLoader.LoadProjectAsync(requestedFilePath, ProjectLoadOrigin.RunningWindow);
+
+        result.IsSuccess.Should().BeTrue();
+        await _fileSystem.Received(1).MoveFileAsync(requestedFilePath, ProjectFilePath, false);
+        _projectService.Received(1).ReplaceRecentProject(requestedFilePath, ProjectFilePath);
+        _currentProject!.ProjectFilePath.Should().Be(ProjectFilePath);
+        _projectLockService.HeldProjectFiles.Should().Equal(ProjectFilePath);
     }
 
     [Test]
-    public async Task AnotherProjectFileInTheFolder_ClearsThePreviousProjectWhenItNamesThisProject()
+    public async Task ARenamedProjectFile_IsStillThePreviousProjectWhenItsLoadIsRefused()
     {
-        StubFolderProjectFiles(OtherProjectFilePath, ProjectFilePath);
-        _settingsService.Get(SettingCatalog.Project.PreviousProject).Returns(ProjectFilePath);
+        // Another instance has the project open, so the loader keeps the setting.
+        _settingsService.Get(SettingCatalog.Project.PreviousProject).Returns(OlderNameFilePath);
+        _projectLockService.TakeResult = false;
 
-        await _projectLoader.LoadProjectAsync(ProjectFilePath, ProjectLoadOrigin.RunningWindow);
+        await _projectLoader.LoadProjectAsync(OlderNameFilePath, ProjectLoadOrigin.PreviousProject);
+
+        _settingsService.Received(1).Set(SettingCatalog.Project.PreviousProject, ProjectFilePath);
+    }
+
+    [Test]
+    public async Task AProjectFileThatCantBeRenamed_ReportsTheFailureAndLeavesTheCurrentProjectOpen()
+    {
+        StubFailedRename();
+
+        var result = await _projectLoader.LoadProjectAsync(OlderNameFilePath, ProjectLoadOrigin.RunningWindow);
+
+        result.IsFailure.Should().BeTrue();
+        Received.InOrder(() =>
+        {
+            _loadReporter.WriteRefusedLoadReportAsync(OlderNameFilePath, Arg.Is<Result>(failure => failure.IsFailure));
+            _dialogService.ShowAlertDialogAsync("Failed to Load Project", Arg.Any<string>());
+        });
+        AssertTheCurrentProjectStaysOpen();
+        _projectLockService.Calls.Should().BeEmpty();
+        _projectService.DidNotReceiveWithAnyArgs().ReplaceRecentProject(default!, default!);
+        _automationService.Received(1).LogEvent(new ProjectLoadFailedEvent(OlderNameFilePath));
+    }
+
+    [Test]
+    public async Task AProjectFileThatCantBeRenamed_ClearsThePreviousProjectWhenItNamesThisProject()
+    {
+        StubFailedRename();
+        _settingsService.Get(SettingCatalog.Project.PreviousProject).Returns(OlderNameFilePath);
+
+        await _projectLoader.LoadProjectAsync(OlderNameFilePath, ProjectLoadOrigin.RunningWindow);
 
         _settingsService.Received(1).Set(SettingCatalog.Project.PreviousProject, string.Empty);
     }
 
     [Test]
-    public async Task AnotherProjectFileInTheFolder_KeepsThePreviousProjectWhenItNamesTheOpenProject()
+    public async Task AProjectFileThatCantBeRenamed_KeepsThePreviousProjectWhenItNamesTheOpenProject()
     {
-        StubFolderProjectFiles(OtherProjectFilePath, ProjectFilePath);
+        StubFailedRename();
         _settingsService.Get(SettingCatalog.Project.PreviousProject).Returns(CurrentProjectFilePath);
 
-        await _projectLoader.LoadProjectAsync(ProjectFilePath, ProjectLoadOrigin.RunningWindow);
+        await _projectLoader.LoadProjectAsync(OlderNameFilePath, ProjectLoadOrigin.RunningWindow);
 
         _settingsService.DidNotReceiveWithAnyArgs().Set(SettingCatalog.Project.PreviousProject, default!);
+    }
+
+    [Test]
+    public async Task AProjectInAFolderWithNoName_IsRefusedBeforeItsFileIsRenamed()
+    {
+        var rootPath = Path.GetPathRoot(ProjectFilePath)!;
+        var projectFilePath = Path.Combine(rootPath, "Acme.celbridge");
+        _settingsService.Get(SettingCatalog.Project.PreviousProject).Returns(projectFilePath);
+
+        var result = await _projectLoader.LoadProjectAsync(projectFilePath, ProjectLoadOrigin.RunningWindow);
+
+        result.IsFailure.Should().BeTrue();
+        await _dialogService.Received(1).ShowAlertDialogAsync(
+            "Failed to Load Project",
+            "Celbridge can't open a project in this location.");
+        await _fileSystem.DidNotReceiveWithAnyArgs().MoveFileAsync(default!, default!, default);
+        _settingsService.Received(1).Set(SettingCatalog.Project.PreviousProject, string.Empty);
+        AssertTheCurrentProjectStaysOpen();
+        _projectLockService.Calls.Should().BeEmpty();
+        _automationService.Received(1).LogEvent(new ProjectLoadFailedEvent(projectFilePath));
     }
 
     [Test]
@@ -873,12 +914,12 @@ public class ProjectLoaderTests
     }
 
     [Test]
-    public async Task ASecondProjectFile_NeverAsksAboutTrust()
+    public async Task AProjectFileThatCantBeRenamed_NeverAsksAboutTrust()
     {
-        _projectService.IsTrustedAsync(ProjectFilePath).Returns(false);
-        StubFolderProjectFiles(ProjectFilePath, OtherProjectFilePath);
+        _projectService.IsTrustedAsync(Arg.Any<string>()).Returns(false);
+        StubFailedRename();
 
-        await _projectLoader.LoadProjectAsync(ProjectFilePath, ProjectLoadOrigin.RunningWindow);
+        await _projectLoader.LoadProjectAsync(OlderNameFilePath, ProjectLoadOrigin.RunningWindow);
 
         await AssertTheTrustDialogNeverShows();
     }
@@ -887,7 +928,6 @@ public class ProjectLoaderTests
     public async Task AProjectAlreadyOpenHere_NeverAsksAboutTrust()
     {
         _projectService.IsTrustedAsync(CurrentProjectFilePath).Returns(false);
-        StubFolderProjectFiles(CurrentProjectFilePath);
 
         await _projectLoader.LoadProjectAsync(CurrentProjectFilePath, ProjectLoadOrigin.RunningWindow);
 
@@ -955,7 +995,7 @@ public class ProjectLoaderTests
     private static IProject CreateProject(string projectFilePath)
     {
         var project = Substitute.For<IProject>();
-        project.ProjectName.Returns(Path.GetFileNameWithoutExtension(projectFilePath));
+        project.ProjectName.Returns(ProjectFileHelper.GetProjectName(projectFilePath).Value);
         project.ProjectFilePath.Returns(projectFilePath);
 
         return project;
@@ -976,10 +1016,10 @@ public class ProjectLoaderTests
         return project;
     }
 
-    private void StubFolderProjectFiles(params string[] projectFilePaths)
+    private void StubFailedRename()
     {
-        IReadOnlyList<string> projectFiles = projectFilePaths.ToList();
-        _projectService.FindProjectFilesAsync(Arg.Any<string>()).Returns(projectFiles.OkResult());
+        _fileSystem.MoveFileAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>())
+            .Returns(Result.Fail("The destination file already exists"));
     }
 
     private void StubMigration(MigrationStatus status, string oldVersion, string newVersion)
@@ -996,6 +1036,4 @@ public class ProjectLoaderTests
         _dialogService.ShowConfirmationDialogAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<ConfirmationDialogOptions?>())
             .Returns(Result<bool>.Ok(confirmed));
     }
-
-    // Backed by the application's own resources, so the assertions read the text a user sees.
 }

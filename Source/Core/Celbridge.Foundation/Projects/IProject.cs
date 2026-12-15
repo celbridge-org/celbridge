@@ -8,7 +8,7 @@ namespace Celbridge.Projects;
 public interface IProject
 {
     /// <summary>
-    /// Returns the name of the project.
+    /// Returns the name of the project, which is the name of the project folder.
     /// </summary>
     string ProjectName { get; }
 
@@ -24,7 +24,6 @@ public interface IProject
 
     /// <summary>
     /// Returns the path to the folder in the application data folder that contains this project's local data.
-    /// The path doesn't change while the project is open, even if the project file is renamed.
     /// </summary>
     string ProjectDataFolderPath { get; }
 

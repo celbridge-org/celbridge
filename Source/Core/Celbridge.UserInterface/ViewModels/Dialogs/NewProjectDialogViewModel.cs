@@ -7,7 +7,6 @@ namespace Celbridge.UserInterface.ViewModels;
 
 public partial class NewProjectDialogViewModel : ObservableObject
 {
-    private const int MaxLocationLength = 80;
     private const int ValidationDebounceMilliseconds = 200;
 
     private readonly ISettingsService _settingsService;
@@ -18,10 +17,6 @@ public partial class NewProjectDialogViewModel : ObservableObject
 
     private CancellationTokenSource? _validationCts;
 
-    // The folder that validation last checked for a project file, and whether it contains one.
-    private string? _checkedFolderPath;
-    private bool _checkedFolderHasProjectFile;
-
     [ObservableProperty]
     private bool _isCreateButtonEnabled;
 
@@ -31,14 +26,16 @@ public partial class NewProjectDialogViewModel : ObservableObject
     [ObservableProperty]
     private string _destFolderPath = string.Empty;
 
+    // The path of the new project's folder. Empty while the name or the location is invalid.
     [ObservableProperty]
-    private bool _createSubfolder = true;
+    private string _projectFolderPath = string.Empty;
+
+    // ProjectFolderPath in two parts, so the dialog can shorten the location and still show the folder's name.
+    [ObservableProperty]
+    private string _previewLocation = string.Empty;
 
     [ObservableProperty]
-    private string _destProjectFilePath = string.Empty;
-
-    [ObservableProperty]
-    private string _projectSaveLocation = string.Empty;
+    private string _previewFolderName = string.Empty;
 
     [ObservableProperty]
     private string _validationErrorMessage = string.Empty;
@@ -119,26 +116,19 @@ public partial class NewProjectDialogViewModel : ObservableObject
             _settingsService.Set(SettingCatalog.Project.PreviousNewProjectFolderPath, trimmedPath);
         }
 
-        if (e.PropertyName == nameof(DestFolderPath) ||
-            e.PropertyName == nameof(ProjectName) ||
-            e.PropertyName == nameof(CreateSubfolder))
+        if (e.PropertyName == nameof(DestFolderPath)
+            || e.PropertyName == nameof(ProjectName))
         {
             ScheduleValidation();
         }
 
-        if (e.PropertyName == nameof(DestProjectFilePath))
+        if (e.PropertyName == nameof(ProjectFolderPath))
         {
-            ProjectSaveLocation = DestProjectFilePath;
-
-            if (DestProjectFilePath.Length <= MaxLocationLength)
-            {
-                ProjectSaveLocation = DestProjectFilePath;
-            }
-            else
-            {
-                int clippedLength = DestProjectFilePath.Length - MaxLocationLength + 3; // 3 for ellipses
-                ProjectSaveLocation = "..." + DestProjectFilePath.Substring(clippedLength);
-            }
+            // Keep the separator with the folder's name, so it still shows when the location is shortened.
+            char[] separators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
+            var nameStart = Math.Max(0, ProjectFolderPath.LastIndexOfAny(separators));
+            PreviewLocation = ProjectFolderPath[..nameStart];
+            PreviewFolderName = ProjectFolderPath[nameStart..];
         }
     }
 
@@ -192,7 +182,10 @@ public partial class NewProjectDialogViewModel : ObservableObject
 
     private async Task<ValidationOutcome> ComputeValidationAsync()
     {
-        if (!ResourceKey.IsValidSegment(ProjectName))
+        // Trim the name, because Windows removes trailing spaces when it creates a folder. Otherwise the project's
+        // path wouldn't match the folder on disk.
+        var projectName = ProjectName.Trim();
+        if (!ResourceKey.IsValidSegment(projectName))
         {
             return ValidationOutcome.Invalid("NewProjectDialog_InvalidProjectName");
         }
@@ -202,55 +195,19 @@ public partial class NewProjectDialogViewModel : ObservableObject
             return ValidationOutcome.Invalid("NewProjectDialog_InvalidFolderPath");
         }
 
-        string destProjectFilePath;
-        if (CreateSubfolder)
+        var projectFolderPath = Path.Combine(DestFolderPath, projectName);
+        if (await _fileSystem.GetKindAsync(projectFolderPath) == StorageItemKind.Folder)
         {
-            var subfolderPath = Path.Combine(DestFolderPath, ProjectName);
-            if (await _fileSystem.GetKindAsync(subfolderPath) == StorageItemKind.Folder)
-            {
-                return ValidationOutcome.Invalid("NewProjectDialog_SubfolderAlreadyExists");
-            }
-            destProjectFilePath = Path.Combine(subfolderPath, $"{ProjectName}{ProjectConstants.ProjectFileExtension}");
-        }
-        else
-        {
-            destProjectFilePath = Path.Combine(DestFolderPath, $"{ProjectName}{ProjectConstants.ProjectFileExtension}");
+            return ValidationOutcome.Invalid("NewProjectDialog_FolderAlreadyExists");
         }
 
-        if (await _fileSystem.GetKindAsync(destProjectFilePath) == StorageItemKind.File)
-        {
-            return ValidationOutcome.Invalid("NewProjectDialog_ProjectFileAlreadyExists");
-        }
-
-        // A folder contains at most one project file. A new subfolder contains none.
-        if (!CreateSubfolder
-            && await FolderHasProjectFileAsync(DestFolderPath))
-        {
-            return ValidationOutcome.Invalid("NewProjectDialog_FolderHasProject");
-        }
-
-        return ValidationOutcome.Valid(destProjectFilePath);
-    }
-
-    // Lists the folder only when it differs from the folder checked last, since typing a name doesn't change the
-    // folder. A project file that appears while the dialog is open is caught when the project is created.
-    private async Task<bool> FolderHasProjectFileAsync(string folderPath)
-    {
-        if (folderPath != _checkedFolderPath)
-        {
-            var projectFilesResult = await _projectService.FindProjectFilesAsync(folderPath);
-            _checkedFolderHasProjectFile = projectFilesResult.IsSuccess
-                && projectFilesResult.Value.Count > 0;
-            _checkedFolderPath = folderPath;
-        }
-
-        return _checkedFolderHasProjectFile;
+        return ValidationOutcome.Valid(projectFolderPath);
     }
 
     private void ApplyValidationOutcome(ValidationOutcome outcome)
     {
         IsCreateButtonEnabled = outcome.CanCreate;
-        DestProjectFilePath = outcome.DestProjectFilePath;
+        ProjectFolderPath = outcome.ProjectFolderPath;
         ValidationErrorMessage = outcome.ErrorMessageKey;
 
         // The error stays hidden until the user has typed a name, so an empty
@@ -259,16 +216,16 @@ public partial class NewProjectDialogViewModel : ObservableObject
             && !string.IsNullOrEmpty(ProjectName);
     }
 
-    // Outcome of one validation pass: whether Create is allowed, the resolved
-    // project file path (empty when invalid), and the localization key for the
+    // Outcome of one validation pass: whether Create is allowed, the new
+    // project's folder (empty when invalid), and the localization key for the
     // error message (empty when valid).
     private sealed record ValidationOutcome(
         bool CanCreate,
-        string DestProjectFilePath,
+        string ProjectFolderPath,
         string ErrorMessageKey)
     {
-        public static ValidationOutcome Valid(string destProjectFilePath) =>
-            new(true, destProjectFilePath, string.Empty);
+        public static ValidationOutcome Valid(string projectFolderPath) =>
+            new(true, projectFolderPath, string.Empty);
 
         public static ValidationOutcome Invalid(string errorMessageKey) =>
             new(false, string.Empty, errorMessageKey);
@@ -282,7 +239,8 @@ public partial class NewProjectDialogViewModel : ObservableObject
             return;
         }
 
-        var config = new NewProjectConfig(DestProjectFilePath, SelectedTemplate);
+        var projectFilePath = Path.Combine(ProjectFolderPath, ProjectConstants.ProjectFileName);
+        var config = new NewProjectConfig(projectFilePath, SelectedTemplate);
         if (_projectService.ValidateNewProjectConfig(config).IsSuccess)
         {
             // If the config is not valid then NewProjectConfig will remain null

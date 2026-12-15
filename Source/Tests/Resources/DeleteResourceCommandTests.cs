@@ -150,6 +150,31 @@ public class DeleteResourceCommandTests
         resourceResult.Undoable.Should().BeFalse();
     }
 
+    [Test]
+    public async Task ARefusedProjectFile_IsReportedWithItsReason()
+    {
+        WriteProjectFile("project.celbridge", "[celbridge]");
+        var refusal = Result.Fail().WithException(new ProjectFileChangeRefusedError());
+        _operationService.DeleteAsync(new ResourceKey("project.celbridge"))
+            .Returns(Task.FromResult<Result<bool>>(Result.Fail(refusal)));
+
+        var command = CreateCommand();
+        command.Resources = new List<ResourceKey> { new ResourceKey("project.celbridge") };
+
+        var result = await command.ExecuteAsync();
+
+        result.IsSuccess.Should().BeTrue(result.DiagnosticReport);
+
+        // A tool returns the message in the result. The notification builds its localized text from the typed error.
+        var resourceResult = command.ResultValue.ResourceResults.Should().ContainSingle().Subject;
+        resourceResult.Outcome.Should().Be(DeleteResourceOutcome.IOFailure);
+        resourceResult.FailureMessage.Should().Be("The project file can't be moved, renamed or deleted.");
+
+        var message = _sentMessages.Should().ContainSingle().Subject;
+        message.FailedResources.Should().ContainSingle()
+            .Which.Reason.Should().BeOfType<ProjectFileChangeRefusedError>();
+    }
+
     private DeleteResourceCommand CreateCommand()
     {
         var operationNotifier = new ResourceOperationNotifier(

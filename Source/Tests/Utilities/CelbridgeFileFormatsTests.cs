@@ -9,7 +9,7 @@ namespace Celbridge.Tests.Utilities;
 [TestFixture]
 public class CelbridgeFileFormatsTests
 {
-    [TestCase("Acme.celbridge")]
+    [TestCase("project.celbridge")]
     [TestCase("package.toml")]
     [TestCase("code.editor.toml")]
     [TestCase("markdown.editor.toml")]
@@ -21,6 +21,8 @@ public class CelbridgeFileFormatsTests
     [TestCase("settings.toml")]
     [TestCase("notes.md")]
     [TestCase("celbridge.txt")]
+    [TestCase("Acme.celbridge")]
+    [TestCase("Project.celbridge")]
     public void IsCelbridgeFormat_OrdinaryContent_IsNot(string fileName)
     {
         CelbridgeFileFormats.IsCelbridgeFormat(fileName).Should().BeFalse();

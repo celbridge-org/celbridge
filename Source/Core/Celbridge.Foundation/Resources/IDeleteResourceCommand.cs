@@ -50,8 +50,8 @@ public enum DeleteResourceOutcome
     PermissionDenied,
 
     /// <summary>
-    /// Catch-all for any other mechanical failure (disk full, network share
-    /// gone, hardware error) that doesn't fit the more specific reasons.
+    /// The delete was refused, or failed for a reason that has no value here.
+    /// Examples are a full disk, a lost network share and a hardware error.
     /// </summary>
     IOFailure,
 }

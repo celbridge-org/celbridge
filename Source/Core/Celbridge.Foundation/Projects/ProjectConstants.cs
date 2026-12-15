@@ -6,9 +6,9 @@ namespace Celbridge.Projects;
 public static class ProjectConstants
 {
     /// <summary>
-    /// File extension for Celbridge projects.
+    /// The name of every project file. The project takes its name from the folder that contains the file.
     /// </summary>
-    public const string ProjectFileExtension = ".celbridge";
+    public const string ProjectFileName = "project.celbridge";
 
     /// <summary>
     /// A launch argument. With it, a Debug build treats every project it opens as trusted. Nothing records the

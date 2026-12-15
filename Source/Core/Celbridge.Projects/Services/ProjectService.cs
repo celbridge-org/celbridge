@@ -14,7 +14,6 @@ internal class ProjectService : IProjectService
 
     private readonly ILogger<ProjectService> _logger;
     private readonly ISettingsService _settingsService;
-    private readonly IMessengerService _messengerService;
     private readonly ProjectFactory _projectFactory;
     private readonly IProjectTemplateService _projectTemplateService;
     private readonly IProjectDataFolderService _projectDataFolderService;
@@ -30,7 +29,6 @@ internal class ProjectService : IProjectService
     public ProjectService(
         ILogger<ProjectService> logger,
         ISettingsService settingsService,
-        IMessengerService messengerService,
         ProjectFactory projectFactory,
         IProjectTemplateService projectTemplateService,
         IProjectDataFolderService projectDataFolderService,
@@ -38,75 +36,10 @@ internal class ProjectService : IProjectService
     {
         _logger = logger;
         _settingsService = settingsService;
-        _messengerService = messengerService;
         _projectFactory = projectFactory;
         _projectTemplateService = projectTemplateService;
         _projectDataFolderService = projectDataFolderService;
         _fileSystem = fileSystem;
-
-        _messengerService.Register<ResourceKeyChangedMessage>(this, OnResourceKeyChanged);
-    }
-
-    // Keeps the loaded project's identity in step when the user renames the project file. This message
-    // rather than the move operation, because it is also raised when a rename is undone.
-    private void OnResourceKeyChanged(object recipient, ResourceKeyChangedMessage message)
-    {
-        var project = CurrentProject;
-        if (project is null)
-        {
-            return;
-        }
-
-        if (!project.IsProjectFile(message.SourceResource))
-        {
-            return;
-        }
-
-        // A move into a subfolder would change the project folder, which the loaded workspace has
-        // already resolved every path against. Only a rename in place is reconciled here.
-        var newKey = message.DestResource.Path;
-        if (message.DestResource.Root != ResourceKey.DefaultRoot
-            || newKey.Contains('/'))
-        {
-            _logger.LogWarning($"The project file was moved to '{message.DestResource}'. The loaded project still refers to '{project.ProjectFilePath}'.");
-            return;
-        }
-
-        var newProjectFilePath = Path.Combine(project.ProjectFolderPath, newKey);
-
-        // The data folder belongs to the project folder, so a rename in place keeps it.
-        CurrentProject = new Project(
-            newProjectFilePath,
-            Path.GetFileNameWithoutExtension(newKey),
-            project.ProjectFolderPath,
-            project.ProjectDataFolderPath,
-            project.Config,
-            project.MigrationResult,
-            project.ConfigIsHealthy,
-            project.ConfigLoadFailure,
-            project.IsTrusted)
-        {
-            DependencyInstallFailure = project.DependencyInstallFailure
-        };
-
-        ReplaceRecentProject(project.ProjectFilePath, newProjectFilePath);
-    }
-
-    // Rewrites the renamed project's recent-projects entry in place, so the list keeps its position
-    // rather than gaining a dead entry beside a new one.
-    private void ReplaceRecentProject(string oldProjectFilePath, string newProjectFilePath)
-    {
-        var storedProjects = _settingsService.Get(SettingCatalog.Project.RecentProjects);
-        var recentProjects = new List<string>(storedProjects);
-
-        var index = recentProjects.IndexOf(oldProjectFilePath);
-        if (index < 0)
-        {
-            return;
-        }
-
-        recentProjects[index] = newProjectFilePath;
-        _settingsService.Set(SettingCatalog.Project.RecentProjects, recentProjects);
     }
 
     public Result ValidateNewProjectConfig(NewProjectConfig config)
@@ -121,32 +54,28 @@ internal class ProjectService : IProjectService
             return Result.Fail("Project file path is empty.");
         }
 
-        var projectName = Path.GetFileName(config.ProjectFilePath);        
+        var nameResult = ProjectFileHelper.GetProjectName(config.ProjectFilePath);
+        if (nameResult.IsFailure)
+        {
+            return Result.Fail(nameResult);
+        }
+        var projectName = nameResult.Value;
+
         if (!ResourceKey.IsValidSegment(projectName))
         {
             return Result.Fail($"Project name is not valid: '{projectName}'");
         }
 
-        var extension = Path.GetExtension(projectName);
-        if (extension != ProjectConstants.ProjectFileExtension)
+        var projectFileName = Path.GetFileName(config.ProjectFilePath);
+        if (projectFileName != ProjectConstants.ProjectFileName)
         {
-            return Result.Fail($"Project file extension is not valid: '{projectName}'");
+            return Result.Fail($"Project file name is not valid: '{projectFileName}'");
         }
 
         return Result.Ok();
     }
 
-    public async Task<Result<IReadOnlyList<string>>> GetConflictingFileNamesAsync(NewProjectConfig config)
-    {
-        return await _projectTemplateService.GetConflictingFileNamesAsync(config.ProjectFilePath, config.Template);
-    }
-
-    public async Task<Result<IReadOnlyList<string>>> FindProjectFilesAsync(string folderPath)
-    {
-        return await ProjectFileHelper.FindProjectFilesAsync(folderPath, _fileSystem);
-    }
-
-    public async Task<Result> CreateProjectAsync(NewProjectConfig config, bool replaceExistingFiles = false)
+    public async Task<Result> CreateProjectAsync(NewProjectConfig config)
     {
         try
         {
@@ -154,17 +83,17 @@ internal class ProjectService : IProjectService
 
             // A folder contains at most one project file, and the data folder belongs to the folder.
             var projectFolderPath = ProjectFileHelper.GetProjectFolderPath(projectFilePath);
-            var projectFilesResult = await FindProjectFilesAsync(projectFolderPath);
-            if (projectFilesResult.IsFailure)
+            var celbridgeFilesResult = await ProjectFileHelper.FindCelbridgeFilesAsync(projectFolderPath, _fileSystem);
+            if (celbridgeFilesResult.IsFailure)
             {
                 return Result.Fail($"Failed to create project: '{projectFilePath}'")
-                    .WithErrors(projectFilesResult);
+                    .WithErrors(celbridgeFilesResult);
             }
 
-            var existingProjectFiles = projectFilesResult.Value;
-            if (existingProjectFiles.Count > 0)
+            var existingFilePaths = celbridgeFilesResult.Value;
+            if (existingFilePaths.Count > 0)
             {
-                return Result.Fail($"Failed to create project because the folder already contains a project file: '{existingProjectFiles[0]}'");
+                return Result.Fail($"Failed to create project because the folder already contains a .celbridge file: '{existingFilePaths[0]}'");
             }
 
             // A project deleted from this folder leaves its data folder behind. The new project must not inherit it.
@@ -175,8 +104,7 @@ internal class ProjectService : IProjectService
                     .WithErrors(clearResult);
             }
 
-            var createResult = await _projectTemplateService.CreateFromTemplateAsync(
-                config.ProjectFilePath, config.Template, replaceExistingFiles);
+            var createResult = await _projectTemplateService.CreateFromTemplateAsync(projectFolderPath, config.Template);
             if (createResult.IsFailure)
             {
                 return Result.Fail($"Failed to create project: '{config.ProjectFilePath}'")
@@ -197,6 +125,41 @@ internal class ProjectService : IProjectService
         {
             return Result.Fail($"An exception occured when creating project: '{config.ProjectFilePath}'")
                 .WithException(ex);
+        }
+    }
+
+    public async Task<Result<ProjectFileLocation>> FindProjectFileAsync(string folderPath)
+    {
+        var projectFilePath = Path.Combine(folderPath, ProjectConstants.ProjectFileName);
+        var nameResult = ProjectFileHelper.GetProjectName(projectFilePath);
+        if (nameResult.IsFailure)
+        {
+            return Result.Fail(nameResult);
+        }
+
+        var celbridgeFilesResult = await ProjectFileHelper.FindCelbridgeFilesAsync(folderPath, _fileSystem);
+        if (celbridgeFilesResult.IsFailure)
+        {
+            return Result.Fail(celbridgeFilesResult);
+        }
+        var existingFilePaths = celbridgeFilesResult.Value;
+
+        if (existingFilePaths.Any(path => Path.GetFileName(path) == ProjectConstants.ProjectFileName))
+        {
+            return new ProjectFileLocation(projectFilePath, Exists: true);
+        }
+
+        switch (existingFilePaths.Count)
+        {
+            case 0:
+                return new ProjectFileLocation(projectFilePath, Exists: false);
+
+            case 1:
+                // The file has a name from an older version of Celbridge. Loading the project renames the file.
+                return new ProjectFileLocation(existingFilePaths[0], Exists: true);
+
+            default:
+                return Result.Fail($"The folder contains several .celbridge files, and none of them is named '{ProjectConstants.ProjectFileName}': '{folderPath}'");
         }
     }
 
@@ -370,10 +333,37 @@ internal class ProjectService : IProjectService
                 continue;
             }
 
-            recentProjects.Add(new RecentProject(projectFilePath));
+            var nameResult = ProjectFileHelper.GetProjectName(projectFilePath);
+            if (nameResult.IsFailure)
+            {
+                continue;
+            }
+            var projectName = nameResult.Value;
+
+            var projectFolderPath = ProjectFileHelper.GetProjectFolderPath(projectFilePath);
+            var recentProject = new RecentProject(projectFilePath, projectFolderPath, projectName);
+            recentProjects.Add(recentProject);
         }
 
         return recentProjects;
+    }
+
+    public void ReplaceRecentProject(string oldProjectFilePath, string newProjectFilePath)
+    {
+        var storedProjects = _settingsService.Get(SettingCatalog.Project.RecentProjects);
+        var recentProjects = new List<string>(storedProjects);
+
+        // Remove any entry that already has the new path, so the list contains the project once.
+        recentProjects.RemoveAll(path => path == newProjectFilePath);
+
+        var index = recentProjects.IndexOf(oldProjectFilePath);
+        if (index < 0)
+        {
+            return;
+        }
+
+        recentProjects[index] = newProjectFilePath;
+        _settingsService.Set(SettingCatalog.Project.RecentProjects, recentProjects);
     }
 
     public void ClearRecentProjects()

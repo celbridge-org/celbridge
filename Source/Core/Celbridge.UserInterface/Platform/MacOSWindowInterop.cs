@@ -408,8 +408,8 @@ internal static class MacOSWindowInterop
     }
 
     /// <summary>
-    /// Whether the application window holds the keyboard. False while a native panel such as a file picker
-    /// runs in front of it, and false off macOS.
+    /// Returns true if the application window has the keyboard. Returns false while a native panel has the
+    /// keyboard, for example a file picker. Always returns false on other platforms.
     /// </summary>
     public static bool IsAppWindowKey()
     {
@@ -430,16 +430,9 @@ internal static class MacOSWindowInterop
             return false;
         }
 
-        // A panel takes the keyboard without becoming the main window, so the two windows differ while one is
-        // up. AppKit can also leave mainWindow nil then.
-        var mainWindow = SendMessage(application, GetSelector("mainWindow"));
-        if (keyWindow == mainWindow)
-        {
-            return true;
-        }
-
-        // Live windows are KVO-swizzled subclasses of Uno's window class, so the class is matched rather
-        // than the pointer.
+        // An open file picker is AppKit's main window as well as its key window. Only the window's class tells
+        // the application window from a picker. The live application window is a KVO-swizzled subclass of Uno's
+        // window class, which isKindOfClass: matches.
         var windowClass = GetClass("UNOWindow");
         if (windowClass == IntPtr.Zero)
         {

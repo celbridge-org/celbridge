@@ -110,9 +110,9 @@ public class MainMenu
 
         fileSubItem.Items.Add(CreateMenuItem(
             iconSymbol: IconSymbol.FolderOpen,
-            label: _stringLocalizer.GetString("MainMenu_OpenProject"),
+            label: _stringLocalizer.GetString("MainMenu_OpenFolder"),
             isEnabled: true,
-            onClick: (sender, e) => ViewModel.OpenProject()));
+            onClick: (sender, e) => ViewModel.OpenFolder()));
 
         fileSubItem.Items.Add(CreateOpenRecentSubItem());
 

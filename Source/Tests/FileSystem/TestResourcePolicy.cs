@@ -46,9 +46,8 @@ internal static class TestResourcePolicy
         public IProject? CurrentProject => null;
 
         public Result ValidateNewProjectConfig(NewProjectConfig config) => throw new NotImplementedException();
-        public Task<Result<IReadOnlyList<string>>> GetConflictingFileNamesAsync(NewProjectConfig config) => throw new NotImplementedException();
-        public Task<Result<IReadOnlyList<string>>> FindProjectFilesAsync(string folderPath) => throw new NotImplementedException();
-        public Task<Result> CreateProjectAsync(NewProjectConfig config, bool replaceExistingFiles = false) => throw new NotImplementedException();
+        public Task<Result> CreateProjectAsync(NewProjectConfig config) => throw new NotImplementedException();
+        public Task<Result<ProjectFileLocation>> FindProjectFileAsync(string folderPath) => throw new NotImplementedException();
         public Task<Result<IProject>> LoadProjectAsync(string projectFilePath, MigrationResult migrationResult, bool isTrusted) => throw new NotImplementedException();
         public void RecordDependencyInstallFailure(DependencyInstallFailure failure) => throw new NotImplementedException();
         public Task<bool> IsTrustedAsync(string projectFilePath) => throw new NotImplementedException();
@@ -57,6 +56,7 @@ internal static class TestResourcePolicy
         public Task<ProjectConfigReconcileResult?> ReconcileConfigAsync(IReadOnlyList<EditorContribution> discoveredContributions, bool persistNormalizedConfig) => throw new NotImplementedException();
         public void ClearCurrentProject() => throw new NotImplementedException();
         public List<RecentProject> GetRecentProjects(bool excludeCurrentProject) => throw new NotImplementedException();
+        public void ReplaceRecentProject(string oldProjectFilePath, string newProjectFilePath) => throw new NotImplementedException();
         public void ClearRecentProjects() => throw new NotImplementedException();
     }
 }

@@ -42,13 +42,14 @@ Resource keys appear in their canonical `root:path` form, with the explicit `pro
   - `NotFound` — the resource was already gone on disk. Treat as success — the user's intent is already satisfied.
   - `Locked` — another process holds the file (open editor, antivirus, indexer). The fix is usually to close the holding process and re-run.
   - `PermissionDenied` — an ACL / POSIX denial. The DOS read-only attribute is cleared before delete, so this is a genuine permissions problem that needs the right account or admin.
-  - `IOFailure` — catch-all for disk full, network share gone, hardware error, and anything else not fitting the more specific reasons.
+  - `IOFailure` — catch-all for disk full, network share gone, hardware error, a refused delete, and anything else not fitting the more specific reasons.
 - `sidecar` reports the outcome of the paired `.cel` cascade per resource: `NotPresent` (no sidecar existed, or the parent delete didn't run), `Cascaded` (the sidecar was deleted alongside its parent), `Failed` (the sidecar cascade encountered an error — surfaced to the log).
 - `undoable` is `true` when `explorer_undo` restores the resource. It is `false` for a delete outside `project:`, for a symbolic link or junction or a folder that contains one, and for a resource that was not deleted.
 - `failureMessage` is the human-readable detail. `null` when `outcome` is `Deleted`.
 
 ## Gotchas
 
+- The project folder and its project file, `project.celbridge`, can't be deleted.
 - A delete that targets the document currently open in the editor closes that tab. Document-level state (Monaco undo history, view position) is lost.
 - Programmatic file edits made before the delete cannot be recovered through Monaco's undo, only through `explorer_undo`.
 - Read-only files can be deleted; the read-only attribute is cleared before the operation. The cleared state persists through undo — a restored file is writable.

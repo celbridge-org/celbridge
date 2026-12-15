@@ -384,22 +384,22 @@ internal static class MacOSMenuInterop
     }
 
     /// <summary>
-    /// Sends the named selector down the AppKit responder chain.
+    /// Sends the named selector down the AppKit responder chain. Returns true if a responder took the action.
     /// </summary>
-    public static void SendActionToResponderChain(string selectorName)
+    public static bool SendActionToResponderChain(string selectorName)
     {
         if (!OperatingSystem.IsMacOS())
         {
-            return;
+            return false;
         }
 
         var application = SendMessage(GetClass("NSApplication"), GetSelector("sharedApplication"));
         if (application == IntPtr.Zero)
         {
-            return;
+            return false;
         }
 
-        SendActionMessage(
+        return SendActionMessage(
             application,
             GetSelector("sendAction:to:from:"),
             GetSelector(selectorName),

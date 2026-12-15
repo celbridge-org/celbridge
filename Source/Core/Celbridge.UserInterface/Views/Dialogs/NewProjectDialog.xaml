@@ -15,7 +15,7 @@
 
   <StackPanel Orientation="Vertical"
               HorizontalAlignment="Stretch"
-              MinWidth="500"
+              Width="480"
               Spacing="12">
 
     <!-- Template Selection -->
@@ -99,20 +99,14 @@
       <Button Grid.Column="1"
               VerticalAlignment="Bottom"
               Margin="0,0,0,0"
+              AutomationProperties.AutomationId="select-folder-button"
               Command="{x:Bind ViewModel.SelectFolderCommand}"
               ToolTipService.ToolTip="{x:Bind BrowseFolderTooltipString}">
         <controls:Icon Symbol="FolderOpen"/>
       </Button>
     </Grid>
 
-    <!-- Create subfolder checkbox -->
-    <CheckBox HorizontalAlignment="Left"
-              Content="{x:Bind CreateSubfolderString}"
-              IsChecked="{x:Bind ViewModel.CreateSubfolder, Mode=TwoWay}"
-              ToolTipService.ToolTip="{x:Bind CreateSubfolderTooltipString}"
-              ToolTipService.Placement="Bottom"/>
-
-    <!-- InfoBar container - both InfoBars occupy the same space -->
+    <!-- The validation error and the path preview occupy the same space -->
     <Grid MinHeight="80" Margin="0,12,0,0">
       <!-- Validation error message -->
       <InfoBar x:Name="ValidationErrorInfoBar"
@@ -122,13 +116,28 @@
                IsIconVisible="True"
                Message="{x:Bind GetLocalizedErrorMessage(ViewModel.ValidationErrorMessage), Mode=OneWay}"/>
 
-      <!-- Save location info -->
-      <InfoBar x:Name="SaveLocationInfoBar"
-               IsOpen="{x:Bind ViewModel.IsCreateButtonEnabled, Mode=OneWay}"
-               Severity="Informational"
-               IsClosable="False"
-               IsIconVisible="True"
-               Message="{x:Bind ViewModel.ProjectSaveLocation, Mode=OneWay}"/>
+      <!-- Shows the path of the new project's folder. The path is empty while the name or the location is invalid. A
+           TextBlock can only trim the end of its text, so the path is in two parts. A long location ends in an
+           ellipsis, and the new folder's name stays visible. -->
+      <Grid HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            ToolTipService.ToolTip="{x:Bind ViewModel.ProjectFolderPath, Mode=OneWay}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+
+        <TextBlock AutomationProperties.Name="{x:Bind ViewModel.ProjectFolderPath, Mode=OneWay}"
+                   Text="{x:Bind ViewModel.PreviewLocation, Mode=OneWay}"
+                   Style="{StaticResource SupportingTextStyle}"
+                   TextTrimming="CharacterEllipsis"/>
+        <TextBlock Grid.Column="1"
+                   AutomationProperties.AccessibilityView="Raw"
+                   Text="{x:Bind ViewModel.PreviewFolderName, Mode=OneWay}"
+                   Style="{StaticResource SupportingTextStyle}"
+                   MaxWidth="280"
+                   TextTrimming="CharacterEllipsis"/>
+      </Grid>
     </Grid>
 
   </StackPanel>

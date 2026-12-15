@@ -153,11 +153,8 @@
   <data name="LoadProjectFailedAlert_Title" xml:space="preserve">
     <value>Failed to Load Project</value>
   </data>
-  <data name="MultipleProjectFilesAlert_Title" xml:space="preserve">
-    <value>Multiple Project Files</value>
-  </data>
-  <data name="MultipleProjectFilesAlert_Message" xml:space="preserve">
-    <value>The project folder also contains "{0}". A folder can contain only one project file.</value>
+  <data name="ProjectFolderInvalid_Message" xml:space="preserve">
+    <value>Celbridge can't open a project in this location.</value>
   </data>
   <data name="ProjectAlreadyOpenAlert_Title" xml:space="preserve">
     <value>Project Already Open</value>
@@ -166,7 +163,7 @@
     <value>The project "{0}" is open in another Celbridge window.</value>
   </data>
   <data name="NewProjectDialog_ProjectFolder" xml:space="preserve">
-    <value>Project Folder</value>
+    <value>Location</value>
   </data>
   <data name="NewProjectDialog_ProjectFolderPlaceholder" xml:space="preserve">
     <value>Select folder</value>
@@ -189,9 +186,6 @@
   <data name="ResourceTree_ConfirmDeleteFile" xml:space="preserve">
     <value>Delete '{0}' file?</value>
   </data>
-  <data name="ResourceTree_ConfirmDeleteProjectFileWarning" xml:space="preserve">
-    <value>This is the project file. Deleting it means this project can no longer be opened.</value>
-  </data>
   <data name="ResourceTree_ConfirmDeleteFolder" xml:space="preserve">
     <value>Delete '{0}' folder?</value>
   </data>
@@ -212,6 +206,9 @@
   </data>
   <data name="ResourceTree_Delete" xml:space="preserve">
     <value>Delete</value>
+  </data>
+  <data name="ResourceTree_CannotCut" xml:space="preserve">
+    <value>Cannot Cut</value>
   </data>
   <data name="ResourceTree_CannotDelete" xml:space="preserve">
     <value>Cannot Delete</value>
@@ -246,11 +243,8 @@
   <data name="Policy_ReadOnly_Single" xml:space="preserve">
     <value>'{0}' is in a read-only location.</value>
   </data>
-  <data name="ProjectFile_CannotMoveOutOfProjectFolder" xml:space="preserve">
-    <value>The project folder is the folder this file sits in. Move the whole folder instead.</value>
-  </data>
-  <data name="ProjectFile_CannotChangeExtension" xml:space="preserve">
-    <value>The project file must keep its {0} extension.</value>
+  <data name="ProjectFile_CannotChange" xml:space="preserve">
+    <value>The project file can't be moved, renamed or deleted.</value>
   </data>
   <data name="Resource_LinkNotFollowed" xml:space="preserve">
     <value>Celbridge doesn't follow symbolic links or junctions.</value>
@@ -569,8 +563,8 @@ This file could not be saved</value>
   <data name="Home_NewProject" xml:space="preserve">
     <value>New Project</value>
   </data>
-  <data name="Home_OpenProject" xml:space="preserve">
-    <value>Open Project</value>
+  <data name="Home_OpenFolder" xml:space="preserve">
+    <value>Open Folder</value>
   </data>
   <data name="MainMenu_NewProject" xml:space="preserve">
     <value>New Project</value>
@@ -581,8 +575,8 @@ This file could not be saved</value>
   <data name="MainMenu_NewFolder" xml:space="preserve">
     <value>New Folder</value>
   </data>
-  <data name="MainMenu_OpenProject" xml:space="preserve">
-    <value>Open Project</value>
+  <data name="MainMenu_OpenFolder" xml:space="preserve">
+    <value>Open Folder</value>
   </data>
   <data name="MainMenu_ReloadProject" xml:space="preserve">
     <value>Reload Project</value>
@@ -640,15 +634,6 @@ This file could not be saved</value>
   </data>
   <data name="Settings_WebView_ClearUnavailable" xml:space="preserve">
     <value>Clearing browsing data is not available on this platform yet.</value>
-  </data>
-  <data name="NewProjectDialog_CreateSubfolder" xml:space="preserve">
-    <value>Create directory for project</value>
-  </data>
-  <data name="NewProjectDialog_CreateSubfolderTooltip" xml:space="preserve">
-    <value>Creates a subfolder with the same name as the project</value>
-  </data>
-  <data name="NewProjectDialog_SaveLocationTooltip" xml:space="preserve">
-    <value>The project will be saved at this location.</value>
   </data>
   <data name="ResourceTree_OpenFileManager" xml:space="preserve">
     <value>Open in {0}</value>
@@ -840,8 +825,8 @@ Open with default application instead?</value>
   <data name="Home_ForumTooltip" xml:space="preserve">
     <value>Open the community forum in your browser</value>
   </data>
-  <data name="Home_OpenProjectTooltip" xml:space="preserve">
-    <value>Open an Existing Project</value>
+  <data name="Home_OpenFolderTooltip" xml:space="preserve">
+    <value>Open a Folder as a Project</value>
   </data>
   <data name="DocumentToolbar_CollapseAreaTooltip" xml:space="preserve">
     <value>Collapse Panel</value>
@@ -1601,6 +1586,17 @@ Open with default application instead?</value>
   <data name="ProjectTrustDialog_OpenInSafeMode" xml:space="preserve">
     <value>Open in Safe Mode</value>
   </data>
+  <data name="FolderTrustDialog_Title" xml:space="preserve">
+    <value>Do you trust this folder?</value>
+  </data>
+  <data name="FolderTrustDialog_Message" xml:space="preserve">
+    <value>Projects can run code on your computer.
+
+{0}</value>
+  </data>
+  <data name="FolderTrustDialog_TrustFolder" xml:space="preserve">
+    <value>Trust Folder</value>
+  </data>
   <data name="ProjectNewerVersionAlert_Title" xml:space="preserve">
     <value>Newer Version Required</value>
   </data>
@@ -1773,7 +1769,7 @@ Open with default application instead?</value>
     <value>Empty Project</value>
   </data>
   <data name="Template_Empty_Description" xml:space="preserve">
-    <value>A blank project with a readme.md file to get you started.</value>
+    <value>A blank project.</value>
   </data>
   <data name="Template_Python_Name" xml:space="preserve">
     <value>Python Project</value>
@@ -1785,7 +1781,7 @@ Open with default application instead?</value>
     <value>Select a template for your new project</value>
   </data>
   <data name="NewProjectDialog_ProjectNameTooltip" xml:space="preserve">
-    <value>Enter a name for the project</value>
+    <value>Names the project and its folder</value>
   </data>
   <data name="NewProjectDialog_ProjectFolderTooltip" xml:space="preserve">
     <value>Select the folder where the project will be created</value>
@@ -1854,34 +1850,19 @@ Open with default application instead?</value>
     <value>Open as Document</value>
   </data>
   <data name="NewProjectDialog_InvalidProjectName" xml:space="preserve">
-    <value>The project name contains invalid characters or is not a valid file name.</value>
+    <value>The project name contains invalid characters or is not a valid folder name.</value>
   </data>
   <data name="NewProjectDialog_InvalidFolderPath" xml:space="preserve">
     <value>The selected folder path does not exist.</value>
   </data>
-  <data name="NewProjectDialog_ProjectFileAlreadyExists" xml:space="preserve">
-    <value>A project file with this name already exists in the selected location.</value>
-  </data>
-  <data name="NewProjectDialog_SubfolderAlreadyExists" xml:space="preserve">
+  <data name="NewProjectDialog_FolderAlreadyExists" xml:space="preserve">
     <value>A folder with this name already exists in the selected location.</value>
-  </data>
-  <data name="NewProjectDialog_FolderHasProject" xml:space="preserve">
-    <value>The selected folder already contains a project file.</value>
   </data>
   <data name="CreateProject_FailedTitle" xml:space="preserve">
     <value>Project Creation Failed</value>
   </data>
   <data name="CreateProject_FailedMessage" xml:space="preserve">
     <value>The project could not be created. Please check that you have write access to the destination folder and try again.</value>
-  </data>
-  <data name="CreateProject_Replace" xml:space="preserve">
-    <value>Replace</value>
-  </data>
-  <data name="CreateProject_ReplaceFilesMessage_One" xml:space="preserve">
-    <value>This will replace the existing file '{0}'. This cannot be undone.</value>
-  </data>
-  <data name="CreateProject_ReplaceFilesMessage_Many" xml:space="preserve">
-    <value>This will replace {0} existing files. This cannot be undone.</value>
   </data>
   <data name="SearchPanel_CollapseAllTooltip" xml:space="preserve">
     <value>Collapse All Search Results</value>

@@ -20,7 +20,7 @@ public static class CelbridgeFileFormats
             return false;
         }
 
-        return fileName.EndsWith(ProjectConstants.ProjectFileExtension, StringComparison.Ordinal)
+        return fileName.Equals(ProjectConstants.ProjectFileName, StringComparison.Ordinal)
             || fileName.Equals(PackageConstants.ManifestFileName, StringComparison.Ordinal)
             || fileName.EndsWith(PackageConstants.EditorManifestExtension, StringComparison.Ordinal);
     }

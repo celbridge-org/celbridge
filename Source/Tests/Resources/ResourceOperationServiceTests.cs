@@ -74,7 +74,7 @@ public class ResourceOperationServiceTests
         resourceService.Walker.Returns(walker);
 
         _projectService = Substitute.For<IProjectService>();
-        StubCurrentProject("Acme.celbridge");
+        StubCurrentProject("project.celbridge");
 
         _trashService = new TrashService(
             Substitute.For<ILogger<TrashService>>(),
@@ -90,56 +90,91 @@ public class ResourceOperationServiceTests
             TestFileSystem.CreateLocal());
     }
 
-    [Test]
-    public async Task MovingTheProjectFileOutOfItsFolder_IsRefused()
+    [TestCase("sub/project.celbridge")]
+    [TestCase("Renamed.celbridge")]
+    [TestCase("project.txt")]
+    public async Task MovingOrRenamingTheProjectFile_IsRefused(string destination)
     {
-        StubCurrentProject("Acme.celbridge");
+        await CreateProjectFileAsync("project.celbridge", "[celbridge]");
 
         var result = await _operationService.MoveAsync(
-            new ResourceKey("Acme.celbridge"),
-            new ResourceKey("sub/Acme.celbridge"));
+            new ResourceKey("project.celbridge"),
+            new ResourceKey(destination));
 
         result.IsFailure.Should().BeTrue();
-        result.FirstErrorMessage.Should().Contain("cannot be moved out of it");
+        result.HasException<ProjectFileChangeRefusedError>().Should().BeTrue();
+        File.Exists(Path.Combine(_tempFolder, "project.celbridge")).Should().BeTrue();
     }
 
     [Test]
-    public async Task RenamingTheProjectFileInPlace_IsNotRefused()
+    public async Task DeletingTheProjectFile_IsRefused()
     {
-        // The guard lets the rename through, so the move then fails on the missing source. Asserting on
-        // which failure came back is what distinguishes "allowed" from "refused" without staging files.
-        StubCurrentProject("Acme.celbridge");
+        await CreateProjectFileAsync("project.celbridge", "[celbridge]");
 
-        var result = await _operationService.MoveAsync(
-            new ResourceKey("Acme.celbridge"),
-            new ResourceKey("Renamed.celbridge"));
-
-        result.FirstErrorMessage.Should().NotContain("Move the whole folder instead");
-    }
-
-    [Test]
-    public async Task MovingAnOrdinaryFile_IsNotRefused()
-    {
-        StubCurrentProject("Acme.celbridge");
-
-        var result = await _operationService.MoveAsync(
-            new ResourceKey("notes.md"),
-            new ResourceKey("sub/notes.md"));
-
-        result.FirstErrorMessage.Should().NotContain("Move the whole folder instead");
-    }
-
-    [Test]
-    public async Task RenamingTheProjectFileToAnotherExtension_IsRefused()
-    {
-        StubCurrentProject("Acme.celbridge");
-
-        var result = await _operationService.MoveAsync(
-            new ResourceKey("Acme.celbridge"),
-            new ResourceKey("Acme.txt"));
+        var result = await _operationService.DeleteAsync(new ResourceKey("project.celbridge"));
 
         result.IsFailure.Should().BeTrue();
-        result.FirstErrorMessage.Should().Contain("must keep its .celbridge extension");
+        result.HasException<ProjectFileChangeRefusedError>().Should().BeTrue();
+        File.Exists(Path.Combine(_tempFolder, "project.celbridge")).Should().BeTrue();
+    }
+
+    [TestCase("")]
+    [TestCase("project:")]
+    public async Task MovingOrDeletingTheProjectFolder_IsRefused(string key)
+    {
+        await CreateProjectFileAsync("project.celbridge", "[celbridge]");
+        ResourceKey.TryCreate(key, out var projectFolder).Should().BeTrue();
+
+        var canModifyResult = await _operationService.CanModifyResourceAsync(projectFolder);
+        var moveResult = await _operationService.MoveAsync(projectFolder, new ResourceKey("temp:moved"));
+        var deleteResult = await _operationService.DeleteAsync(projectFolder);
+
+        canModifyResult.HasException<ProjectFileChangeRefusedError>().Should().BeTrue();
+        moveResult.HasException<ProjectFileChangeRefusedError>().Should().BeTrue();
+        deleteResult.HasException<ProjectFileChangeRefusedError>().Should().BeTrue();
+        File.Exists(Path.Combine(_tempFolder, "project.celbridge")).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task CanModifyResource_PredictsTheRefusalForTheProjectFile()
+    {
+        await CreateProjectFileAsync("project.celbridge", "[celbridge]");
+        await CreateProjectFileAsync("notes.md", "Notes");
+
+        var projectFileResult = await _operationService.CanModifyResourceAsync(new ResourceKey("project.celbridge"));
+        var ordinaryFileResult = await _operationService.CanModifyResourceAsync(new ResourceKey("notes.md"));
+
+        projectFileResult.HasException<ProjectFileChangeRefusedError>().Should().BeTrue();
+        ordinaryFileResult.IsSuccess.Should().BeTrue(ordinaryFileResult.MessageChain);
+    }
+
+    [Test]
+    public async Task AProjectFileInASubfolder_IsAnOrdinaryFile()
+    {
+        Directory.CreateDirectory(Path.Combine(_tempFolder, "nested"));
+        await CreateProjectFileAsync("nested/project.celbridge", "[celbridge]");
+        var nestedFile = new ResourceKey("nested/project.celbridge");
+        var renamedFile = new ResourceKey("nested/renamed.celbridge");
+
+        var canModifyResult = await _operationService.CanModifyResourceAsync(nestedFile);
+        var moveResult = await _operationService.MoveAsync(nestedFile, renamedFile);
+        var deleteResult = await _operationService.DeleteAsync(renamedFile);
+
+        canModifyResult.IsSuccess.Should().BeTrue(canModifyResult.MessageChain);
+        moveResult.IsSuccess.Should().BeTrue(moveResult.MessageChain);
+        deleteResult.IsSuccess.Should().BeTrue(deleteResult.MessageChain);
+    }
+
+    [Test]
+    public async Task CopyingTheProjectFile_IsAllowed()
+    {
+        await CreateProjectFileAsync("project.celbridge", "[celbridge]");
+
+        var result = await _operationService.CopyAsync(
+            new ResourceKey("project.celbridge"),
+            new ResourceKey("backup.celbridge"));
+
+        result.IsSuccess.Should().BeTrue(result.MessageChain);
     }
 
     // A real Project rather than a substitute, so the guard runs the actual IsProjectFile comparison
@@ -150,7 +185,7 @@ public class ResourceOperationServiceTests
 
         var project = new Project(
             Path.Combine(projectFolderPath, projectFileName),
-            Path.GetFileNameWithoutExtension(projectFileName),
+            Path.GetFileName(projectFolderPath),
             projectFolderPath,
             _dataFolder,
             new ProjectConfig(),

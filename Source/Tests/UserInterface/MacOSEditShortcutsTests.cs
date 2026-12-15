@@ -16,9 +16,12 @@ public class MacOSEditShortcutsTests
     [TestCase('c', false, EditIntent.Copy)]
     [TestCase('v', false, EditIntent.Paste)]
     [TestCase('a', false, EditIntent.SelectAll)]
-    public void ResolveIntent_ForADeclaredChord_ReturnsItsVerb(char character, bool shift, EditIntent expected)
+    public void Resolve_ForADeclaredChord_ReturnsItsVerb(char character, bool shift, EditIntent expected)
     {
-        MacOSEditShortcuts.ResolveIntent(character, shift).Should().Be(expected);
+        var shortcut = MacOSEditShortcuts.Resolve(character, shift);
+
+        shortcut.Should().NotBeNull();
+        shortcut!.Intent.Should().Be(expected);
     }
 
     // Shift separates Undo from Redo, so the other verbs must not answer to their shifted chord.
@@ -26,23 +29,23 @@ public class MacOSEditShortcutsTests
     [TestCase('c')]
     [TestCase('v')]
     [TestCase('a')]
-    public void ResolveIntent_ForAShiftedChordThatNamesNoVerb_ReturnsNull(char character)
+    public void Resolve_ForAShiftedChordThatNamesNoVerb_ReturnsNull(char character)
     {
-        MacOSEditShortcuts.ResolveIntent(character, shift: true).Should().BeNull();
+        MacOSEditShortcuts.Resolve(character, shift: true).Should().BeNull();
     }
 
     [Test]
-    public void ResolveIntent_ForALetterNamingNoVerb_ReturnsNull()
+    public void Resolve_ForALetterNamingNoVerb_ReturnsNull()
     {
         // The key monitor handles W and F itself, so they must not resolve to an edit verb.
-        MacOSEditShortcuts.ResolveIntent('w', shift: false).Should().BeNull();
-        MacOSEditShortcuts.ResolveIntent('f', shift: false).Should().BeNull();
+        MacOSEditShortcuts.Resolve('w', shift: false).Should().BeNull();
+        MacOSEditShortcuts.Resolve('f', shift: false).Should().BeNull();
     }
 
     [Test]
-    public void ResolveIntent_ForNoLetter_ReturnsNull()
+    public void Resolve_ForNoLetter_ReturnsNull()
     {
-        MacOSEditShortcuts.ResolveIntent(null, shift: false).Should().BeNull();
+        MacOSEditShortcuts.Resolve(null, shift: false).Should().BeNull();
     }
 
     [Test]

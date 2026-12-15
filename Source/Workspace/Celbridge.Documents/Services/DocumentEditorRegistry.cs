@@ -183,8 +183,8 @@ public class DocumentEditorRegistry : IDocumentEditorRegistry, IDisposable
 
     public bool IsReservedResource(ResourceKey fileResource)
     {
-        // The file type is what carries the role, so this asks what claims the name rather than what
-        // would open this particular file: a second project config is as reserved as the loaded one.
+        // Include factories that claim the file's name but can't open this particular file. Otherwise only the loaded
+        // project's own project file would be reserved, and other .celbridge files wouldn't be.
         foreach (var factory in GetClaimingFactories(fileResource.ResourceName))
         {
             if (factory.ReservesFileType)

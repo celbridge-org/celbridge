@@ -30,10 +30,10 @@ internal static class MacOSEditShortcuts
     };
 
     /// <summary>
-    /// The verb the given chord names, or null when it names none. The character must already be resolved to
-    /// an ASCII letter.
+    /// Returns the shortcut for the given chord, or null if the chord has none. The character must already be
+    /// resolved to an ASCII letter.
     /// </summary>
-    public static EditIntent? ResolveIntent(char? character, bool shift)
+    public static MacOSEditShortcut? Resolve(char? character, bool shift)
     {
         if (character is null)
         {
@@ -45,7 +45,7 @@ internal static class MacOSEditShortcuts
             if (shortcut.Character == character.Value
                 && shortcut.Shift == shift)
             {
-                return shortcut.Intent;
+                return shortcut;
             }
         }
 
