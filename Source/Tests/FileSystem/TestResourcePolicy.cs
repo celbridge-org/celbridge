@@ -47,6 +47,7 @@ internal static class TestResourcePolicy
 
         public Result ValidateNewProjectConfig(NewProjectConfig config) => throw new NotImplementedException();
         public Task<Result> CreateProjectAsync(NewProjectConfig config) => throw new NotImplementedException();
+        public Task<Result<ProjectFileLocation>> FindProjectFileAsync(string folderPath) => throw new NotImplementedException();
         public Task<Result<IProject>> LoadProjectAsync(string projectFilePath, MigrationResult migrationResult, bool isTrusted) => throw new NotImplementedException();
         public void RecordDependencyInstallFailure(DependencyInstallFailure failure) => throw new NotImplementedException();
         public Task<bool> IsTrustedAsync(string projectFilePath) => throw new NotImplementedException();

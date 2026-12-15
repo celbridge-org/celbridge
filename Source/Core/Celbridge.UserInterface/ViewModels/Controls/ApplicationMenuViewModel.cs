@@ -72,9 +72,9 @@ public partial class ApplicationMenuViewModel : ObservableObject
         _ = _mainMenuUtils.ShowNewProjectDialogAsync();
     }
 
-    public void OpenProject()
+    public void OpenFolder()
     {
-        _ = _mainMenuUtils.ShowOpenProjectDialogAsync();
+        _ = _mainMenuUtils.ShowOpenFolderDialogAsync();
     }
 
     public void ReloadProject()

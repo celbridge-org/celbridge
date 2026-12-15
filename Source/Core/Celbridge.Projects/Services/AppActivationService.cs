@@ -38,7 +38,7 @@ public class AppActivationService : IAppActivationService
 
     public void OnFilesActivated(IReadOnlyList<string> filePaths)
     {
-        var projectFilePath = filePaths.FirstOrDefault(ProjectFileHelper.IsProjectFile);
+        var projectFilePath = filePaths.FirstOrDefault(ProjectFileHelper.HasProjectFileExtension);
         if (string.IsNullOrEmpty(projectFilePath))
         {
             return;

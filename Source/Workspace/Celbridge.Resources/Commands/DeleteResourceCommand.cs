@@ -109,7 +109,10 @@ public class DeleteResourceCommand : CommandBase, IDeleteResourceCommand
                         SidecarOutcome.NotPresent,
                         Undoable: false,
                         FailureMessage: classification.Message));
-                    failedResources.Add(new FailedResource(resource, classification.Message));
+                    failedResources.Add(new FailedResource(resource, classification.Message)
+                    {
+                        Reason = deleteResult.FirstException
+                    });
                     continue;
                 }
                 var undoable = deleteResult.Value;

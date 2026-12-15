@@ -111,7 +111,7 @@ public class ResourceOperationService : IResourceOperationService
 
     public async Task<Result> MoveAsync(ResourceKey source, ResourceKey dest)
     {
-        var projectFileGateResult = GateProjectFileMove(source, dest);
+        var projectFileGateResult = GateProjectFileChange(source);
         if (projectFileGateResult.IsFailure)
         {
             return Result.Fail(projectFileGateResult);
@@ -148,46 +148,35 @@ public class ResourceOperationService : IResourceOperationService
         return Result.Ok();
     }
 
-    // Refused outright rather than confirmed, because neither destination has a reading where it is
-    // what the user wanted.
-    private Result GateProjectFileMove(ResourceKey source, ResourceKey dest)
+    // Refuses to move, rename or delete the project file, because a project needs its project file. Also refuses the
+    // project folder, because the project file is inside it. A project.celbridge in a subfolder is an ordinary file, so
+    // the check allows every change to that file.
+    private Result GateProjectFileChange(ResourceKey resource)
     {
         var project = _projectService.CurrentProject;
-        if (project is null
-            || !project.IsProjectFile(source))
+        if (project is null)
         {
             return Result.Ok();
         }
 
-        // The source is at the project root, so any destination that is also at the root is a rename.
-        if (dest.Root != ResourceKey.DefaultRoot
-            || dest.Path.Contains('/'))
+        var isProjectFolder = resource == ResourceKey.Empty;
+        if (!isProjectFolder
+            && !project.IsProjectFile(resource))
         {
-            return Refuse(ProjectFileMoveRefusal.OutsideProjectFolder);
+            return Result.Ok();
         }
 
-        // The picker and file activation both find a project by its extension, so a rename that drops it
-        // leaves a project nothing can open again.
-        var destExtension = Path.GetExtension(dest.Path);
-        if (!string.Equals(destExtension, ProjectConstants.ProjectFileExtension, StringComparison.OrdinalIgnoreCase))
-        {
-            return Refuse(ProjectFileMoveRefusal.ExtensionChanged);
-        }
-
-        return Result.Ok();
-    }
-
-    // The reason rides a typed error so the surface presenting it can write it in the user's language;
-    // the message carries the same reason for a log or an agent caller.
-    private static Result Refuse(ProjectFileMoveRefusal refusal)
-    {
-        var error = new ProjectFileMoveRefusedError(refusal);
-
-        return Result.Fail().WithException(error);
+        return Result.Fail().WithException(new ProjectFileChangeRefusedError());
     }
 
     public async Task<Result<bool>> DeleteAsync(ResourceKey resource)
     {
+        var projectFileGateResult = GateProjectFileChange(resource);
+        if (projectFileGateResult.IsFailure)
+        {
+            return Result.Fail(projectFileGateResult);
+        }
+
         // The soft-delete path bypasses IResourceFileSystem because TrashService
         // moves files into the trash folder directly through the gateway. The
         // policy gate that lives on IResourceFileSystem.DeleteAsync would never
@@ -257,6 +246,12 @@ public class ResourceOperationService : IResourceOperationService
 
     public async Task<Result> CanModifyResourceAsync(ResourceKey resource)
     {
+        var projectFileGateResult = GateProjectFileChange(resource);
+        if (projectFileGateResult.IsFailure)
+        {
+            return projectFileGateResult;
+        }
+
         if (!IsRootWritable(resource))
         {
             return Result.Fail($"Root '{resource.Root}' is read-only.");

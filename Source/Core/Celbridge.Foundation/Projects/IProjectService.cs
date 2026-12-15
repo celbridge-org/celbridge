@@ -4,6 +4,12 @@ using Celbridge.Packages;
 namespace Celbridge.Projects;
 
 /// <summary>
+/// Says where a folder's project file is. If the folder doesn't have a project file yet, Exists is false and
+/// ProjectFilePath is where to create one.
+/// </summary>
+public record ProjectFileLocation(string ProjectFilePath, bool Exists);
+
+/// <summary>
 /// Provides services for managing projects.
 /// </summary>
 public interface IProjectService
@@ -23,6 +29,13 @@ public interface IProjectService
     /// contains a project file, or anything with the same name as one of the template's files.
     /// </summary>
     Task<Result> CreateProjectAsync(NewProjectConfig config);
+
+    /// <summary>
+    /// Finds the project file in an existing folder. Subfolders are not searched. A project takes the name of its
+    /// folder. The root of a drive or a network share has no name, so the call fails there. The call also fails if the
+    /// folder contains several .celbridge files and none of them is named project.celbridge.
+    /// </summary>
+    Task<Result<ProjectFileLocation>> FindProjectFileAsync(string folderPath);
 
     /// <summary>
     /// Load the project file at the specified path.

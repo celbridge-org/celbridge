@@ -3,6 +3,7 @@ using Celbridge.Dialog;
 using Celbridge.FileSystem;
 using Celbridge.Projects;
 using Celbridge.Tests.Helpers;
+using Celbridge.Tests.Localization;
 using Celbridge.UserInterface.Services;
 using Celbridge.UserInterface.ViewModels;
 
@@ -47,9 +48,13 @@ public class HomeViewModelTests
         var commandService = Substitute.For<ICommandService>();
 
         var mainMenuUtils = new MainMenuUtils(
+            new NullLogger<MainMenuUtils>(),
+            TestStringLocalizer.Create(),
             dialogService,
             filePickerService,
-            commandService);
+            commandService,
+            _projectService,
+            Substitute.For<IProjectTemplateService>());
 
         return new HomeViewModel(
             new NullLogger<HomeViewModel>(),

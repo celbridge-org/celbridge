@@ -53,9 +53,9 @@ public partial class HomeViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task OpenProjectAsync()
+    private async Task OpenFolderAsync()
     {
-        await _mainMenuUtils.ShowOpenProjectDialogAsync();
+        await _mainMenuUtils.ShowOpenFolderDialogAsync();
     }
 
     [RelayCommand]

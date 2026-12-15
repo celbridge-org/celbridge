@@ -1,7 +1,6 @@
 using Celbridge.Commands;
 using Celbridge.Dialog;
 using Celbridge.Logging;
-using Celbridge.Projects;
 using Celbridge.Workspace;
 using Microsoft.Extensions.Localization;
 
@@ -18,7 +17,6 @@ public class DeleteResourceDialogCommand : CommandBase, IDeleteResourceDialogCom
     private readonly ICommandService _commandService;
     private readonly IDialogService _dialogService;
     private readonly IWorkspaceWrapper _workspaceWrapper;
-    private readonly IProjectService _projectService;
 
     public DeleteResourceDialogCommand(
         ILogger<DeleteResourceDialogCommand> logger,
@@ -26,26 +24,13 @@ public class DeleteResourceDialogCommand : CommandBase, IDeleteResourceDialogCom
         IStringLocalizer stringLocalizer,
         ICommandService commandService,
         IDialogService dialogService,
-        IWorkspaceWrapper workspaceWrapper,
-        IProjectService projectService)
+        IWorkspaceWrapper workspaceWrapper)
     {
         _logger = logger;
         _stringLocalizer = stringLocalizer;
         _commandService = commandService;
         _dialogService = dialogService;
         _workspaceWrapper = workspaceWrapper;
-        _projectService = projectService;
-    }
-
-    private bool SelectionContainsProjectFile()
-    {
-        var project = _projectService.CurrentProject;
-        if (project is null)
-        {
-            return false;
-        }
-
-        return Resources.Any(project.IsProjectFile);
     }
 
     public override async Task<Result> ExecuteAsync()
@@ -69,29 +54,12 @@ public class DeleteResourceDialogCommand : CommandBase, IDeleteResourceDialogCom
         var operations = _workspaceWrapper.WorkspaceService.ResourceService.Operations;
         var deleteString = _stringLocalizer.GetString("ResourceTree_Delete");
 
-        // Pre-check the policy before confirming: a reserved resource, or one in a
-        // read-only location, cannot be deleted, so explain why rather than asking
-        // the user to confirm a delete the operation layer would then refuse. The
-        // user just triggered the delete, so the message names only the blocked
-        // file (or the count, for a multi-selection) and the reason.
-        var blockedResources = new List<(string Name, Result Failure)>();
-        foreach (var resourceKey in Resources)
-        {
-            var canModifyResult = await operations.CanModifyResourceAsync(resourceKey);
-            if (canModifyResult.IsFailure)
-            {
-                blockedResources.Add((resourceKey.ResourceName, canModifyResult));
-            }
-        }
-
-        if (blockedResources.Count > 0)
+        // If any of the resources can't be deleted, tell the user why and stop.
+        var refusalReason = await PolicyDenialFormatter.FindRefusalReasonAsync(Resources, operations, _stringLocalizer);
+        if (refusalReason is not null)
         {
             var cannotDeleteTitle = _stringLocalizer.GetString("ResourceTree_CannotDelete");
-            string messageText = blockedResources.Count == 1
-                ? PolicyDenialFormatter.FormatReason(blockedResources[0].Failure, blockedResources[0].Name, _stringLocalizer)
-                : _stringLocalizer.GetString("Policy_Blocked_Multiple", blockedResources.Count);
-
-            await _dialogService.ShowAlertDialogAsync(cannotDeleteTitle, messageText);
+            await _dialogService.ShowAlertDialogAsync(cannotDeleteTitle, refusalReason);
 
             return Result.Ok();
         }
@@ -119,13 +87,6 @@ public class DeleteResourceDialogCommand : CommandBase, IDeleteResourceDialogCom
         {
             // Multiple items - show count
             confirmDeleteString = _stringLocalizer.GetString("ResourceTree_ConfirmDeleteMultiple", Resources.Count);
-        }
-
-        // Deleting the project file takes the project with it, which the generic wording does not convey.
-        if (SelectionContainsProjectFile())
-        {
-            var projectFileWarning = _stringLocalizer.GetString("ResourceTree_ConfirmDeleteProjectFileWarning");
-            confirmDeleteString = confirmDeleteString + "\n\n" + projectFileWarning;
         }
 
         var confirmationOptions = new ConfirmationDialogOptions

@@ -15,7 +15,7 @@ Resolved against the source:
 
 For a clean move, returns the compact `"ok"`.
 
-When the move was refused or failed (a reserved path, a read-only root, a file lock, or an IO error), returns a JSON payload:
+A move is refused for the project folder, the project file, a reserved path or a read-only root. A move can also fail on a file lock or an IO error. The tool then returns a JSON payload:
 
 ```json
 {
@@ -33,6 +33,7 @@ Resource keys appear in their canonical `root:path` form, with the explicit `pro
 
 ## Gotchas
 
+- The project folder and its project file, `project.celbridge`, can't be moved or renamed.
 - Moving the document currently open in the editor updates the tab to point at the new path; the tab does not close.
 - Renaming a folder that contains open documents updates each open tab's resource path automatically.
 - Read-only on the source itself is cleared before the move.

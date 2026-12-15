@@ -1,6 +1,9 @@
 using Celbridge.Commands;
 using Celbridge.DataTransfer;
+using Celbridge.Dialog;
 using Celbridge.Logging;
+using Celbridge.Resources.Helpers;
+using Microsoft.Extensions.Localization;
 
 namespace Celbridge.WorkspaceUI.Commands;
 
@@ -10,15 +13,21 @@ public class CopyResourceToClipboardCommand : CommandBase, ICopyResourceToClipbo
     public DataTransferMode TransferMode { get; set; }
 
     private readonly ILogger<CopyResourceToClipboardCommand> _logger;
+    private readonly IStringLocalizer _stringLocalizer;
+    private readonly IDialogService _dialogService;
     private readonly IWorkspaceWrapper _workspaceWrapper;
     private readonly IFileClipboard _fileClipboard;
 
     public CopyResourceToClipboardCommand(
         ILogger<CopyResourceToClipboardCommand> logger,
+        IStringLocalizer stringLocalizer,
+        IDialogService dialogService,
         IWorkspaceWrapper workspaceWrapper,
         IFileClipboard fileClipboard)
     {
         _logger = logger;
+        _stringLocalizer = stringLocalizer;
+        _dialogService = dialogService;
         _workspaceWrapper = workspaceWrapper;
         _fileClipboard = fileClipboard;
     }
@@ -28,6 +37,24 @@ public class CopyResourceToClipboardCommand : CommandBase, ICopyResourceToClipbo
         if (SourceResources.Count == 0)
         {
             return Result.Ok();
+        }
+
+        // Check that the resources can be moved before cutting them. If the user pastes into another application, that
+        // application moves the files, and Celbridge has no chance to stop it.
+        if (TransferMode == DataTransferMode.Move)
+        {
+            var operations = _workspaceWrapper.WorkspaceService.ResourceService.Operations;
+            var refusalReason = await PolicyDenialFormatter.FindRefusalReasonAsync(
+                SourceResources,
+                operations,
+                _stringLocalizer);
+            if (refusalReason is not null)
+            {
+                var cannotCutTitle = _stringLocalizer.GetString("ResourceTree_CannotCut");
+                await _dialogService.ShowAlertDialogAsync(cannotCutTitle, refusalReason);
+
+                return Result.Ok();
+            }
         }
 
         var resourceFileSystem = _workspaceWrapper.WorkspaceService.ResourceService.FileSystem;

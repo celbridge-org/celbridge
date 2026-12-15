@@ -11,11 +11,6 @@ public static class ProjectConstants
     public const string ProjectFileName = "project.celbridge";
 
     /// <summary>
-    /// File extension for Celbridge projects.
-    /// </summary>
-    public const string ProjectFileExtension = ".celbridge";
-
-    /// <summary>
     /// A launch argument. With it, a Debug build treats every project it opens as trusted. Nothing records the
     /// trust. A release build ignores the argument.
     /// </summary>

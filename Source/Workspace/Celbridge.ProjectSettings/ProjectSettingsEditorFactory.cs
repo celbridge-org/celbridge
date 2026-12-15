@@ -19,7 +19,7 @@ public class ProjectSettingsEditorFactory : DocumentEditorFactoryBase
 
     public override string DisplayName => _stringLocalizer.GetString("DocumentEditor_ProjectSettings");
 
-    public override IReadOnlyList<string> SupportedExtensions { get; } = [ProjectConstants.ProjectFileExtension];
+    public override IReadOnlyList<string> SupportedExtensions { get; } = [ProjectFileHelper.ProjectFileExtension];
 
     public override string DocumentTabTitle => DisplayName;
 

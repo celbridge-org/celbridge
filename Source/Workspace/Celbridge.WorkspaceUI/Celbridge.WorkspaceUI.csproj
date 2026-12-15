@@ -29,6 +29,7 @@
     <ProjectReference Include="..\..\Core\Celbridge.WebHost\Celbridge.WebHost.csproj" />
     <ProjectReference Include="..\..\Core\Celbridge.Utilities\Celbridge.Utilities.csproj" />
     <ProjectReference Include="..\Celbridge.Packages\Celbridge.Packages.csproj" />
+    <ProjectReference Include="..\Celbridge.Resources\Celbridge.Resources.csproj" />
   </ItemGroup>
 
   <!-- WorkshopService copies the Celbridge icon into the Workshop document's file, so the icon is an embedded

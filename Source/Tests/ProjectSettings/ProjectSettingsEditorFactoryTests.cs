@@ -122,7 +122,7 @@ public class ProjectSettingsEditorFactoryTests
         var factory = Substitute.For<IDocumentEditorFactory>();
         factory.EditorId.Returns(BuiltInEditors.CodeEditorId);
         factory.DisplayName.Returns("Code Editor");
-        factory.SupportedExtensions.Returns(new List<string> { ".txt", ProjectConstants.ProjectFileExtension });
+        factory.SupportedExtensions.Returns(new List<string> { ".txt", ProjectFileHelper.ProjectFileExtension });
         factory.CanHandleResource(Arg.Any<ResourceKey>()).Returns(true);
 
         return factory;

@@ -56,8 +56,8 @@
           </MenuFlyoutItem.Icon>
         </MenuFlyoutItem>
 
-        <MenuFlyoutItem Text="{x:Bind OpenProjectString}"
-                        Click="OpenProject">
+        <MenuFlyoutItem Text="{x:Bind OpenFolderString}"
+                        Click="OpenFolder">
           <MenuFlyoutItem.Icon>
             <controls:Icon Symbol="FolderOpen"/>
           </MenuFlyoutItem.Icon>

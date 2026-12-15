@@ -4,8 +4,8 @@ using Celbridge.Tests.FileSystem;
 namespace Celbridge.Tests.Projects;
 
 /// <summary>
-/// Tests finding a project file's folder and the project's name. Also tests finding project files in a folder and on
-/// a command line.
+/// Tests finding a project file's folder and the project's name. Also tests finding the .celbridge files in a folder,
+/// and the project file on a command line.
 /// </summary>
 [TestFixture]
 public class ProjectFileHelperTests
@@ -37,25 +37,25 @@ public class ProjectFileHelperTests
     }
 
     [Test]
-    public async Task FindProjectFiles_FindsProjectFilesInAnyCaseDirectlyInTheFolder()
+    public async Task FindCelbridgeFiles_FindsFilesInAnyCaseDirectlyInTheFolder()
     {
         var lowerCasePath = WriteFile("acme.celbridge");
         var upperCasePath = WriteFile("Other.CELBRIDGE");
         WriteFile("readme.md");
         WriteFile(Path.Combine("nested", "Nested.celbridge"));
 
-        var findResult = await ProjectFileHelper.FindProjectFilesAsync(_folderPath, TestFileSystem.CreateLocal());
+        var findResult = await ProjectFileHelper.FindCelbridgeFilesAsync(_folderPath, TestFileSystem.CreateLocal());
 
         findResult.IsSuccess.Should().BeTrue(findResult.MessageChain);
         findResult.Value.Should().BeEquivalentTo(lowerCasePath, upperCasePath);
     }
 
     [Test]
-    public async Task FindProjectFiles_MissingFolder_FindsNone()
+    public async Task FindCelbridgeFiles_MissingFolder_FindsNone()
     {
         var missingFolderPath = Path.Combine(_folderPath, "Missing");
 
-        var findResult = await ProjectFileHelper.FindProjectFilesAsync(missingFolderPath, TestFileSystem.CreateLocal());
+        var findResult = await ProjectFileHelper.FindCelbridgeFilesAsync(missingFolderPath, TestFileSystem.CreateLocal());
 
         findResult.IsSuccess.Should().BeTrue(findResult.MessageChain);
         findResult.Value.Should().BeEmpty();

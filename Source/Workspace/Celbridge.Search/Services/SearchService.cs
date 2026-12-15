@@ -16,12 +16,6 @@ public class SearchService : ISearchService, IDisposable
 {
     private const int MaxSearchableFileSizeBytes = 1024 * 1024; // 1MB
 
-    private static readonly HashSet<string> ExcludedMetadataExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".cel",
-        ".celbridge"
-    };
-
     // Search landmarks whose spotlight only needs the Search tab activated.
     private static readonly string[] SearchLandmarkIds =
     {
@@ -121,8 +115,8 @@ public class SearchService : ISearchService, IDisposable
         }
     }
 
-    // Decides whether a walked file should be included in a search, from its size and extension. Internal for
-    // the test suite.
+    // Returns true if a search should read the file. The answer depends on the file's size, extension and name.
+    // Internal for the test suite.
     internal bool ShouldSearchFile(WalkedItem file, bool includeMetadataFiles = false)
     {
         if (file.IsFolder
@@ -138,12 +132,22 @@ public class SearchService : ISearchService, IDisposable
         }
 
         if (!includeMetadataFiles
-            && ExcludedMetadataExtensions.Contains(extension))
+            && IsMetadataFile(file.Path))
         {
             return false;
         }
 
         return true;
+    }
+
+    // Returns true for a sidecar or a project file. A .celbridge file with any other name is an ordinary file.
+    private static bool IsMetadataFile(string path)
+    {
+        var isSidecar = path.EndsWith(SidecarFile.Extension, StringComparison.OrdinalIgnoreCase);
+        var isProjectFile = Path.GetFileName(path) == ProjectConstants.ProjectFileName;
+
+        return isSidecar
+            || isProjectFile;
     }
 
     private sealed record SearchState

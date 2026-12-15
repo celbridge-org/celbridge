@@ -1,18 +1,24 @@
 namespace Celbridge.Projects;
 
 /// <summary>
-/// Recognizes project files, and finds the project files in a folder or on a command line. Also finds a project
-/// file's folder, and the project's name.
+/// Finds the .celbridge files in a folder, and the project file on a command line. Also finds a project file's folder,
+/// and the project's name.
 /// </summary>
 public static class ProjectFileHelper
 {
     /// <summary>
-    /// Returns true if the path has the project file extension, in any case.
+    /// The file extension of a project file.
     /// </summary>
-    public static bool IsProjectFile(string path)
+    public const string ProjectFileExtension = ".celbridge";
+
+    /// <summary>
+    /// Returns true if the path has the .celbridge extension, in any case. This check ignores the rest of the file's
+    /// name. A project from an older version of Celbridge can have a project file with any name.
+    /// </summary>
+    public static bool HasProjectFileExtension(string path)
     {
         var extension = Path.GetExtension(path);
-        return string.Equals(extension, ProjectConstants.ProjectFileExtension, StringComparison.OrdinalIgnoreCase);
+        return string.Equals(extension, ProjectFileExtension, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -45,18 +51,18 @@ public static class ProjectFileHelper
     }
 
     /// <summary>
-    /// Returns the full paths of the project files directly in the folder, ordered by path. A missing folder
+    /// Returns the full paths of the .celbridge files directly in the folder, ordered by path. A missing folder
     /// gives an empty list.
     /// </summary>
-    public static async Task<Result<IReadOnlyList<string>>> FindProjectFilesAsync(string folderPath, ILocalFileSystem fileSystem)
+    public static async Task<Result<IReadOnlyList<string>>> FindCelbridgeFilesAsync(string folderPath, ILocalFileSystem fileSystem)
     {
         var folderResult = await fileSystem.GetInfoAsync(folderPath);
         var folderExists = folderResult.IsSuccess
             && folderResult.Value.Kind == StorageItemKind.Folder;
         if (!folderExists)
         {
-            IReadOnlyList<string> noProjectFiles = Array.Empty<string>();
-            return noProjectFiles.OkResult();
+            IReadOnlyList<string> noFilePaths = Array.Empty<string>();
+            return noFilePaths.OkResult();
         }
 
         // The pattern matches every file, since a file system that respects case would miss an extension in
@@ -64,17 +70,17 @@ public static class ProjectFileHelper
         var enumerateResult = await fileSystem.EnumerateAsync(folderPath, "*", recursive: false);
         if (enumerateResult.IsFailure)
         {
-            return Result<IReadOnlyList<string>>.Fail($"Failed to list the project files in the folder: '{folderPath}'")
+            return Result<IReadOnlyList<string>>.Fail($"Failed to list the .celbridge files in the folder: '{folderPath}'")
                 .WithErrors(enumerateResult);
         }
 
-        IReadOnlyList<string> projectFilePaths = enumerateResult.Value
+        IReadOnlyList<string> celbridgeFilePaths = enumerateResult.Value
             .Where(entry => entry.Kind == StorageItemKind.File)
             .Select(entry => entry.FullPath)
-            .Where(IsProjectFile)
+            .Where(HasProjectFileExtension)
             .ToList();
 
-        return projectFilePaths.OkResult();
+        return celbridgeFilePaths.OkResult();
     }
 
     /// <summary>
@@ -83,7 +89,7 @@ public static class ProjectFileHelper
     /// </summary>
     public static string? FindProjectFile(IEnumerable<string> arguments, string workingFolderPath)
     {
-        var projectFileArgument = arguments.FirstOrDefault(IsProjectFile);
+        var projectFileArgument = arguments.FirstOrDefault(HasProjectFileExtension);
         if (string.IsNullOrEmpty(projectFileArgument))
         {
             return null;

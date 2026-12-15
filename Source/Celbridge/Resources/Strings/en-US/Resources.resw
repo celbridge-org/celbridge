@@ -186,9 +186,6 @@
   <data name="ResourceTree_ConfirmDeleteFile" xml:space="preserve">
     <value>Delete '{0}' file?</value>
   </data>
-  <data name="ResourceTree_ConfirmDeleteProjectFileWarning" xml:space="preserve">
-    <value>This is the project file. Deleting it means this project can no longer be opened.</value>
-  </data>
   <data name="ResourceTree_ConfirmDeleteFolder" xml:space="preserve">
     <value>Delete '{0}' folder?</value>
   </data>
@@ -209,6 +206,9 @@
   </data>
   <data name="ResourceTree_Delete" xml:space="preserve">
     <value>Delete</value>
+  </data>
+  <data name="ResourceTree_CannotCut" xml:space="preserve">
+    <value>Cannot Cut</value>
   </data>
   <data name="ResourceTree_CannotDelete" xml:space="preserve">
     <value>Cannot Delete</value>
@@ -243,11 +243,8 @@
   <data name="Policy_ReadOnly_Single" xml:space="preserve">
     <value>'{0}' is in a read-only location.</value>
   </data>
-  <data name="ProjectFile_CannotMoveOutOfProjectFolder" xml:space="preserve">
-    <value>The project folder is the folder this file sits in. Move the whole folder instead.</value>
-  </data>
-  <data name="ProjectFile_CannotChangeExtension" xml:space="preserve">
-    <value>The project file must keep its {0} extension.</value>
+  <data name="ProjectFile_CannotChange" xml:space="preserve">
+    <value>The project file can't be moved, renamed or deleted.</value>
   </data>
   <data name="Resource_LinkNotFollowed" xml:space="preserve">
     <value>Celbridge doesn't follow symbolic links or junctions.</value>
@@ -566,8 +563,8 @@ This file could not be saved</value>
   <data name="Home_NewProject" xml:space="preserve">
     <value>New Project</value>
   </data>
-  <data name="Home_OpenProject" xml:space="preserve">
-    <value>Open Project</value>
+  <data name="Home_OpenFolder" xml:space="preserve">
+    <value>Open Folder</value>
   </data>
   <data name="MainMenu_NewProject" xml:space="preserve">
     <value>New Project</value>
@@ -578,8 +575,8 @@ This file could not be saved</value>
   <data name="MainMenu_NewFolder" xml:space="preserve">
     <value>New Folder</value>
   </data>
-  <data name="MainMenu_OpenProject" xml:space="preserve">
-    <value>Open Project</value>
+  <data name="MainMenu_OpenFolder" xml:space="preserve">
+    <value>Open Folder</value>
   </data>
   <data name="MainMenu_ReloadProject" xml:space="preserve">
     <value>Reload Project</value>
@@ -828,8 +825,8 @@ Open with default application instead?</value>
   <data name="Home_ForumTooltip" xml:space="preserve">
     <value>Open the community forum in your browser</value>
   </data>
-  <data name="Home_OpenProjectTooltip" xml:space="preserve">
-    <value>Open an Existing Project</value>
+  <data name="Home_OpenFolderTooltip" xml:space="preserve">
+    <value>Open a Folder as a Project</value>
   </data>
   <data name="DocumentToolbar_CollapseAreaTooltip" xml:space="preserve">
     <value>Collapse Panel</value>
@@ -1588,6 +1585,17 @@ Open with default application instead?</value>
   </data>
   <data name="ProjectTrustDialog_OpenInSafeMode" xml:space="preserve">
     <value>Open in Safe Mode</value>
+  </data>
+  <data name="FolderTrustDialog_Title" xml:space="preserve">
+    <value>Do you trust this folder?</value>
+  </data>
+  <data name="FolderTrustDialog_Message" xml:space="preserve">
+    <value>Projects can run code on your computer.
+
+{0}</value>
+  </data>
+  <data name="FolderTrustDialog_TrustFolder" xml:space="preserve">
+    <value>Trust Folder</value>
   </data>
   <data name="ProjectNewerVersionAlert_Title" xml:space="preserve">
     <value>Newer Version Required</value>
