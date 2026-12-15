@@ -142,10 +142,14 @@ public class DialogFactory : IDialogFactory
 
         // The dialog template turns off vertical scrolling for the content, so a dialog taller than the window cuts
         // off its last controls. A large text size can make it that tall. The scroll viewer lets the user scroll to
-        // those controls, and scrolls a control into view when the control gets keyboard focus.
+        // those controls, and scrolls a control into view when the control gets keyboard focus. WinUI refuses an
+        // element that already has a parent. So the dialog releases the content before the scroll viewer takes the
+        // content.
+        var content = dialog.Content;
+        dialog.Content = null;
         var contentScrollViewer = new ScrollViewer
         {
-            Content = dialog.Content,
+            Content = content,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             IsTabStop = false

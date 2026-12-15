@@ -35,7 +35,11 @@ public static partial class MacOSWebViewInterop
     // THIRDPARTY-BUG: https://bugs.webkit.org/show_bug.cgi?id=330068. When a page leaves the window, WebKit drops the
     // scrolling nodes of every frame in the page. When the page returns to a window, WebKit rebuilds those nodes with
     // their scroll bars disabled. A scroll bar inside a frame then draws no thumb. The page's own scroll bar keeps
-    // working. WebKit fixed this on main in November 2026.
+    // working. WebKit fixed this on main in November 2026. These hooks cover only a page that leaves the window. WebKit
+    // also rebuilds the nodes when a frame is hidden and shown again inside its page. A Markdown or HTML preview does
+    // this on a switch to the source view and back. A page in a background tab loses its frames' thumbs even with the
+    // deferral, once the page has been hidden for long enough. In one test 95 seconds was enough. Scrolling still works
+    // in both cases.
     public static unsafe bool DeferInWindowChanges()
     {
         if (_isDeferringInWindowChanges)
