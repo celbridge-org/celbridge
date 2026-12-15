@@ -124,8 +124,9 @@ function applyDataTheme(theme) {
     }
 }
 
-// The web engine renders at its own rasterization scale. The engine folds in the Windows Text size and the macOS
-// document zoom level, so a CSS pixel here can be larger than a device-independent pixel in the native chrome.
+// The web engine renders at its own rasterization scale. On Windows the engine folds in the Text size. On macOS it
+// folds in the Text Size times the document zoom level. So a CSS pixel here can be larger than a device-independent
+// pixel in the native chrome.
 // devicePixelRatio carries the host's scale and the engine's extra factor together. Dividing out the host's scale
 // leaves the engine's factor. The native-mirroring dimensions divide by that factor (see celbridge-tokens.css), so
 // they keep their native size while the page's text grows.
@@ -133,7 +134,8 @@ function applyDataTheme(theme) {
 // Outside this range the derived factor is not a plausible scale, so dimensions keep their declared sizes
 // rather than trust it.
 const MIN_PAGE_ZOOM = 0.5;
-const MAX_PAGE_ZOOM = 4;
+// The largest macOS Text Size times the largest document zoom level is about 7. The limit leaves room for that.
+const MAX_PAGE_ZOOM = 8;
 
 // The derived factor is rounded to four decimal places.
 const PAGE_ZOOM_PRECISION = 10000;
@@ -151,8 +153,8 @@ const pageZoomHandlers = [];
 let resolutionQuery = null;
 
 /**
- * The page zoom mirrored onto the root element as --cel-page-zoom: the Windows Text size, or the macOS document
- * zoom level. 1 until the host publishes its rasterization scale.
+ * The page zoom mirrored onto the root element as --cel-page-zoom: the Windows Text size, or the macOS Text Size
+ * times the document zoom level. 1 until the host publishes its rasterization scale.
  */
 export const pageZoom = {
     /** @returns {number} */

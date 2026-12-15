@@ -46,8 +46,8 @@ real input, or reads where an element is and what it holds. To read a page witho
 
 - `bounds` and `webViewBounds` are device-independent pixels from the top left of the window's content.
   `webViewBounds` is the frame `ui_find_controls` reports for the document's web view. A CSS pixel in the page spans
-  `devicePixelRatio / rasterizationScale` device-independent pixels, which is more than 1 when Windows' text size is
-  raised.
+  `devicePixelRatio / rasterizationScale` device-independent pixels. The ratio is more than 1 when the system's text
+  size is raised. On macOS a raised document zoom level makes the ratio larger still.
 - `isInView` is true when the element's center lies inside every frame that holds it and inside the web view. An
   element scrolled out of view keeps its true position, so its `bounds` can lie outside `webViewBounds`.
 - `value` appears only for a text field, a text area or a select element. `isChecked` appears only for a check box,

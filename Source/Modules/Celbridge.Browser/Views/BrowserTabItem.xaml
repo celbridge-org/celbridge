@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
     xmlns:local="using:Celbridge.Browser.Views"
+    xmlns:controls="using:Celbridge.UserInterface.Views.Controls"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     AutomationProperties.AutomationId="BrowserTab"
     AutomationProperties.Name="{x:Bind Tab.Label, Mode=OneWay}"
@@ -18,20 +19,21 @@
 
             <!-- The hidden copy sets the label's width at the heavier weight a selected tab draws. Selecting a tab
                  then leaves the tab's width unchanged. -->
-            <Grid MaxWidth="150"
-                  VerticalAlignment="Center">
-                <TextBlock Text="{x:Bind Tab.Label, Mode=OneWay}"
-                           FontWeight="SemiBold"
-                           TextTrimming="CharacterEllipsis"
-                           TextWrapping="NoWrap"
-                           Opacity="0"
-                           IsHitTestVisible="False"
-                           AutomationProperties.AccessibilityView="Raw" />
+            <controls:ConstrainedPanel>
+                <Grid MaxWidth="150">
+                    <TextBlock Text="{x:Bind Tab.Label, Mode=OneWay}"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
+                               TextWrapping="NoWrap"
+                               Opacity="0"
+                               IsHitTestVisible="False"
+                               AutomationProperties.AccessibilityView="Raw" />
 
-                <TextBlock Text="{x:Bind Tab.Label, Mode=OneWay}"
-                           TextTrimming="CharacterEllipsis"
-                           TextWrapping="NoWrap" />
-            </Grid>
+                    <TextBlock Text="{x:Bind Tab.Label, Mode=OneWay}"
+                               TextTrimming="CharacterEllipsis"
+                               TextWrapping="NoWrap" />
+                </Grid>
+            </controls:ConstrainedPanel>
         </StackPanel>
     </muxc:TabViewItem.Header>
 

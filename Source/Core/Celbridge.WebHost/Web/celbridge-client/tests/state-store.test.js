@@ -37,6 +37,10 @@ describe('computePageZoom', () => {
         expect(computePageZoom(4.5, 2)).toBe(2.25);
     });
 
+    it('reaches the largest macOS Text Size at the largest document zoom level', () => {
+        expect(computePageZoom(14.029411315917969, 2)).toBe(7.0147);
+    });
+
     it('rounds away the single-precision error of a zoomed devicePixelRatio', () => {
         expect(computePageZoom(2.200000047683716, 2)).toBe(1.1);
     });

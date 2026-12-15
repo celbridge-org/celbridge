@@ -12,15 +12,17 @@ using Celbridge.Workspace;
 namespace Celbridge.Tests.WebHost;
 
 /// <summary>
-/// Unit tests for the document zoom level: the steps, the service that stores the level, and the command that moves
-/// the level. A real settings service over a fake store keeps the level. A real MessengerService carries each change to
-/// a view with no control.
+/// Unit tests for the document zoom: the steps, the service that stores the level, the command that moves the level,
+/// and the system's text size. A real settings service over a fake store keeps the level. A real MessengerService
+/// carries each change to a view with no control.
 /// </summary>
 [TestFixture]
 public class DocumentZoomTests
 {
     private ISettingsService _settingsService = null!;
     private IMessengerService _messengerService = null!;
+    private IWebViewPlatform _webViewPlatform = null!;
+    private ISystemTextScale _systemTextScale = null!;
     private DocumentZoomService _documentZoomService = null!;
     private List<double> _changes = null!;
 
@@ -38,15 +40,32 @@ public class DocumentZoomTests
 
         _messengerService = new MessengerService();
         _changes = new List<double>();
-        _messengerService.Register<DocumentZoomChangedMessage>(this, (r, m) => _changes.Add(m.Factor));
+        _messengerService.Register<DocumentZoomChangedMessage>(this, (r, m) => _changes.Add(m.ZoomFactor));
 
-        _documentZoomService = new DocumentZoomService(_settingsService, _messengerService);
+        _webViewPlatform = Substitute.For<IWebViewPlatform>();
+        _webViewPlatform.AppliesSystemTextSize.Returns(false);
+
+        _systemTextScale = Substitute.For<ISystemTextScale>();
+        _systemTextScale.Factor.Returns(1.0);
+
+        _documentZoomService = CreateDocumentZoomService();
     }
 
     [TearDown]
     public void TearDown()
     {
         _messengerService.UnregisterAll(this);
+    }
+
+    private DocumentZoomService CreateDocumentZoomService()
+    {
+        return new DocumentZoomService(_settingsService, _messengerService, _webViewPlatform, _systemTextScale);
+    }
+
+    private void SetTextSize(double factor)
+    {
+        _systemTextScale.Factor.Returns(factor);
+        _systemTextScale.FactorChanged += Raise.Event();
     }
 
     private async Task<ControlFreeWebView> CreateWebViewAsync()
@@ -94,8 +113,8 @@ public class DocumentZoomTests
     [Test]
     public void ANewInstallation_IsAt100Percent()
     {
-        _documentZoomService.Percent.Should().Be(100);
-        _documentZoomService.Factor.Should().Be(1.0);
+        _documentZoomService.ZoomLevel.Should().Be(100);
+        _documentZoomService.ZoomFactor.Should().Be(1.0);
         _documentZoomService.CanZoomIn.Should().BeTrue();
         _documentZoomService.CanZoomOut.Should().BeFalse();
     }
@@ -106,7 +125,7 @@ public class DocumentZoomTests
         _documentZoomService.Apply(DocumentZoomChange.ZoomIn);
 
         _settingsService.Get(SettingCatalog.Application.DocumentZoom).Should().Be(110);
-        _documentZoomService.Factor.Should().Be(1.1);
+        _documentZoomService.ZoomFactor.Should().Be(1.1);
         _changes.Should().Equal(1.1);
     }
 
@@ -115,7 +134,7 @@ public class DocumentZoomTests
     {
         _documentZoomService.Apply(DocumentZoomChange.ZoomOut);
 
-        _documentZoomService.Percent.Should().Be(100);
+        _documentZoomService.ZoomLevel.Should().Be(100);
         _changes.Should().BeEmpty();
     }
 
@@ -126,7 +145,7 @@ public class DocumentZoomTests
 
         _documentZoomService.Apply(DocumentZoomChange.ZoomIn);
 
-        _documentZoomService.Percent.Should().Be(225);
+        _documentZoomService.ZoomLevel.Should().Be(225);
         _documentZoomService.CanZoomIn.Should().BeFalse();
         _changes.Should().BeEmpty();
     }
@@ -139,7 +158,7 @@ public class DocumentZoomTests
 
         _documentZoomService.Apply(DocumentZoomChange.Reset);
 
-        _documentZoomService.Percent.Should().Be(100);
+        _documentZoomService.ZoomLevel.Should().Be(100);
         _changes.Should().Equal(1.1, 1.25, 1.0);
     }
 
@@ -179,11 +198,67 @@ public class DocumentZoomTests
     }
 
     [Test]
+    public void ATextSizeChange_SendsTheTextSizeTimesTheLevel()
+    {
+        _documentZoomService.Apply(DocumentZoomChange.ZoomIn);
+
+        SetTextSize(2.0);
+
+        _documentZoomService.ZoomLevel.Should().Be(110);
+        _documentZoomService.ZoomFactor.Should().Be(2.2);
+        _changes.Should().Equal(1.1, 2.2);
+    }
+
+    [Test]
+    public void Reset_ReturnsToTheTextSize()
+    {
+        SetTextSize(2.0);
+        _documentZoomService.Apply(DocumentZoomChange.ZoomIn);
+
+        _documentZoomService.Apply(DocumentZoomChange.Reset);
+
+        _changes.Should().Equal(2.0, 2.2, 2.0);
+    }
+
+    [Test]
+    public void ATextSizeBelow1_CountsAs1()
+    {
+        SetTextSize(0.8);
+
+        _documentZoomService.ZoomFactor.Should().Be(1.0);
+        _changes.Should().BeEmpty();
+    }
+
+    [Test]
+    public void ATextSizeSetBeforeStartup_AppliesToTheFirstFactor()
+    {
+        _systemTextScale.Factor.Returns(1.5);
+
+        var documentZoomService = CreateDocumentZoomService();
+
+        documentZoomService.ZoomFactor.Should().Be(1.5);
+    }
+
+    [Test]
+    public void AWebViewThatAppliesTheTextSize_LeavesTheFactorAtTheLevel()
+    {
+        _webViewPlatform.AppliesSystemTextSize.Returns(true);
+        _systemTextScale.Factor.Returns(1.5);
+        var documentZoomService = CreateDocumentZoomService();
+
+        documentZoomService.Apply(DocumentZoomChange.ZoomIn);
+        SetTextSize(2.0);
+
+        documentZoomService.ZoomFactor.Should().Be(1.1);
+        _changes.Should().Equal(1.1);
+    }
+
+    [Test]
     public void AStoredLevelBetweenSteps_ReadsAsTheNearestStep()
     {
         _settingsService.Set(SettingCatalog.Application.DocumentZoom, 140);
 
-        _documentZoomService.Percent.Should().Be(150);
+        _documentZoomService.ZoomLevel.Should().Be(150);
     }
 
     [Test]
@@ -197,6 +272,6 @@ public class DocumentZoomTests
         var result = await command.ExecuteAsync();
 
         result.IsSuccess.Should().BeTrue();
-        _documentZoomService.Percent.Should().Be(110);
+        _documentZoomService.ZoomLevel.Should().Be(110);
     }
 }

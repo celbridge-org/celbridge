@@ -6,8 +6,15 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     Title="{x:Bind ViewModel.TitleText, Mode=OneWay}">
 
+    <ContentDialog.Resources>
+        <!-- Wide enough for two long button labels at a large system text size. -->
+        <x:Double x:Key="ContentDialogMaxWidth">720</x:Double>
+    </ContentDialog.Resources>
+
+    <!-- A long message wraps at the default dialog's width. Only the buttons can make the dialog wider. -->
     <Grid HorizontalAlignment="Left"
-          VerticalAlignment="Center">
+          VerticalAlignment="Center"
+          MaxWidth="500">
         <TextBlock Text="{x:Bind ViewModel.MessageText, Mode=OneWay}"
                    TextWrapping="Wrap"/>
     </Grid>

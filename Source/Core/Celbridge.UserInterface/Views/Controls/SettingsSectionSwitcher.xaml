@@ -14,66 +14,80 @@
        carved out of the workspace, with the gutter as the channel between them. -->
   <Grid ColumnSpacing="{StaticResource GutterSize}">
     <Grid.ColumnDefinitions>
-      <!-- Width is set in code-behind from SectionNavWidth, which is a Double. -->
-      <ColumnDefinition x:Name="NavColumn"/>
-      <ColumnDefinition Width="*"/>
+      <!-- Widens to show each label on one line. -->
+      <ColumnDefinition Width="Auto" MinWidth="{StaticResource SectionNavWidth}"/>
+      <!-- MinWidth is set in code-behind from DocumentMinWidth. -->
+      <ColumnDefinition x:Name="SectionColumn" Width="*"/>
     </Grid.ColumnDefinitions>
 
-    <StackPanel>
+    <!-- Scrolls when the panel is too short for the rows, the footer and the caption. The negative margin and the
+         padding leave room around each row for its focus ring. Without that room, the scroll viewer clips the ring. -->
+    <ScrollViewer Margin="-3"
+                  Padding="3"
+                  VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollMode="Disabled"
+                  HorizontalScrollBarVisibility="Disabled">
+      <StackPanel>
 
-    <!-- Lines the first rail row up with the section heading beside it. The top margin is set in
-         code-behind from SectionInset, and is a Margin rather than a Padding because ItemsControl has no
-         template to bind Padding to. -->
-    <ItemsControl x:Name="RailItems"
-                  VerticalAlignment="Top">
-      <ItemsControl.ItemsPanel>
-        <ItemsPanelTemplate>
-          <StackPanel Spacing="{StaticResource SectionRowGap}"/>
-        </ItemsPanelTemplate>
-      </ItemsControl.ItemsPanel>
-      <ItemsControl.ItemTemplate>
-        <DataTemplate x:DataType="controls:SettingsSection">
-          <controls:IconToggleButton Style="{StaticResource RailButtonStyle}"
-                                     AutomationProperties.Name="{x:Bind Label}"
-                                     IsChecked="{x:Bind IsSelected, Mode=OneWay}"
-                                     Click="RailButton_Click">
-            <Grid ColumnSpacing="10">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-              </Grid.ColumnDefinitions>
+        <!-- Lines the first rail row up with the section heading beside it. Code-behind sets the top margin
+             from SectionInset. ItemsControl has no template to bind Padding to, so the inset is a Margin. -->
+        <ItemsControl x:Name="RailItems"
+                      VerticalAlignment="Top"
+                      SizeChanged="NavContent_SizeChanged">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="{StaticResource SectionRowGap}"/>
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="controls:SettingsSection">
+              <controls:IconToggleButton Style="{StaticResource RailButtonStyle}"
+                                         AutomationProperties.Name="{x:Bind Label}"
+                                         IsChecked="{x:Bind IsSelected, Mode=OneWay}"
+                                         Click="RailButton_Click">
+                <Grid ColumnSpacing="10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
 
-              <Grid VerticalAlignment="Center">
-                <controls:Icon IconName="{x:Bind IconName}"
-                               FontSize="{StaticResource IconSizeMedium}"/>
+                  <Grid VerticalAlignment="Center">
+                    <controls:Icon IconName="{x:Bind IconName}"
+                                   FontSize="{StaticResource IconSizeMedium}"/>
 
-                <!-- Reports that the section has something to look at; the detail is inside the section. -->
-                <Ellipse Width="6"
-                         Height="6"
-                         Margin="0,-2,-7,0"
-                         HorizontalAlignment="Right"
-                         VerticalAlignment="Top"
-                         Fill="{ThemeResource CautionBrush}"
-                         ToolTipService.ToolTip="{x:Bind IssueTooltip}"
-                         Visibility="{x:Bind HasIssue, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"/>
-              </Grid>
+                    <!-- Reports that the section has something to look at. The detail is inside the section. -->
+                    <Ellipse Width="6"
+                             Height="6"
+                             Margin="0,-2,-7,0"
+                             HorizontalAlignment="Right"
+                             VerticalAlignment="Top"
+                             Fill="{ThemeResource CautionBrush}"
+                             ToolTipService.ToolTip="{x:Bind IssueTooltip}"
+                             Visibility="{x:Bind HasIssue, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                  </Grid>
 
-              <TextBlock Grid.Column="1"
-                         Text="{x:Bind Label}"
-                         TextWrapping="Wrap"
-                         VerticalAlignment="Center"/>
-            </Grid>
-          </controls:IconToggleButton>
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
+                  <TextBlock Grid.Column="1"
+                             Text="{x:Bind Label}"
+                             VerticalAlignment="Center"/>
+                </Grid>
+              </controls:IconToggleButton>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
 
-      <!-- Whatever the surface wants to sit under its rail, grouped with the section rows rather than
-           pinned to the bottom of the column. Empty in a surface that supplies none. The gap above it is
-           set in code-behind from SectionFooterGap, which is a Double. -->
-      <ContentPresenter x:Name="RailFooterPresenter"/>
+        <!-- Whatever the surface puts under its rail. It sits just below the section rows. Empty in a surface
+             that supplies none. Code-behind sets the gap above it from SectionFooterGap, which is a Double. -->
+        <ContentPresenter x:Name="RailFooterPresenter"
+                          SizeChanged="NavContent_SizeChanged"/>
 
-    </StackPanel>
+        <TextBlock x:Name="RailFooterCaptionText"
+                   Margin="0,8,0,0"
+                   Style="{StaticResource SupportingTextStyle}"
+                   TextWrapping="Wrap"
+                   Visibility="Collapsed"/>
+
+      </StackPanel>
+    </ScrollViewer>
 
     <!-- Corners are set in code-behind from PanelCornerRadius, which is a Double. -->
     <Border x:Name="SectionArea"

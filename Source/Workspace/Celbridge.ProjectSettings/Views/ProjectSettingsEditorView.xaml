@@ -19,21 +19,17 @@
         Margin="{StaticResource SettingsSurfaceMargin}"
         Visibility="{x:Bind ViewModel.HasSections, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
         Sections="{x:Bind ViewModel.Sections, Mode=OneWay}"
-        SelectedSection="{x:Bind ViewModel.SelectedSection, Mode=TwoWay}">
+        SelectedSection="{x:Bind ViewModel.SelectedSection, Mode=TwoWay}"
+        RailFooterCaption="{x:Bind ReloadCaptionText}">
 
       <!-- Reloading applies the whole file, not the section on screen, so it sits under the rail with the
            sections rather than beside any one of them. The button takes the accent style while an edit is
            waiting on a reload, applied in code-behind. -->
       <controls:SettingsSectionSwitcher.RailFooter>
-        <StackPanel Spacing="8">
-          <Button x:Name="ReloadProjectButton"
-                  HorizontalAlignment="Stretch"
-                  Content="{x:Bind ReloadProjectText}"
-                  Command="{x:Bind ViewModel.ReloadProjectCommand}"/>
-          <TextBlock Text="{x:Bind ReloadCaptionText}"
-                     Style="{StaticResource SupportingTextStyle}"
-                     TextWrapping="Wrap"/>
-        </StackPanel>
+        <Button x:Name="ReloadProjectButton"
+                HorizontalAlignment="Stretch"
+                Content="{x:Bind ReloadProjectText}"
+                Command="{x:Bind ViewModel.ReloadProjectCommand}"/>
       </controls:SettingsSectionSwitcher.RailFooter>
 
     </controls:SettingsSectionSwitcher>
@@ -74,7 +70,7 @@
                      TextWrapping="Wrap"/>
         </Border>
 
-        <StackPanel Orientation="Horizontal" Spacing="8">
+        <controls:ButtonRow>
           <Button Content="{x:Bind OpenInCodeEditorText}"
                   Command="{x:Bind ViewModel.OpenInCodeEditorCommand}"/>
           <Button Content="{x:Bind ViewLoadReportText}"
@@ -88,7 +84,7 @@
                   AutomationProperties.AutomationId="project-settings-error-reload-button"
                   Command="{x:Bind ViewModel.ReloadProjectCommand}"
                   Visibility="{x:Bind ViewModel.IsTrusted, Converter={StaticResource BoolToVisibilityConverter}}"/>
-        </StackPanel>
+        </controls:ButtonRow>
 
       </StackPanel>
     </ScrollViewer>

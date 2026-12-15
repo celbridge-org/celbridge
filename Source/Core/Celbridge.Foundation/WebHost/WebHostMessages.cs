@@ -1,6 +1,6 @@
 namespace Celbridge.WebHost;
 
 /// <summary>
-/// Sent when the document zoom level changes. Factor is the new level, where 1 is 100%.
+/// Sent when the factor that scales each page changes. ZoomFactor is the new factor.
 /// </summary>
-public record DocumentZoomChangedMessage(double Factor);
+public record DocumentZoomChangedMessage(double ZoomFactor);

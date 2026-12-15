@@ -10,10 +10,11 @@
 
     <!-- Foreground and FontSize are set in code-behind, not bound: the colour is passed through the
          theme's legibility adjustment (which a binding could not react to on a theme change), and the size
-         folds in the icon's per-glyph scale. -->
+         folds in the icon's per-glyph scale. The icon keeps that size at every system text size. -->
     <FontIcon
         x:Name="IconElement"
         FontFamily="{x:Bind IconDefinition.FontFamily, Mode=OneWay, Converter={StaticResource FontFamilyConverter}}"
-        Glyph="{x:Bind IconDefinition.FontCharacter, Mode=OneWay}" />
+        Glyph="{x:Bind IconDefinition.FontCharacter, Mode=OneWay}"
+        IsTextScaleFactorEnabled="False" />
 
 </UserControl>

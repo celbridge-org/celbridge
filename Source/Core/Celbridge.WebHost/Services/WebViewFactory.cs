@@ -180,8 +180,8 @@ internal class WebViewFactory : IWebViewFactory, IDisposable
 
         _messageDispatcher.Observe(webView);
 
-        // The view has not navigated yet, so its first page opens at the current level.
-        webView.SetZoomFactor(_documentZoomService.Factor);
+        // The view has not navigated yet, so its first page opens at the current zoom.
+        webView.SetZoomFactor(_documentZoomService.ZoomFactor);
 
         return webView;
     }

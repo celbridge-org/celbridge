@@ -1,6 +1,7 @@
 using Celbridge.Dialog;
 using Celbridge.UserInterface.Views;
 using Celbridge.Validators;
+using Microsoft.UI.Xaml.Automation;
 
 using FocusManager = Microsoft.UI.Xaml.Input.FocusManager;
 
@@ -8,6 +9,10 @@ namespace Celbridge.UserInterface.Services.Dialogs;
 
 public class DialogFactory : IDialogFactory
 {
+    // The automation ID of the scroll viewer around every dialog's content. The automation tools read the scroll
+    // viewer's bounds to find the visible part of a dialog's content.
+    private const string ContentAutomationId = "dialog-content";
+
     public IAlertDialog CreateAlertDialog(string titleText, string messageText)
     {
         var dialog = new AlertDialog
@@ -125,14 +130,32 @@ public class DialogFactory : IDialogFactory
         return PrepareDialog(dialog);
     }
 
-    // Gives every dialog this factory creates the Fluent dialog style and the shared focus guard, and returns the
-    // dialog. The factory is the one place that constructs dialogs, so a new dialog needs no code for either step.
+    // Gives every dialog this factory creates the Fluent dialog style, scrolling content and the shared focus guard,
+    // and returns the dialog. The factory is the one place that constructs dialogs, so a new dialog needs no code for
+    // any of these steps.
     private static T PrepareDialog<T>(T dialog) where T : ContentDialog
     {
         // WinUI applies an implicit style only to the exact type it targets, so the Fluent dialog style skips a
         // subclass of ContentDialog. Without this style, Windows draws the dialog from WinUI's built-in style, which
         // has square corners.
         dialog.Style = (Style)Application.Current.Resources[XamlResourceKeys.DefaultContentDialogStyle];
+
+        // The dialog template turns off vertical scrolling for the content, so a dialog taller than the window cuts
+        // off its last controls. A large text size can make it that tall. The scroll viewer lets the user scroll to
+        // those controls, and scrolls a control into view when the control gets keyboard focus. WinUI refuses an
+        // element that already has a parent. So the dialog releases the content before the scroll viewer takes the
+        // content.
+        var content = dialog.Content;
+        dialog.Content = null;
+        var contentScrollViewer = new ScrollViewer
+        {
+            Content = content,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            IsTabStop = false
+        };
+        AutomationProperties.SetAutomationId(contentScrollViewer, ContentAutomationId);
+        dialog.Content = contentScrollViewer;
 
         dialog.Opened += (sender, args) => EnsureInitialFocus(sender);
         return dialog;

@@ -90,3 +90,10 @@
 .cel-toolbar-spacer[hidden] {
     display: none;
 }
+
+/* A group with every part hidden is hidden too, so each row of a wrapped strip shows something. The rule also needs
+   at least one hidden part. A selector can't match text written straight into the group, outside any element. So
+   without that condition, a group with only such text would be hidden. */
+.cel-toolbar-group:has(> [hidden]):not(:has(> :not([hidden]))) {
+    display: none;
+}

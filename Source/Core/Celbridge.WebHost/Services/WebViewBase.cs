@@ -158,7 +158,7 @@ public abstract class WebViewBase : IEditorWebView
     public event EventHandler? ZoomFactorChanged;
 
     /// <summary>
-    /// Scales the page by a factor, for the document zoom level. Raises ZoomFactorChanged once the platform has
+    /// Scales the page by a factor, for the document zoom. Raises ZoomFactorChanged once the platform has
     /// applied the factor.
     /// </summary>
     internal void SetZoomFactor(double factor)
@@ -179,7 +179,7 @@ public abstract class WebViewBase : IEditorWebView
 
     private void OnDocumentZoomChanged(object recipient, DocumentZoomChangedMessage message)
     {
-        SetZoomFactor(message.Factor);
+        SetZoomFactor(message.ZoomFactor);
     }
 
     /// <summary>

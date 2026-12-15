@@ -11,6 +11,7 @@ public static class ServiceConfiguration
         services.AddSingleton<IWebViewService, WebViewService>();
         services.AddSingleton<IWebViewFactory, WebViewFactory>();
         services.AddSingleton<IDocumentZoomService, DocumentZoomService>();
+        services.AddSingleton<ISystemTextScale, SystemTextScale>();
         services.AddSingleton<IWebSurfaceLog, WebSurfaceLog>();
         services.AddSingleton<WebSurfaceLogListener>();
         services.AddSingleton<IWebSurfaceMessageDispatcher, WebSurfaceMessageDispatcher>();

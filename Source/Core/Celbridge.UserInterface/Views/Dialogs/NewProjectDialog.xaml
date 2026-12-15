@@ -33,8 +33,8 @@
               ToolTipService.Placement="Bottom">
       <GridView.ItemTemplate>
       <DataTemplate x:DataType="projects:ProjectTemplate">
-          <Grid Width="110" 
-                Height="110" 
+          <Grid Width="150"
+                MinHeight="110"
                 Padding="8"
                 CornerRadius="8"
                 BorderThickness="1"
@@ -49,7 +49,7 @@
               <TextBlock Text="{x:Bind Name}"
                          Style="{StaticResource ListItemTitleTextStyle}"
                          TextAlignment="Center"
-                         TextWrapping="Wrap"/>
+                         TextWrapping="WrapWholeWords"/>
             </StackPanel>
           </Grid>
         </DataTemplate>

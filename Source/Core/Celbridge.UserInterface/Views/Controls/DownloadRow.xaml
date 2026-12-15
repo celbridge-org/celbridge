@@ -75,7 +75,7 @@
 
             <TextBlock x:Name="DetailText"
                        Style="{StaticResource SupportingTextStyle}"
-                       TextTrimming="CharacterEllipsis"/>
+                       TextWrapping="WrapWholeWords"/>
 
             <!-- Wrapped, since the reason is all a failed row has to explain itself with. -->
             <TextBlock x:Name="FailureText"

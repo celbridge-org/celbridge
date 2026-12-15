@@ -25,6 +25,9 @@
       <TextBlock Text="{x:Bind NoDocumentsOpenString}"
                  HorizontalAlignment="Center"
                  VerticalAlignment="Center"
+                 Margin="8"
+                 TextAlignment="Center"
+                 TextWrapping="WrapWholeWords"
                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                  FontStyle="Italic"/>
     </Border>

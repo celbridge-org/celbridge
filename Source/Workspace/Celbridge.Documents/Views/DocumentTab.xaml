@@ -101,17 +101,19 @@
 
                 <!-- The hidden copy holds the label at the width it takes when the tab is selected and drawn
                      at the heavier weight, so selecting a tab does not widen it. -->
-                <Grid Margin="4,0,0,0">
-                    <TextBlock Text="{x:Bind ViewModel.DocumentName, Mode=OneWay}"
-                               FontWeight="SemiBold"
-                               Opacity="0"
-                               IsHitTestVisible="False"
-                               AutomationProperties.AccessibilityView="Raw" />
+                <controls:ConstrainedPanel Margin="4,0,0,0">
+                    <Grid>
+                        <TextBlock Text="{x:Bind ViewModel.DocumentName, Mode=OneWay}"
+                                   FontWeight="SemiBold"
+                                   Opacity="0"
+                                   IsHitTestVisible="False"
+                                   AutomationProperties.AccessibilityView="Raw" />
 
-                    <TextBlock Text="{x:Bind ViewModel.DocumentName, Mode=OneWay}"
-                               ToolTipService.ToolTip="{x:Bind ViewModel.TabTooltip, Mode=OneWay}"
-                               ToolTipService.Placement="Bottom" />
-                </Grid>
+                        <TextBlock Text="{x:Bind ViewModel.DocumentName, Mode=OneWay}"
+                                   ToolTipService.ToolTip="{x:Bind ViewModel.TabTooltip, Mode=OneWay}"
+                                   ToolTipService.Placement="Bottom" />
+                    </Grid>
+                </controls:ConstrainedPanel>
             </StackPanel>
         </Grid>
     </muxc:TabViewItem.Header>
