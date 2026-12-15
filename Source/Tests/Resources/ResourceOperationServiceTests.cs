@@ -150,7 +150,7 @@ public class ResourceOperationServiceTests
 
         var project = new Project(
             Path.Combine(projectFolderPath, projectFileName),
-            Path.GetFileNameWithoutExtension(projectFileName),
+            Path.GetFileName(projectFolderPath),
             projectFolderPath,
             _dataFolder,
             new ProjectConfig(),

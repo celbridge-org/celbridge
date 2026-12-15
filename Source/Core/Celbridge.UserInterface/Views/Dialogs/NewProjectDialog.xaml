@@ -15,7 +15,7 @@
 
   <StackPanel Orientation="Vertical"
               HorizontalAlignment="Stretch"
-              MinWidth="500"
+              Width="480"
               Spacing="12">
 
     <!-- Template Selection -->
@@ -105,13 +105,6 @@
       </Button>
     </Grid>
 
-    <!-- Create subfolder checkbox -->
-    <CheckBox HorizontalAlignment="Left"
-              Content="{x:Bind CreateSubfolderString}"
-              IsChecked="{x:Bind ViewModel.CreateSubfolder, Mode=TwoWay}"
-              ToolTipService.ToolTip="{x:Bind CreateSubfolderTooltipString}"
-              ToolTipService.Placement="Bottom"/>
-
     <!-- InfoBar container - both InfoBars occupy the same space -->
     <Grid MinHeight="80" Margin="0,12,0,0">
       <!-- Validation error message -->
@@ -122,13 +115,30 @@
                IsIconVisible="True"
                Message="{x:Bind GetLocalizedErrorMessage(ViewModel.ValidationErrorMessage), Mode=OneWay}"/>
 
-      <!-- Save location info -->
+      <!-- The path of the new project's folder. A TextBlock can only trim the end of its text, so the path is in two
+           parts. A long location ends in an ellipsis, and the new folder's name stays visible. -->
       <InfoBar x:Name="SaveLocationInfoBar"
                IsOpen="{x:Bind ViewModel.IsCreateButtonEnabled, Mode=OneWay}"
                Severity="Informational"
                IsClosable="False"
                IsIconVisible="True"
-               Message="{x:Bind ViewModel.ProjectSaveLocation, Mode=OneWay}"/>
+               AutomationProperties.Name="{x:Bind ViewModel.ProjectFolderPath, Mode=OneWay}"
+               ToolTipService.ToolTip="{x:Bind ViewModel.ProjectFolderPath, Mode=OneWay}">
+        <Grid HorizontalAlignment="Left"
+              Margin="0,0,16,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+
+          <TextBlock Text="{x:Bind ViewModel.PreviewLocation, Mode=OneWay}"
+                     TextTrimming="CharacterEllipsis"/>
+          <TextBlock Grid.Column="1"
+                     Text="{x:Bind ViewModel.PreviewFolderName, Mode=OneWay}"
+                     MaxWidth="280"
+                     TextTrimming="CharacterEllipsis"/>
+        </Grid>
+      </InfoBar>
     </Grid>
 
   </StackPanel>

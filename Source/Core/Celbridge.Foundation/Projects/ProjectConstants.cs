@@ -6,6 +6,11 @@ namespace Celbridge.Projects;
 public static class ProjectConstants
 {
     /// <summary>
+    /// The name of every project file. The project takes its name from the folder that contains the file.
+    /// </summary>
+    public const string ProjectFileName = "project.celbridge";
+
+    /// <summary>
     /// File extension for Celbridge projects.
     /// </summary>
     public const string ProjectFileExtension = ".celbridge";

@@ -202,13 +202,7 @@ internal sealed class ProjectDataFolderService : IProjectDataFolderService
         var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(key));
         var hash = Convert.ToHexStringLower(hashBytes)[..HashLength];
 
-        // A project at the root of a drive has no folder name, so its data folder is named by the hash alone.
         var name = Path.GetFileName(projectFolderPath);
-        if (string.IsNullOrEmpty(name))
-        {
-            return hash;
-        }
-
         if (name.Length > NameLength)
         {
             // Don't cut between the halves of a surrogate pair. Some file systems reject the resulting name.

@@ -7,8 +7,7 @@ using Celbridge.UserInterface.ViewModels;
 namespace Celbridge.Tests.UserInterface;
 
 /// <summary>
-/// Tests the New Project dialog's check of a destination folder for a project file. Also tests that the dialog
-/// lists a folder once while the user types a name.
+/// Tests that New Project puts a project in a new folder, and refuses the name of an existing folder.
 /// </summary>
 [TestFixture]
 public class NewProjectDialogViewModelTests
@@ -16,7 +15,6 @@ public class NewProjectDialogViewModelTests
     private const int ValidationTimeoutMilliseconds = 5000;
 
     private string _folderPath = null!;
-    private IProjectService _projectService = null!;
     private NewProjectDialogViewModel _viewModel = null!;
 
     [SetUp]
@@ -29,20 +27,26 @@ public class NewProjectDialogViewModelTests
             Guid.NewGuid().ToString("N"));
 
         Directory.CreateDirectory(_folderPath);
-        File.WriteAllText(Path.Combine(_folderPath, "Existing.celbridge"), string.Empty);
 
-        var fileSystem = TestFileSystem.CreateLocal();
+        var projectService = Substitute.For<IProjectService>();
+        projectService.ValidateNewProjectConfig(Arg.Any<NewProjectConfig>()).Returns(Result.Ok());
 
-        _projectService = Substitute.For<IProjectService>();
-        _projectService.FindProjectFilesAsync(Arg.Any<string>())
-            .Returns(callInfo => ProjectFileHelper.FindProjectFilesAsync(callInfo.Arg<string>(), fileSystem));
+        var template = new ProjectTemplate
+        {
+            Id = "Empty",
+            Name = "Empty Project",
+            Description = "An empty project",
+            Icon = "bs-file-earmark"
+        };
+        var templateService = Substitute.For<IProjectTemplateService>();
+        templateService.GetDefaultTemplate().Returns(template);
 
         _viewModel = new NewProjectDialogViewModel(
             Substitute.For<ISettingsService>(),
-            _projectService,
+            projectService,
             Substitute.For<IFilePickerService>(),
-            Substitute.For<IProjectTemplateService>(),
-            fileSystem);
+            templateService,
+            TestFileSystem.CreateLocal());
     }
 
     [TearDown]
@@ -55,44 +59,57 @@ public class NewProjectDialogViewModelTests
     }
 
     [Test]
-    public async Task FolderWithAProjectFile_DisablesCreate()
+    public async Task ANewName_GivesTheProjectANewFolderInTheLocation()
     {
-        _viewModel.CreateSubfolder = false;
-        _viewModel.DestFolderPath = _folderPath;
-        _viewModel.ProjectName = "Acme";
-
-        await WaitForAsync(() => _viewModel.ValidationErrorMessage == "NewProjectDialog_FolderHasProject");
-
-        _viewModel.IsCreateButtonEnabled.Should().BeFalse();
-    }
-
-    [Test]
-    public async Task NewSubfolder_IgnoresTheProjectFileInTheFolder()
-    {
-        _viewModel.CreateSubfolder = true;
         _viewModel.DestFolderPath = _folderPath;
         _viewModel.ProjectName = "Acme";
 
         await WaitForAsync(() => _viewModel.IsCreateButtonEnabled);
 
-        _viewModel.DestProjectFilePath.Should().Be(Path.Combine(_folderPath, "Acme", "Acme.celbridge"));
+        var projectFolderPath = Path.Combine(_folderPath, "Acme");
+        _viewModel.ProjectFolderPath.Should().Be(projectFolderPath);
+
+        _viewModel.CreateProjectCommand.Execute(null);
+
+        var config = _viewModel.NewProjectConfig;
+        config.Should().NotBeNull();
+        config!.ProjectFilePath.Should().Be(Path.Combine(projectFolderPath, "project.celbridge"));
     }
 
     [Test]
-    public async Task ANewName_DoesNotListTheFolderAgain()
+    public async Task ANameWithSpacesAroundIt_GivesAFolderNameWithoutTheSpaces()
     {
-        var emptyFolderPath = Path.Combine(_folderPath, "Empty");
-        Directory.CreateDirectory(emptyFolderPath);
+        _viewModel.DestFolderPath = _folderPath;
+        _viewModel.ProjectName = " Acme ";
 
-        _viewModel.CreateSubfolder = false;
-        _viewModel.DestFolderPath = emptyFolderPath;
+        await WaitForAsync(() => _viewModel.IsCreateButtonEnabled);
+
+        _viewModel.ProjectFolderPath.Should().Be(Path.Combine(_folderPath, "Acme"));
+    }
+
+    [Test]
+    public async Task ThePathPreview_PutsTheSeparatorWithTheFolderName()
+    {
+        _viewModel.DestFolderPath = _folderPath;
         _viewModel.ProjectName = "Acme";
-        await WaitForAsync(() => _viewModel.DestProjectFilePath == Path.Combine(emptyFolderPath, "Acme.celbridge"));
 
-        _viewModel.ProjectName = "Beta";
-        await WaitForAsync(() => _viewModel.DestProjectFilePath == Path.Combine(emptyFolderPath, "Beta.celbridge"));
+        await WaitForAsync(() => _viewModel.IsCreateButtonEnabled);
 
-        await _projectService.Received(1).FindProjectFilesAsync(emptyFolderPath);
+        _viewModel.PreviewLocation.Should().Be(_folderPath);
+        _viewModel.PreviewFolderName.Should().Be($"{Path.DirectorySeparatorChar}Acme");
+    }
+
+    [Test]
+    public async Task AnExistingFoldersName_DisablesCreate()
+    {
+        Directory.CreateDirectory(Path.Combine(_folderPath, "Acme"));
+
+        _viewModel.DestFolderPath = _folderPath;
+        _viewModel.ProjectName = "Acme";
+
+        await WaitForAsync(() => _viewModel.ValidationErrorMessage == "NewProjectDialog_FolderAlreadyExists");
+
+        _viewModel.IsCreateButtonEnabled.Should().BeFalse();
     }
 
     // Validation runs after a debounce, so the test waits for its outcome.

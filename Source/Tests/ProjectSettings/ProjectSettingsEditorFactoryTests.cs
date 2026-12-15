@@ -36,7 +36,7 @@ public class ProjectSettingsEditorFactoryTests
         });
 
         _projectService = Substitute.For<IProjectService>();
-        StubCurrentProject("Acme.celbridge");
+        StubCurrentProject("project.celbridge");
 
         _factory = new ProjectSettingsEditorFactory(stringLocalizer, _projectService);
     }
@@ -44,13 +44,13 @@ public class ProjectSettingsEditorFactoryTests
     [Test]
     public void CanHandleResource_TheLoadedProjectFile_IsClaimed()
     {
-        _factory.CanHandleResource(new ResourceKey("Acme.celbridge")).Should().BeTrue();
+        _factory.CanHandleResource(new ResourceKey("project.celbridge")).Should().BeTrue();
     }
 
     [Test]
-    public void CanHandleResource_AnotherConfigurationInTheSameFolder_IsNotClaimed()
+    public void CanHandleResource_AnotherFileWithTheProjectExtension_IsNotClaimed()
     {
-        _factory.CanHandleResource(new ResourceKey("Designer.celbridge")).Should().BeFalse();
+        _factory.CanHandleResource(new ResourceKey("Other.celbridge")).Should().BeFalse();
     }
 
     [Test]
@@ -58,7 +58,7 @@ public class ProjectSettingsEditorFactoryTests
     {
         _projectService.CurrentProject.Returns((IProject?)null);
 
-        _factory.CanHandleResource(new ResourceKey("Acme.celbridge")).Should().BeFalse();
+        _factory.CanHandleResource(new ResourceKey("project.celbridge")).Should().BeFalse();
     }
 
     [Test]
@@ -75,7 +75,7 @@ public class ProjectSettingsEditorFactoryTests
     {
         var registry = CreateRegistry();
 
-        var candidates = registry.GetUserPickableFactoriesForResource(new ResourceKey("Acme.celbridge"));
+        var candidates = registry.GetUserPickableFactoriesForResource(new ResourceKey("project.celbridge"));
 
         candidates.Select(candidate => candidate.EditorId).Should().Equal(
             BuiltInEditors.ProjectSettingsEditorId,
@@ -87,21 +87,19 @@ public class ProjectSettingsEditorFactoryTests
     {
         var registry = CreateRegistry();
 
-        registry.IsReservedResource(new ResourceKey("Acme.celbridge")).Should().BeTrue();
+        registry.IsReservedResource(new ResourceKey("project.celbridge")).Should().BeTrue();
 
-        // Reservation follows the file type, so a configuration this factory will not open is still
-        // not a file the user may pin an editor to.
-        registry.IsReservedResource(new ResourceKey("Designer.celbridge")).Should().BeTrue();
+        // Other .celbridge files open in the code editor, but their extension is still reserved.
+        registry.IsReservedResource(new ResourceKey("Other.celbridge")).Should().BeTrue();
     }
 
     [Test]
-    public void PickList_ForAnotherConfiguration_HoldsOnlyTheCodeEditor()
+    public void PickList_ForAnotherFileWithTheProjectExtension_IsOnlyTheCodeEditor()
     {
-        // A single entry hides the Open with menu, so the alternate configuration opens straight in
-        // the code editor.
+        // The Open with menu is hidden when there is only one editor to choose from.
         var registry = CreateRegistry();
 
-        var candidates = registry.GetUserPickableFactoriesForResource(new ResourceKey("Designer.celbridge"));
+        var candidates = registry.GetUserPickableFactoriesForResource(new ResourceKey("Other.celbridge"));
 
         candidates.Select(candidate => candidate.EditorId).Should().Equal(BuiltInEditors.CodeEditorId);
     }
@@ -136,7 +134,7 @@ public class ProjectSettingsEditorFactoryTests
     {
         var project = new Project(
             Path.Combine(ProjectFolderPath, projectFileName),
-            Path.GetFileNameWithoutExtension(projectFileName),
+            Path.GetFileName(ProjectFolderPath),
             ProjectFolderPath,
             ProjectDataFolderPath,
             new ProjectConfig(),

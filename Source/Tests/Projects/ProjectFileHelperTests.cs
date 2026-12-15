@@ -1,12 +1,11 @@
 using Celbridge.Projects;
 using Celbridge.Tests.FileSystem;
-using Celbridge.Utilities;
 
 namespace Celbridge.Tests.Projects;
 
 /// <summary>
-/// Tests finding a project file's folder, and finding project files in a folder and on a command line. Also tests
-/// finding a second project file beside a project file.
+/// Tests finding a project file's folder and the project's name. Also tests finding project files in a folder and on
+/// a command line.
 /// </summary>
 [TestFixture]
 public class ProjectFileHelperTests
@@ -80,6 +79,38 @@ public class ProjectFileHelperTests
     }
 
     [Test]
+    public void GetProjectName_IsTheNameOfTheProjectFolder()
+    {
+        var projectFilePath = Path.Combine(_folderPath, "Acme", "project.celbridge");
+
+        var nameResult = ProjectFileHelper.GetProjectName(projectFilePath);
+
+        nameResult.IsSuccess.Should().BeTrue(nameResult.MessageChain);
+        nameResult.Value.Should().Be("Acme");
+    }
+
+    [Test]
+    public void GetProjectName_ProjectAtTheRootOfADrive_Fails()
+    {
+        var rootPath = Path.GetPathRoot(_folderPath)!;
+        var projectFilePath = Path.Combine(rootPath, "project.celbridge");
+
+        ProjectFileHelper.GetProjectName(projectFilePath).IsFailure.Should().BeTrue();
+    }
+
+    [Test]
+    public void GetProjectName_ProjectAtTheRootOfANetworkShare_Fails()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("Only Windows opens a network share by its UNC path.");
+        }
+
+        ProjectFileHelper.GetProjectName(@"\\server\share\project.celbridge").IsFailure.Should().BeTrue();
+        ProjectFileHelper.GetProjectName(@"\\server\share\Acme\project.celbridge").Value.Should().Be("Acme");
+    }
+
+    [Test]
     public void FindProjectFile_OpensTheFirstProjectFileAndIgnoresOtherArguments()
     {
         var firstProjectFile = Path.Combine(Path.GetTempPath(), "First", "First.celbridge");
@@ -137,38 +168,6 @@ public class ProjectFileHelperTests
         var projectFile = ProjectFileHelper.FindProjectFile(arguments, _workingFolderPath);
 
         projectFile.Should().BeNull();
-    }
-
-    [Test]
-    public void FindOtherProjectFile_OnlyTheProjectFile_ReturnsNull()
-    {
-        var projectFilePath = Path.Combine(_folderPath, "Acme.celbridge");
-
-        ProjectFileHelper.FindOtherProjectFile(projectFilePath, [projectFilePath]).Should().BeNull();
-    }
-
-    [Test]
-    public void FindOtherProjectFile_AnotherProjectFile_ReturnsIt()
-    {
-        var projectFilePath = Path.Combine(_folderPath, "Acme.celbridge");
-        var otherProjectFilePath = Path.Combine(_folderPath, "Other.celbridge");
-
-        var otherProjectFile = ProjectFileHelper.FindOtherProjectFile(
-            projectFilePath,
-            [projectFilePath, otherProjectFilePath]);
-
-        otherProjectFile.Should().Be(otherProjectFilePath);
-    }
-
-    [Test]
-    public void FindOtherProjectFile_TheSameNameInAnotherCase_FollowsTheFileSystem()
-    {
-        // A folder listing gives the name as it is on disk. That name can differ in case from the path being opened.
-        var projectFilePath = Path.Combine(_folderPath, "acme.celbridge");
-        var listedProjectFilePath = Path.Combine(_folderPath, "Acme.celbridge");
-        var expected = PathComparison.IsCaseInsensitiveFileSystem ? null : listedProjectFilePath;
-
-        ProjectFileHelper.FindOtherProjectFile(projectFilePath, [listedProjectFilePath]).Should().Be(expected);
     }
 
     private string WriteFile(string relativePath)

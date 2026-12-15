@@ -32,6 +32,7 @@ internal class ProjectLoader : IProjectLoader
     private readonly IStringLocalizer _stringLocalizer;
     private readonly IProjectLoadReporter _loadReporter;
     private readonly IDependencyService _dependencyService;
+    private readonly ILocalFileSystem _fileSystem;
 
     public ProjectLoader(
         ILogger<ProjectLoader> logger,
@@ -48,7 +49,8 @@ internal class ProjectLoader : IProjectLoader
         IAutomationService automationService,
         IStringLocalizer stringLocalizer,
         IProjectLoadReporter loadReporter,
-        IDependencyService dependencyService)
+        IDependencyService dependencyService,
+        ILocalFileSystem fileSystem)
     {
         _logger = logger;
         _migrationService = migrationService;
@@ -65,6 +67,7 @@ internal class ProjectLoader : IProjectLoader
         _stringLocalizer = stringLocalizer;
         _loadReporter = loadReporter;
         _dependencyService = dependencyService;
+        _fileSystem = fileSystem;
     }
 
     public async Task<Result> LoadProjectAsync(string projectFilePath, ProjectLoadOrigin origin)
@@ -88,14 +91,23 @@ internal class ProjectLoader : IProjectLoader
         return loadResult;
     }
 
-    private async Task<Result> OpenProjectAsync(string projectFilePath, ProjectLoadOrigin origin)
+    // Runs every check that can refuse the new project before closing the current project. If a check refuses the new
+    // project, the current project stays open.
+    private async Task<Result> OpenProjectAsync(string requestedFilePath, ProjectLoadOrigin origin)
     {
-        // The checks run before the current project closes, so a refused project leaves the current project open.
-        var otherProjectFilePath = await FindOtherProjectFileAsync(projectFilePath);
-        if (otherProjectFilePath is not null)
+        var nameResult = ProjectFileHelper.GetProjectName(requestedFilePath);
+        if (nameResult.IsFailure)
         {
-            return await RefuseOtherProjectFileAsync(projectFilePath, otherProjectFilePath);
+            return await RefuseUnnamedFolderAsync(requestedFilePath, nameResult);
         }
+        var projectName = nameResult.Value;
+
+        var renameResult = await EnsureProjectFileNameAsync(requestedFilePath);
+        if (renameResult.IsFailure)
+        {
+            return await RefuseFailedRenameAsync(requestedFilePath, renameResult);
+        }
+        var projectFilePath = renameResult.Value;
 
         // A folder contains one project file, so a project in the current project's folder is already open here.
         // The lock belongs to the folder too, so the check also keeps the current project's unload from releasing the
@@ -108,13 +120,13 @@ internal class ProjectLoader : IProjectLoader
         var lockTaken = await TakeLockAsync(projectFilePath);
         if (!lockTaken)
         {
-            return await RefuseOpenProjectAsync(projectFilePath, origin);
+            return await RefuseOpenProjectAsync(projectFilePath, projectName, origin);
         }
 
         var workspaceLoaded = false;
         try
         {
-            var loadResult = await LoadLockedProjectAsync(projectFilePath);
+            var loadResult = await LoadLockedProjectAsync(projectFilePath, projectName);
             if (loadResult.IsFailure)
             {
                 return Result.Fail(loadResult);
@@ -148,20 +160,36 @@ internal class ProjectLoader : IProjectLoader
         return string.Equals(currentProjectFolderPath, projectFolderPath, PathComparison.Comparison);
     }
 
-    // Returns the path of a project file in the project's folder other than the one being opened, or null if
-    // there is none.
-    private async Task<string?> FindOtherProjectFileAsync(string projectFilePath)
+    // Renames the project file to project.celbridge if it has another name, and returns its path. Fails if the folder
+    // already contains a project.celbridge.
+    private async Task<Result<string>> EnsureProjectFileNameAsync(string projectFilePath)
     {
-        var projectFolderPath = ProjectFileHelper.GetProjectFolderPath(projectFilePath);
-        var projectFilesResult = await _projectService.FindProjectFilesAsync(projectFolderPath);
-        if (projectFilesResult.IsFailure)
+        var projectFileName = Path.GetFileName(projectFilePath);
+        if (projectFileName == ProjectConstants.ProjectFileName)
         {
-            // The load goes ahead, and reports any problem reading the folder.
-            _logger.LogWarning(projectFilesResult, $"Failed to check the project folder for other project files: '{projectFolderPath}'");
-            return null;
+            return projectFilePath;
         }
 
-        return ProjectFileHelper.FindOtherProjectFile(projectFilePath, projectFilesResult.Value);
+        var folderPath = Path.GetDirectoryName(projectFilePath);
+        Guard.IsNotNull(folderPath);
+        var renamedFilePath = Path.Combine(folderPath, ProjectConstants.ProjectFileName);
+
+        var moveResult = await _fileSystem.MoveFileAsync(projectFilePath, renamedFilePath);
+        if (moveResult.IsFailure)
+        {
+            return Result<string>.Fail($"Failed to rename the project file '{projectFilePath}' to '{ProjectConstants.ProjectFileName}'")
+                .WithErrors(moveResult);
+        }
+
+        _logger.LogInformation($"Renamed the project file '{projectFilePath}' to '{ProjectConstants.ProjectFileName}'");
+
+        _projectService.ReplaceRecentProject(projectFilePath, renamedFilePath);
+        if (IsPreviousProject(projectFilePath))
+        {
+            _settingsService.Set(SettingCatalog.Project.PreviousProject, renamedFilePath);
+        }
+
+        return renamedFilePath;
     }
 
     // Returns false if another instance holds the lock. A lock that fails for any other reason lets the load go
@@ -178,21 +206,32 @@ internal class ProjectLoader : IProjectLoader
         return lockResult.Value;
     }
 
-    private async Task<Result> RefuseOtherProjectFileAsync(string projectFilePath, string otherProjectFilePath)
+    private async Task<Result> RefuseUnnamedFolderAsync(string projectFilePath, Result nameResult)
     {
-        // The project can't open until the other project file is moved or deleted.
         ForgetPreviousProject(projectFilePath);
 
-        var otherFileName = Path.GetFileName(otherProjectFilePath);
-        var title = _stringLocalizer.GetString("MultipleProjectFilesAlert_Title");
-        var message = _stringLocalizer.GetString("MultipleProjectFilesAlert_Message", otherFileName);
+        var title = _stringLocalizer.GetString("LoadProjectFailedAlert_Title");
+        var message = _stringLocalizer.GetString("ProjectFolderInvalid_Message");
         await _dialogService.ShowAlertDialogAsync(title, message);
 
-        return Result.Fail($"Failed to load project because its folder contains another project file: '{otherProjectFilePath}'");
+        return Result.Fail($"Failed to load project: '{projectFilePath}'")
+            .WithErrors(nameResult);
+    }
+
+    private async Task<Result> RefuseFailedRenameAsync(string projectFilePath, Result renameResult)
+    {
+        ForgetPreviousProject(projectFilePath);
+
+        // The alert tells the user to read the load report, so write the report first.
+        await _loadReporter.WriteRefusedLoadReportAsync(projectFilePath, renameResult);
+        await ShowLoadFailedAlertAsync(projectFilePath);
+
+        return Result.Fail($"Failed to load project: '{projectFilePath}'")
+            .WithErrors(renameResult);
     }
 
     // Nothing is wrong with a project that another instance has open, so the previous-project setting stays.
-    private async Task<Result> RefuseOpenProjectAsync(string projectFilePath, ProjectLoadOrigin origin)
+    private async Task<Result> RefuseOpenProjectAsync(string projectFilePath, string projectName, ProjectLoadOrigin origin)
     {
         if (origin == ProjectLoadOrigin.PreviousProject)
         {
@@ -201,7 +240,6 @@ internal class ProjectLoader : IProjectLoader
             return Result.Ok();
         }
 
-        var projectName = Path.GetFileNameWithoutExtension(projectFilePath);
         var title = _stringLocalizer.GetString("ProjectAlreadyOpenAlert_Title");
         var message = _stringLocalizer.GetString("ProjectAlreadyOpenAlert_Message", projectName);
         await _dialogService.ShowAlertDialogAsync(title, message);
@@ -218,10 +256,8 @@ internal class ProjectLoader : IProjectLoader
 
     // Runs with the project's lock held. Returns true once the workspace has loaded, and false when the user declines
     // the upgrade.
-    private async Task<Result<bool>> LoadLockedProjectAsync(string projectFilePath)
+    private async Task<Result<bool>> LoadLockedProjectAsync(string projectFilePath, string projectName)
     {
-        var projectName = Path.GetFileNameWithoutExtension(projectFilePath);
-
         // Check the project's migration status
         var migrationResult = await _migrationService.CheckMigrationAsync(projectFilePath);
 
@@ -279,7 +315,7 @@ internal class ProjectLoader : IProjectLoader
         Result loadResult;
         try
         {
-            loadResult = await UpgradeAndLoadAsync(projectFilePath, migrationResult, userConfirmedUpgrade, isTrusted);
+            loadResult = await UpgradeAndLoadAsync(projectFilePath, projectName, migrationResult, userConfirmedUpgrade, isTrusted);
         }
         catch (Exception exception)
         {
@@ -316,10 +352,13 @@ internal class ProjectLoader : IProjectLoader
 
     // Runs once the current project has closed. Upgrades the new project if the user confirmed the upgrade, then loads
     // the project and shows the workspace.
-    private async Task<Result> UpgradeAndLoadAsync(string projectFilePath, MigrationResult migrationResult, bool userConfirmedUpgrade, bool isTrusted)
+    private async Task<Result> UpgradeAndLoadAsync(
+        string projectFilePath,
+        string projectName,
+        MigrationResult migrationResult,
+        bool userConfirmedUpgrade,
+        bool isTrusted)
     {
-        var projectName = Path.GetFileNameWithoutExtension(projectFilePath);
-
         var upgradeFailed = false;
         if (userConfirmedUpgrade)
         {
@@ -402,11 +441,17 @@ internal class ProjectLoader : IProjectLoader
     // names this project, since the current project stays open.
     private void ForgetPreviousProject(string projectFilePath)
     {
-        var previousProject = _settingsService.Get(SettingCatalog.Project.PreviousProject);
-        if (string.Equals(previousProject, projectFilePath, PathComparison.Comparison))
+        if (IsPreviousProject(projectFilePath))
         {
             _settingsService.Set(SettingCatalog.Project.PreviousProject, string.Empty);
         }
+    }
+
+    private bool IsPreviousProject(string projectFilePath)
+    {
+        var previousProject = _settingsService.Get(SettingCatalog.Project.PreviousProject);
+
+        return string.Equals(previousProject, projectFilePath, PathComparison.Comparison);
     }
 
     // Returns true when the user trusts the project, asking first when the project is untrusted. A project opened in

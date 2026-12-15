@@ -158,14 +158,28 @@ internal sealed class ProjectLoadReporter : IProjectLoadReporter
 
     public async Task WriteRefusedLoadReportAsync(string projectFilePath, MigrationResult migrationResult, bool userCancelledUpgrade)
     {
-        // A separate reporter records the refused load, so this reporter keeps the state of the current project's
-        // load.
-        var refusedLoadReporter = new ProjectLoadReporter(_reportWriter, _logger, _localizerService, _projectDataFolderService);
-        refusedLoadReporter.BeginLoad(projectFilePath);
+        var refusedLoadReporter = BeginRefusedLoad(projectFilePath);
         refusedLoadReporter.RecordMigrationResult(migrationResult, userConfirmedUpgrade: false, userCancelledUpgrade);
         refusedLoadReporter.RecordLoadOutcome(loadSucceeded: false, loadResult: null);
 
         await refusedLoadReporter.FlushAsync();
+    }
+
+    public async Task WriteRefusedLoadReportAsync(string projectFilePath, Result failure)
+    {
+        var refusedLoadReporter = BeginRefusedLoad(projectFilePath);
+        refusedLoadReporter.RecordLoadOutcome(loadSucceeded: false, failure);
+
+        await refusedLoadReporter.FlushAsync();
+    }
+
+    // Uses a separate reporter for the refused load, to avoid overwriting the state of the current project's load.
+    private ProjectLoadReporter BeginRefusedLoad(string projectFilePath)
+    {
+        var refusedLoadReporter = new ProjectLoadReporter(_reportWriter, _logger, _localizerService, _projectDataFolderService);
+        refusedLoadReporter.BeginLoad(projectFilePath);
+
+        return refusedLoadReporter;
     }
 
     private ReportDocument BuildReport()
@@ -213,8 +227,11 @@ internal sealed class ProjectLoadReporter : IProjectLoadReporter
     {
         var items = new List<ReportItem>();
 
-        var projectName = Path.GetFileNameWithoutExtension(_projectFilePath);
-        items.Add(CreateFact("Report_ProjectLoad_Fact_Project", projectName));
+        var nameResult = ProjectFileHelper.GetProjectName(_projectFilePath);
+        if (nameResult.IsSuccess)
+        {
+            items.Add(CreateFact("Report_ProjectLoad_Fact_Project", nameResult.Value));
+        }
 
         if (_packageReport is PackageDiscoveryReport packageReport)
         {
@@ -295,21 +312,13 @@ internal sealed class ProjectLoadReporter : IProjectLoadReporter
     {
         var items = new List<ReportItem>();
 
-        if (_migrationResult is null)
+        var loadFailed = _loadCompletedAt is not null
+            && !_loadSucceeded;
+        if (loadFailed
+            && _migrationResult is null)
         {
-            // Migration is recorded on every path that reaches loading, so its absence only says
-            // something when the load finished without succeeding.
-            if (_loadCompletedAt is null
-                || _loadSucceeded)
-            {
-                return null;
-            }
-
+            // The load failed before the migration finished.
             items.Add(ReportFinding.Create(_localizerService, ReportFindingCatalog.Project.MigrationNotReached));
-
-            var loadTitle = _localizerService.GetString("Report_ProjectLoad_Section_Load");
-
-            return new ReportSection(loadTitle, ReportSectionKind.Findings, ReportSeverity.Error, items);
         }
 
         if (_userCancelledUpgrade)
@@ -317,7 +326,8 @@ internal sealed class ProjectLoadReporter : IProjectLoadReporter
             items.Add(ReportFinding.Create(_localizerService, ReportFindingCatalog.Project.UpgradeCancelled));
         }
 
-        if (_migrationResult.OperationResult.IsFailure)
+        if (_migrationResult is not null
+            && _migrationResult.OperationResult.IsFailure)
         {
             items.Add(CreateResultItem(ReportFindingCatalog.Project.MigrationFailed, _migrationResult.OperationResult));
         }
@@ -333,9 +343,10 @@ internal sealed class ProjectLoadReporter : IProjectLoadReporter
             items.Add(CreateDependencyInstallItem(_dependencyInstallFailure));
         }
 
-        if (_loadResult is { IsFailure: true } loadResult)
+        if (_loadResult is not null
+            && _loadResult.IsFailure)
         {
-            items.Add(CreateResultItem(ReportFindingCatalog.Project.LoadFailed, loadResult));
+            items.Add(CreateResultItem(ReportFindingCatalog.Project.LoadFailed, _loadResult));
         }
 
         if (items.Count == 0)

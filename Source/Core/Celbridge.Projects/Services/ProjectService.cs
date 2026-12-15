@@ -77,7 +77,7 @@ internal class ProjectService : IProjectService
         // The data folder belongs to the project folder, so a rename in place keeps it.
         CurrentProject = new Project(
             newProjectFilePath,
-            Path.GetFileNameWithoutExtension(newKey),
+            project.ProjectName,
             project.ProjectFolderPath,
             project.ProjectDataFolderPath,
             project.Config,
@@ -92,23 +92,6 @@ internal class ProjectService : IProjectService
         ReplaceRecentProject(project.ProjectFilePath, newProjectFilePath);
     }
 
-    // Rewrites the renamed project's recent-projects entry in place, so the list keeps its position
-    // rather than gaining a dead entry beside a new one.
-    private void ReplaceRecentProject(string oldProjectFilePath, string newProjectFilePath)
-    {
-        var storedProjects = _settingsService.Get(SettingCatalog.Project.RecentProjects);
-        var recentProjects = new List<string>(storedProjects);
-
-        var index = recentProjects.IndexOf(oldProjectFilePath);
-        if (index < 0)
-        {
-            return;
-        }
-
-        recentProjects[index] = newProjectFilePath;
-        _settingsService.Set(SettingCatalog.Project.RecentProjects, recentProjects);
-    }
-
     public Result ValidateNewProjectConfig(NewProjectConfig config)
     {
         if (config is null)
@@ -121,32 +104,28 @@ internal class ProjectService : IProjectService
             return Result.Fail("Project file path is empty.");
         }
 
-        var projectName = Path.GetFileName(config.ProjectFilePath);        
+        var nameResult = ProjectFileHelper.GetProjectName(config.ProjectFilePath);
+        if (nameResult.IsFailure)
+        {
+            return Result.Fail(nameResult);
+        }
+        var projectName = nameResult.Value;
+
         if (!ResourceKey.IsValidSegment(projectName))
         {
             return Result.Fail($"Project name is not valid: '{projectName}'");
         }
 
-        var extension = Path.GetExtension(projectName);
-        if (extension != ProjectConstants.ProjectFileExtension)
+        var projectFileName = Path.GetFileName(config.ProjectFilePath);
+        if (projectFileName != ProjectConstants.ProjectFileName)
         {
-            return Result.Fail($"Project file extension is not valid: '{projectName}'");
+            return Result.Fail($"Project file name is not valid: '{projectFileName}'");
         }
 
         return Result.Ok();
     }
 
-    public async Task<Result<IReadOnlyList<string>>> GetConflictingFileNamesAsync(NewProjectConfig config)
-    {
-        return await _projectTemplateService.GetConflictingFileNamesAsync(config.ProjectFilePath, config.Template);
-    }
-
-    public async Task<Result<IReadOnlyList<string>>> FindProjectFilesAsync(string folderPath)
-    {
-        return await ProjectFileHelper.FindProjectFilesAsync(folderPath, _fileSystem);
-    }
-
-    public async Task<Result> CreateProjectAsync(NewProjectConfig config, bool replaceExistingFiles = false)
+    public async Task<Result> CreateProjectAsync(NewProjectConfig config)
     {
         try
         {
@@ -154,7 +133,7 @@ internal class ProjectService : IProjectService
 
             // A folder contains at most one project file, and the data folder belongs to the folder.
             var projectFolderPath = ProjectFileHelper.GetProjectFolderPath(projectFilePath);
-            var projectFilesResult = await FindProjectFilesAsync(projectFolderPath);
+            var projectFilesResult = await ProjectFileHelper.FindProjectFilesAsync(projectFolderPath, _fileSystem);
             if (projectFilesResult.IsFailure)
             {
                 return Result.Fail($"Failed to create project: '{projectFilePath}'")
@@ -175,8 +154,7 @@ internal class ProjectService : IProjectService
                     .WithErrors(clearResult);
             }
 
-            var createResult = await _projectTemplateService.CreateFromTemplateAsync(
-                config.ProjectFilePath, config.Template, replaceExistingFiles);
+            var createResult = await _projectTemplateService.CreateFromTemplateAsync(projectFolderPath, config.Template);
             if (createResult.IsFailure)
             {
                 return Result.Fail($"Failed to create project: '{config.ProjectFilePath}'")
@@ -370,10 +348,37 @@ internal class ProjectService : IProjectService
                 continue;
             }
 
-            recentProjects.Add(new RecentProject(projectFilePath));
+            var nameResult = ProjectFileHelper.GetProjectName(projectFilePath);
+            if (nameResult.IsFailure)
+            {
+                continue;
+            }
+            var projectName = nameResult.Value;
+
+            var projectFolderPath = ProjectFileHelper.GetProjectFolderPath(projectFilePath);
+            var recentProject = new RecentProject(projectFilePath, projectFolderPath, projectName);
+            recentProjects.Add(recentProject);
         }
 
         return recentProjects;
+    }
+
+    public void ReplaceRecentProject(string oldProjectFilePath, string newProjectFilePath)
+    {
+        var storedProjects = _settingsService.Get(SettingCatalog.Project.RecentProjects);
+        var recentProjects = new List<string>(storedProjects);
+
+        // Remove any entry that already has the new path, so the list contains the project once.
+        recentProjects.RemoveAll(path => path == newProjectFilePath);
+
+        var index = recentProjects.IndexOf(oldProjectFilePath);
+        if (index < 0)
+        {
+            return;
+        }
+
+        recentProjects[index] = newProjectFilePath;
+        _settingsService.Set(SettingCatalog.Project.RecentProjects, recentProjects);
     }
 
     public void ClearRecentProjects()

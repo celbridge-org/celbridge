@@ -105,17 +105,6 @@ public class ProjectDataFolderServiceTests
     }
 
     [Test]
-    public void GetDataFolderPath_ProjectAtTheRootOfADrive_IsNamedByTheHashAlone()
-    {
-        var rootPath = Path.GetPathRoot(Path.GetFullPath(_testFolderPath))!;
-        var projectFilePath = Path.Combine(rootPath, "Acme.celbridge");
-
-        var folderName = Path.GetFileName(_service.GetDataFolderPath(projectFilePath));
-
-        folderName.Should().Be(HashFolderPath(rootPath));
-    }
-
-    [Test]
     public async Task EnsureDataFolderAsync_CreatesTheFolderWithAProjectJsonNamingTheProjectFolder()
     {
         var projectFilePath = CreateProjectFile("Acme.celbridge");

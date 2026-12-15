@@ -43,7 +43,6 @@ public sealed partial class HomeView : UserControl
             return;
         }
 
-        var projectFilePath = Path.Combine(recentProject.ProjectFolderPath, $"{recentProject.ProjectName}{ProjectConstants.ProjectFileExtension}");
-        await ViewModel.OpenProjectAsync(projectFilePath);
+        await ViewModel.OpenProjectAsync(recentProject.ProjectFilePath);
     }
 }

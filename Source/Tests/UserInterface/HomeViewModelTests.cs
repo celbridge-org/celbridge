@@ -16,10 +16,7 @@ namespace Celbridge.Tests.UserInterface;
 [TestFixture]
 public class HomeViewModelTests
 {
-    // RecentProject splits the path into a folder and a name and requires both, so the separators have to
-    // be the running platform's. These tests run on Linux in CI.
-    private static readonly string RecentProjectPath =
-        Path.Combine(Path.GetTempPath(), "Recent", "Recent.celbridge");
+    private const string RecentProjectPath = "/projects/Recent/project.celbridge";
 
     private IProjectService _projectService = null!;
 
@@ -28,7 +25,7 @@ public class HomeViewModelTests
     {
         _projectService = Substitute.For<IProjectService>();
         _projectService.GetRecentProjects(Arg.Any<bool>())
-            .Returns(new List<RecentProject> { new(RecentProjectPath) });
+            .Returns(new List<RecentProject> { new(RecentProjectPath, "/projects/Recent", "Recent") });
     }
 
     [Test]

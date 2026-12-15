@@ -8,7 +8,7 @@ namespace Celbridge.Projects;
 public interface IProject
 {
     /// <summary>
-    /// Returns the name of the project.
+    /// Returns the name of the project, which is the name of the project folder.
     /// </summary>
     string ProjectName { get; }
 

@@ -21,13 +21,6 @@ public sealed partial class NewProjectDialog : ContentDialog, INewProjectDialog
     public string ProjectFolderPlaceholderString => _stringLocalizer.GetString($"NewProjectDialog_ProjectFolderPlaceholder");
     public string ProjectFolderTooltipString => _stringLocalizer.GetString($"NewProjectDialog_ProjectFolderTooltip");
     public string BrowseFolderTooltipString => _stringLocalizer.GetString($"NewProjectDialog_BrowseFolderTooltip");
-    public string CreateSubfolderString => _stringLocalizer.GetString($"NewProjectDialog_CreateSubfolder");
-    public string CreateSubfolderTooltipString => _stringLocalizer.GetString($"NewProjectDialog_CreateSubfolderTooltip");
-    public string SaveLocationTooltipString => _stringLocalizer.GetString($"NewProjectDialog_SaveLocationTooltip");
-    public string InvalidProjectNameString => _stringLocalizer.GetString($"NewProjectDialog_InvalidProjectName");
-    public string InvalidFolderPathString => _stringLocalizer.GetString($"NewProjectDialog_InvalidFolderPath");
-    public string SubfolderAlreadyExistsString => _stringLocalizer.GetString($"NewProjectDialog_SubfolderAlreadyExists");
-    public string ProjectFileAlreadyExistsString => _stringLocalizer.GetString($"NewProjectDialog_ProjectFileAlreadyExists");
 
     public string GetLocalizedErrorMessage(string errorKey)
     {

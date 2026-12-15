@@ -19,24 +19,10 @@ public interface IProjectService
     Result ValidateNewProjectConfig(NewProjectConfig config);
 
     /// <summary>
-    /// Returns the names of the files the configured template writes that already exist in the
-    /// destination folder, sorted by name.
+    /// Creates a new project from the config's template. Fails without changing the project folder if it already
+    /// contains a project file, or anything with the same name as one of the template's files.
     /// </summary>
-    Task<Result<IReadOnlyList<string>>> GetConflictingFileNamesAsync(NewProjectConfig config);
-
-    /// <summary>
-    /// Returns the full paths of the project files directly in the folder, ordered by path. A missing folder
-    /// gives an empty list.
-    /// </summary>
-    Task<Result<IReadOnlyList<string>>> FindProjectFilesAsync(string folderPath);
-
-    /// <summary>
-    /// Create a new project file and database using the specified config information. Fails without
-    /// writing anything when the destination folder already contains a project file. Also fails when the
-    /// folder contains one of the files the template writes, unless replaceExistingFiles asks for those
-    /// files to be replaced.
-    /// </summary>
-    Task<Result> CreateProjectAsync(NewProjectConfig config, bool replaceExistingFiles = false);
+    Task<Result> CreateProjectAsync(NewProjectConfig config);
 
     /// <summary>
     /// Load the project file at the specified path.
@@ -84,10 +70,17 @@ public interface IProjectService
     void ClearCurrentProject();
 
     /// <summary>
-    /// Returns the recent projects that still exist on disk, most recently opened first. Excluding the
-    /// current project suits menus that list the open project separately.
+    /// Returns the recent projects that still exist on disk, most recently opened first. Leaves out a project at
+    /// the root of a drive or a network share, because that folder has no name. Excluding the current project suits
+    /// menus that list the open project separately.
     /// </summary>
     List<RecentProject> GetRecentProjects(bool excludeCurrentProject);
+
+    /// <summary>
+    /// Replaces the path of a project file in the recent projects list, and removes any other entry for the new path.
+    /// Does nothing when the list has no entry for the old path.
+    /// </summary>
+    void ReplaceRecentProject(string oldProjectFilePath, string newProjectFilePath);
 
     /// <summary>
     /// Clears the list of recently opened projects.

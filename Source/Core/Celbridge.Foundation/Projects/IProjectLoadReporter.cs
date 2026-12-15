@@ -78,4 +78,10 @@ public interface IProjectLoadReporter
     /// state and WrittenReport unchanged. Never throws.
     /// </summary>
     Task WriteRefusedLoadReportAsync(string projectFilePath, MigrationResult migrationResult, bool userCancelledUpgrade);
+
+    /// <summary>
+    /// Writes the report of a load that failed before the project's version was checked. Leaves the current load's
+    /// state and WrittenReport unchanged, because the current project stays open. Never throws.
+    /// </summary>
+    Task WriteRefusedLoadReportAsync(string projectFilePath, Result failure);
 }

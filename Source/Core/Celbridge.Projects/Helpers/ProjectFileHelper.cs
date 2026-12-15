@@ -2,7 +2,7 @@ namespace Celbridge.Projects;
 
 /// <summary>
 /// Recognizes project files, and finds the project files in a folder or on a command line. Also finds a project
-/// file's folder, and a second project file beside a project file.
+/// file's folder, and the project's name.
 /// </summary>
 public static class ProjectFileHelper
 {
@@ -25,6 +25,23 @@ public static class ProjectFileHelper
         var projectFolderPath = Path.GetDirectoryName(fullPath)!;
 
         return Path.TrimEndingDirectorySeparator(projectFolderPath);
+    }
+
+    /// <summary>
+    /// Returns the project's name, which is the name of the folder that contains the project file. Fails for a
+    /// project file at the root of a drive or a network share, because that folder has no name.
+    /// </summary>
+    public static Result<string> GetProjectName(string projectFilePath)
+    {
+        var projectFolderPath = GetProjectFolderPath(projectFilePath);
+
+        var projectName = Path.GetFileName(projectFolderPath);
+        if (string.IsNullOrEmpty(projectName))
+        {
+            return Result.Fail($"The project file's folder has no name: '{projectFolderPath}'");
+        }
+
+        return projectName;
     }
 
     /// <summary>
@@ -58,18 +75,6 @@ public static class ProjectFileHelper
             .ToList();
 
         return projectFilePaths.OkResult();
-    }
-
-    /// <summary>
-    /// Returns the first path in the list that names a project file other than the given one. Returns null if every
-    /// path names the given project file. File names match by the file system's rules for case.
-    /// </summary>
-    public static string? FindOtherProjectFile(string projectFilePath, IEnumerable<string> projectFilePaths)
-    {
-        var projectFileName = Path.GetFileName(projectFilePath);
-
-        return projectFilePaths.FirstOrDefault(path =>
-            !string.Equals(Path.GetFileName(path), projectFileName, PathComparison.Comparison));
     }
 
     /// <summary>

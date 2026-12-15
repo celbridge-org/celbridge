@@ -152,6 +152,25 @@ public class ProjectLoadReporterTests
     }
 
     [Test]
+    public async Task WriteRefusedLoadReportAsync_ALoadThatFailedBeforeTheVersionCheck_ReportsTheFailure()
+    {
+        var failure = Result.Fail("The project file could not be renamed");
+
+        await _reporter.WriteRefusedLoadReportAsync(_projectFilePath, failure);
+
+        _reporter.WrittenReport.Should().BeNull();
+
+        var reportsFolderPath = Path.Combine(_dataFolderPath, "logs", "reports");
+        var reportPath = Directory.GetFiles(reportsFolderPath).Single();
+        var reportText = await File.ReadAllTextAsync(reportPath);
+        reportText.Should().Contain("The project file could not be renamed");
+
+        using var report = JsonDocument.Parse(reportText);
+        GetSectionCodes(report, "Load")
+            .Should().Contain(ReportFindingCatalog.Project.LoadFailed.Code);
+    }
+
+    [Test]
     public async Task FlushAsync_WithoutBeginLoad_ReturnsNullAndWritesNothing()
     {
         // Without a project context, there is nothing to write and the path

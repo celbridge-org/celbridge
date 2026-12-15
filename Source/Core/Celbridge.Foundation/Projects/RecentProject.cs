@@ -1,34 +1,10 @@
 namespace Celbridge.Projects;
 
 /// <summary>
-/// An entry in the recently used projects list.
+/// An entry in the recently used projects list. ProjectFilePath is the full path of the project file, and
+/// ProjectFolderPath is the folder that contains the file. ProjectName is the name of that folder.
 /// </summary>
-public record RecentProject
-{
-    /// <summary>
-    /// Full path to the project file.
-    /// </summary>
-    public string ProjectFilePath { get; }
-
-    /// <summary>
-    /// Path to the folder containing the project file.
-    /// </summary>
-    public string ProjectFolderPath { get; }
-
-    /// <summary>
-    /// Project name (filename without extension).
-    /// </summary>
-    public string ProjectName { get; }
-
-    public RecentProject(string projectFilePath)
-    {
-        Guard.IsNotNullOrEmpty(projectFilePath);
-
-        ProjectFilePath = projectFilePath;
-        ProjectFolderPath = Path.GetDirectoryName(projectFilePath) ?? string.Empty;
-        ProjectName = Path.GetFileNameWithoutExtension(projectFilePath);
-
-        Guard.IsNotNullOrEmpty(ProjectFolderPath);
-        Guard.IsNotNullOrEmpty(ProjectName);
-    }
-}
+public record RecentProject(
+    string ProjectFilePath,
+    string ProjectFolderPath,
+    string ProjectName);
