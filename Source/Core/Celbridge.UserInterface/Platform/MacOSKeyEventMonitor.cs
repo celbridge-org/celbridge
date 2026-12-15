@@ -73,6 +73,16 @@ internal static class MacOSKeyEventMonitor
         // Runs on the main thread during event dispatch. Never let an exception cross back into AppKit.
         try
         {
+            var keyCode = SendMessageReturnNuint(nsEvent, GetSelector("keyCode")) & 0xFFFF;
+            var modifierFlags = SendMessageReturnNuint(nsEvent, GetSelector("modifierFlags"));
+
+            // A system process runs each file picker. The process passes the Command chords it doesn't handle back
+            // to the application. Those chords belong to the picker, not to the window behind it.
+            if (!MacOSWindowInterop.IsAppWindowKey())
+            {
+                return TryPerformPanelEditChord(nsEvent, keyCode, modifierFlags) ? IntPtr.Zero : nsEvent;
+            }
+
             // When Uno dismisses a menu, managed focus stays on the menu's item until the reconcile queued at
             // close moves it. A key pressed before then would activate that item, so focus is reconciled before
             // the key is dispatched.
@@ -80,9 +90,6 @@ internal static class MacOSKeyEventMonitor
             {
                 _focusReconciler?.Reconcile();
             }
-
-            var keyCode = SendMessageReturnNuint(nsEvent, GetSelector("keyCode")) & 0xFFFF;
-            var modifierFlags = SendMessageReturnNuint(nsEvent, GetSelector("modifierFlags"));
 
             bool isTab = keyCode == TabKeyCode;
             bool isCommand = (modifierFlags & MacOSKeyboardModifiers.CommandFlag) != 0;
@@ -222,18 +229,34 @@ internal static class MacOSKeyEventMonitor
     {
         var shortcutCharacter = ResolveShortcutCharacter(nsEvent, keyCode);
 
-        var editIntent = ResolveEditIntent(shortcutCharacter, modifierFlags);
-        if (editIntent is null)
+        var editShortcut = ResolveEditShortcut(shortcutCharacter, modifierFlags);
+        if (editShortcut is null)
         {
             return false;
         }
 
         return EditVerbRouter.Perform(
-            editIntent.Value,
+            editShortcut.Intent,
             _focusService,
             _textControlEditing,
             _commandService,
             IsDialogOpen()) != EditRouting.ResponderChain;
+    }
+
+    // Sends the standard action of an edit chord to the native panel that has the keyboard. The Edit menu can't
+    // do this, because AppKit disables its items while a modal panel is open. Returns true if the panel took the
+    // action.
+    private static bool TryPerformPanelEditChord(IntPtr nsEvent, ulong keyCode, ulong modifierFlags)
+    {
+        var shortcutCharacter = ResolveShortcutCharacter(nsEvent, keyCode);
+
+        var editShortcut = ResolveEditShortcut(shortcutCharacter, modifierFlags);
+        if (editShortcut is null)
+        {
+            return false;
+        }
+
+        return MacOSMenuInterop.SendActionToResponderChain(editShortcut.SelectorName);
     }
 
     // Whether a modal dialog holds the keyboard. Acquired here rather than injected at Start, so the
@@ -243,8 +266,8 @@ internal static class MacOSKeyEventMonitor
         return ServiceLocator.AcquireService<IDialogService>().IsDialogOpen;
     }
 
-    // The edit verb a Command chord names, or null for a chord naming none.
-    private static EditIntent? ResolveEditIntent(char? shortcutCharacter, ulong modifierFlags)
+    // Returns the edit shortcut for a Command chord, or null if the chord has none.
+    private static MacOSEditShortcut? ResolveEditShortcut(char? shortcutCharacter, ulong modifierFlags)
     {
         if (!IsPlainCommandChord(modifierFlags))
         {
@@ -253,7 +276,7 @@ internal static class MacOSKeyEventMonitor
 
         var shift = (modifierFlags & MacOSKeyboardModifiers.ShiftFlag) != 0;
 
-        return MacOSEditShortcuts.ResolveIntent(shortcutCharacter, shift);
+        return MacOSEditShortcuts.Resolve(shortcutCharacter, shift);
     }
 
     // Offers the chord to the menubar. Returns whether a menu item claimed and ran it.
