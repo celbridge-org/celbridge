@@ -133,7 +133,8 @@ internal sealed class SkiaWebViewPlatform : IWebViewPlatform
                 this,
                 _macOSWebViewLogger,
                 _automationService,
-                _messengerService);
+                _messengerService,
+                _userInterfaceService.UserInterfaceTheme);
         }
 
         return new SkiaWebView(control, this, _skiaWebViewLogger, _automationService, _messengerService);

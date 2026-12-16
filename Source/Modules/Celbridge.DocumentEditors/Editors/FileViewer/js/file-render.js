@@ -4,6 +4,7 @@
 // The extension sets below must match the file types in fileviewer.editor.toml. A contract test compares the two lists.
 
 import { t } from '/assets/celbridge-client/localization.js';
+import { isMacOS } from '/assets/celbridge-client/platform.js';
 
 const IMAGE_EXTENSIONS = new Set([
     '.apng', '.avif', '.bmp', '.gif', '.heic', '.heif', '.ico', '.jfif', '.jpeg', '.jpg', '.jxl', '.png', '.svg',
@@ -74,8 +75,40 @@ function createPdf(fileName, url) {
     element.className = 'file-pdf';
     element.title = fileName;
     element.src = url;
+    element.addEventListener('load', () => matchPdfColorScheme(element));
 
     return element;
+}
+
+// THIRDPARTY-BUG: WebKit draws the space around a framed PDF's pages in white, even in a dark page. WebKit makes a
+// document for the frame, with the PDF in an embed element. The color of the space comes from that document's color
+// scheme, and WebKit reads the scheme only when the embed is first displayed. This function gives the document the
+// page's color scheme, then hides the embed and shows it again. The PDF reloads at its first page. Keep the same embed,
+// because a PDF in a replacement embed ignores Select All and the other edit commands.
+function matchPdfColorScheme(frame) {
+    if (!isMacOS()) {
+        return;
+    }
+
+    const pdfDocument = frame.contentDocument;
+    const embed = pdfDocument?.querySelector('embed');
+    if (!embed) {
+        return;
+    }
+
+    const root = pdfDocument.documentElement;
+    const pdfScheme = root.style.colorScheme || 'light';
+    const pageScheme = getComputedStyle(frame).colorScheme;
+    if (pdfScheme === pageScheme) {
+        return;
+    }
+
+    root.style.colorScheme = pageScheme;
+
+    embed.style.display = 'none';
+    // Reading the embed's size makes WebKit apply the hidden state before the next line shows the embed.
+    embed.getBoundingClientRect();
+    embed.style.display = '';
 }
 
 function createSpecimen(fileName, family) {
@@ -158,5 +191,17 @@ export async function renderFile(container, fileName, url) {
         container.appendChild(createPdf(fileName, url));
     } else {
         container.appendChild(createMessage());
+    }
+}
+
+/**
+ * Redraws the PDF in the container to match the page's color scheme. Does nothing when the container shows another
+ * type of file. Call this function after the page's color scheme changes.
+ * @param {HTMLElement} container - the container that renderFile draws into
+ */
+export function updatePdfColorScheme(container) {
+    const frame = container.querySelector('.file-pdf');
+    if (frame) {
+        matchPdfColorScheme(frame);
     }
 }

@@ -5,13 +5,16 @@
 
 import celbridge from '/assets/celbridge-client/celbridge.js';
 import { ContentLoadedReason, projectUrl } from '/assets/celbridge-client/api/document-api.js';
-import { renderFile } from './file-render.js';
+import { renderFile, updatePdfColorScheme } from './file-render.js';
 
 const client = celbridge;
+const container = document.getElementById('file-viewer-container');
 
 function applyTheme(theme) {
     const isDark = theme === 'Dark';
     document.body.className = isDark ? 'theme-dark' : 'theme-light';
+
+    updatePdfColorScheme(container);
 }
 
 client.appState.onChanged((appState) => {
@@ -28,7 +31,6 @@ function buildResourceUrl(resourceKey) {
 }
 
 function showFile(metadata) {
-    const container = document.getElementById('file-viewer-container');
     renderFile(container, metadata.fileName || '', buildResourceUrl(metadata.resourceKey));
 }
 

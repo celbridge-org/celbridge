@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setStrings } from '/assets/celbridge-client/localization.js';
 import strings from '../localization/en.json';
-import { renderFile } from '../js/file-render.js';
+import { renderFile, updatePdfColorScheme } from '../js/file-render.js';
 
 // The tests read the text a reader sees, so the page gets the editor's own strings.
 setStrings(strings);
@@ -149,5 +149,98 @@ describe('a font', () => {
 
         expect(document.fonts.delete).toHaveBeenCalledWith(faces[0]);
         expect(document.fonts.add).toHaveBeenLastCalledWith(faces[1]);
+    });
+});
+
+describe('the color scheme of a PDF', () => {
+    afterEach(() => {
+        document.documentElement.style.colorScheme = '';
+    });
+
+    function setPlatform(platform) {
+        vi.stubGlobal('navigator', { platform });
+    }
+
+    function setPageScheme(scheme) {
+        document.documentElement.style.colorScheme = scheme;
+    }
+
+    // Shows a PDF in the container. WebKit makes a document for a PDF's frame, with the PDF in an embed element. jsdom
+    // makes no such document, so this function builds one and then sends the frame's load event.
+    async function showPdf() {
+        await renderFile(container, 'manual.pdf', FILE_URL);
+
+        const frame = container.firstElementChild;
+        const pdfDocument = document.implementation.createHTMLDocument();
+        pdfDocument.body.innerHTML = '<embed type="application/pdf">';
+        Object.defineProperty(frame, 'contentDocument', { value: pdfDocument });
+        const embed = pdfDocument.querySelector('embed');
+
+        const styleChanges = [];
+        const observer = new MutationObserver(changes => styleChanges.push(...changes));
+        observer.observe(embed, { attributes: true, attributeFilter: ['style'] });
+        frame.dispatchEvent(new Event('load'));
+
+        return {
+            scheme: () => pdfDocument.documentElement.style.colorScheme,
+            isOriginalEmbedShown: () => pdfDocument.querySelector('embed') === embed && embed.style.display === '',
+            // Returns true if the embed was hidden and shown again since the last call.
+            wasRedisplayed: () => {
+                const changes = [...styleChanges.splice(0), ...observer.takeRecords()];
+                return changes.length > 0;
+            }
+        };
+    }
+
+    it('becomes dark when the PDF loads in a dark page', async () => {
+        setPlatform('MacIntel');
+        setPageScheme('dark');
+
+        const pdf = await showPdf();
+
+        expect(pdf.scheme()).toBe('dark');
+        expect(pdf.wasRedisplayed()).toBe(true);
+        expect(pdf.isOriginalEmbedShown()).toBe(true);
+    });
+
+    it('follows the page when the page changes scheme', async () => {
+        setPlatform('MacIntel');
+        setPageScheme('dark');
+        const pdf = await showPdf();
+        pdf.wasRedisplayed();
+
+        setPageScheme('light');
+        updatePdfColorScheme(container);
+
+        expect(pdf.scheme()).toBe('light');
+        expect(pdf.wasRedisplayed()).toBe(true);
+        expect(pdf.isOriginalEmbedShown()).toBe(true);
+    });
+
+    it('leaves the PDF alone when it already has the page\'s scheme', async () => {
+        setPlatform('MacIntel');
+        setPageScheme('light');
+        const pdf = await showPdf();
+
+        updatePdfColorScheme(container);
+
+        expect(pdf.wasRedisplayed()).toBe(false);
+    });
+
+    it('is left to the web view on Windows', async () => {
+        setPlatform('Win32');
+        setPageScheme('dark');
+
+        const pdf = await showPdf();
+
+        expect(pdf.wasRedisplayed()).toBe(false);
+    });
+
+    it('has nothing to change when another type of file is on show', async () => {
+        setPlatform('MacIntel');
+        setPageScheme('dark');
+        await renderFile(container, 'photo.png', FILE_URL);
+
+        expect(() => updatePdfColorScheme(container)).not.toThrow();
     });
 });
