@@ -5,6 +5,7 @@ using System.Text.Json;
 using Celbridge.Automation;
 using Celbridge.Logging;
 using Celbridge.Messaging;
+using Celbridge.UserInterface;
 using Microsoft.Web.WebView2.Core;
 
 namespace Celbridge.WebHost.Platform;
@@ -32,7 +33,8 @@ internal sealed class WindowsWebView : WebViewBase
         WindowsWebViewPlatform platform,
         ILogger logger,
         IAutomationService automationService,
-        IMessengerService messengerService)
+        IMessengerService messengerService,
+        UserInterfaceTheme theme)
         : base(control, platform, logger, automationService, messengerService)
     {
         // On this head, an ordinary key raises the control's own key events only when it went to the host instead of
@@ -45,6 +47,33 @@ internal sealed class WindowsWebView : WebViewBase
         LiveCoreWebView2.WindowCloseRequested += CoreWebView2_WindowCloseRequested;
         LiveCoreWebView2.FaviconChanged += CoreWebView2_FaviconChanged;
         NavigationCompleted += WindowsWebView_NavigationCompleted;
+
+        ApplyTheme(theme);
+        messengerService.Register<ThemeChangedMessage>(this, OnThemeChanged);
+    }
+
+    private void OnThemeChanged(object recipient, ThemeChangedMessage message)
+    {
+        ApplyTheme(message.Theme);
+    }
+
+    // WebView2's PDF viewer and menus take their colors from the profile's color scheme, and a page's
+    // prefers-color-scheme media query matches it. By default the scheme follows the Windows theme, which can differ
+    // from the application's theme.
+    private void ApplyTheme(UserInterfaceTheme theme)
+    {
+        try
+        {
+            LiveCoreWebView2.Profile.PreferredColorScheme = theme == UserInterfaceTheme.Dark
+                ? CoreWebView2PreferredColorScheme.Dark
+                : CoreWebView2PreferredColorScheme.Light;
+        }
+        catch (Exception ex)
+        {
+            // Setting the scheme can fail when WebView2's browser process has crashed. An exception leaving this
+            // method would stop the theme change from reaching the rest of the application.
+            Logger.LogWarning(ex, "Failed to apply the {Theme} theme to the web view for {Resource}", theme, Resource);
+        }
     }
 
     private void CoreWebView2_FaviconChanged(CoreWebView2 sender, object args)

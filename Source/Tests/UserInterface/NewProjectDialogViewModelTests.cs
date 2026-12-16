@@ -7,7 +7,9 @@ using Celbridge.UserInterface.ViewModels;
 namespace Celbridge.Tests.UserInterface;
 
 /// <summary>
-/// Tests that New Project puts a project in a new folder, and refuses the name of an existing folder.
+/// Tests that New Project puts a project in a new folder, and refuses the name of an existing folder. Also tests the
+/// button for choosing the location. The button stays enabled while the folder picker is open, because a disabled
+/// button loses keyboard focus.
 /// </summary>
 [TestFixture]
 public class NewProjectDialogViewModelTests
@@ -15,6 +17,7 @@ public class NewProjectDialogViewModelTests
     private const int ValidationTimeoutMilliseconds = 5000;
 
     private string _folderPath = null!;
+    private IFilePickerService _filePickerService = null!;
     private NewProjectDialogViewModel _viewModel = null!;
 
     [SetUp]
@@ -41,10 +44,12 @@ public class NewProjectDialogViewModelTests
         var templateService = Substitute.For<IProjectTemplateService>();
         templateService.GetDefaultTemplate().Returns(template);
 
+        _filePickerService = Substitute.For<IFilePickerService>();
+
         _viewModel = new NewProjectDialogViewModel(
             Substitute.For<ISettingsService>(),
             projectService,
-            Substitute.For<IFilePickerService>(),
+            _filePickerService,
             templateService,
             TestFileSystem.CreateLocal());
     }
@@ -56,6 +61,26 @@ public class NewProjectDialogViewModelTests
         {
             Directory.Delete(_folderPath, recursive: true);
         }
+    }
+
+    [Test]
+    public async Task SelectFolder_StaysEnabledWhileThePickerIsOpen_AndIgnoresASecondPress()
+    {
+        var picker = new TaskCompletionSource<Result<string>>();
+        _filePickerService.PickSingleFolderAsync().Returns(picker.Task);
+
+        var firstPress = _viewModel.SelectFolderCommand.ExecuteAsync(null);
+        _viewModel.SelectFolderCommand.CanExecute(null).Should().BeTrue();
+
+        await _viewModel.SelectFolderCommand.ExecuteAsync(null);
+        await _filePickerService.Received(1).PickSingleFolderAsync();
+
+        picker.SetResult(Result<string>.Ok(_folderPath));
+        await firstPress;
+        _viewModel.DestFolderPath.Should().Be(_folderPath);
+
+        await _viewModel.SelectFolderCommand.ExecuteAsync(null);
+        await _filePickerService.Received(2).PickSingleFolderAsync();
     }
 
     [Test]

@@ -17,6 +17,8 @@ public partial class NewProjectDialogViewModel : ObservableObject
 
     private CancellationTokenSource? _validationCts;
 
+    private bool _isFolderPickerOpen;
+
     [ObservableProperty]
     private bool _isCreateButtonEnabled;
 
@@ -132,17 +134,32 @@ public partial class NewProjectDialogViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    // AllowConcurrentExecutions keeps the button enabled while the folder picker is open. A disabled button loses
+    // keyboard focus, and focus would then be on another control when the picker closes.
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task SelectFolderAsync()
     {
-        var pickResult = await _filePickerService.PickSingleFolderAsync();
-        if (pickResult.IsSuccess)
+        if (_isFolderPickerOpen)
         {
-            var folder = pickResult.Value;
-            if (await _fileSystem.GetKindAsync(folder) == StorageItemKind.Folder)
+            return;
+        }
+
+        _isFolderPickerOpen = true;
+        try
+        {
+            var pickResult = await _filePickerService.PickSingleFolderAsync();
+            if (pickResult.IsSuccess)
             {
-                DestFolderPath = pickResult.Value;
+                var folder = pickResult.Value;
+                if (await _fileSystem.GetKindAsync(folder) == StorageItemKind.Folder)
+                {
+                    DestFolderPath = folder;
+                }
             }
+        }
+        finally
+        {
+            _isFolderPickerOpen = false;
         }
     }
 
