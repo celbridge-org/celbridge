@@ -6,10 +6,14 @@ export default defineConfig({
         include: ['tests/**/*.test.js'],
         environment: 'jsdom',
         alias: {
-            // The localization module uses only a table of strings and the DOM, so jsdom runs the real module.
+            // These modules use only the DOM and the navigator, so jsdom runs the real modules.
             '/assets/celbridge-client/localization.js':
                 fileURLToPath(new URL(
                     '../../../../Core/Celbridge.WebHost/Web/celbridge-client/localization.js',
+                    import.meta.url)),
+            '/assets/celbridge-client/platform.js':
+                fileURLToPath(new URL(
+                    '../../../../Core/Celbridge.WebHost/Web/celbridge-client/platform.js',
                     import.meta.url))
         }
     }

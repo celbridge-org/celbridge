@@ -69,6 +69,10 @@ public static partial class MacOSWebViewInterop
     // The name Uno registers its WKScriptMessageHandler under, from uno_webview_register_message_handler.
     private const string UnoScriptMessageHandlerName = "unoWebView";
 
+    // The values of AppKit's NSAppearanceNameAqua and NSAppearanceNameDarkAqua.
+    private const string LightAppearanceName = "NSAppearanceNameAqua";
+    private const string DarkAppearanceName = "NSAppearanceNameDarkAqua";
+
     // NSBitmapImageFileTypePNG == 4.
     private const nint BitmapImageFileTypePng = 4;
 
@@ -622,6 +626,29 @@ public static partial class MacOSWebViewInterop
         }
 
         SendMessageVoidDouble(webView, pageZoomSelector, factor);
+
+        return true;
+    }
+
+    /// <summary>
+    /// Gives the web view the light or dark appearance of macOS, overriding the system's setting for this view. Returns
+    /// false when AppKit does not provide the appearance.
+    /// </summary>
+    public static bool SetAppearance(IntPtr webView, bool isDark)
+    {
+        if (webView == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        var name = isDark ? DarkAppearanceName : LightAppearanceName;
+        var appearance = SendMessage(GetClass("NSAppearance"), GetSelector("appearanceNamed:"), CreateNSString(name));
+        if (appearance == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        SendMessageVoid(webView, GetSelector("setAppearance:"), appearance);
 
         return true;
     }

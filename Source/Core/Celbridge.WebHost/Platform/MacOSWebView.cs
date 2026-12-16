@@ -2,6 +2,7 @@ using System.Text.Json;
 using Celbridge.Automation;
 using Celbridge.Logging;
 using Celbridge.Messaging;
+using Celbridge.UserInterface;
 using Celbridge.WebHost.Services;
 using Microsoft.Web.WebView2.Core;
 
@@ -65,6 +66,9 @@ public sealed class MacOSWebView : SkiaWebView
     // The native WKWebView, held from the moment it resolves. A held native view is pinned.
     private IntPtr _nativeHandle;
 
+    // The application's theme.
+    private UserInterfaceTheme _theme;
+
     // Receives the commits WebKit reports, once something observes them.
     private NavigationCommitted? _onNativeCommit;
 
@@ -87,10 +91,12 @@ public sealed class MacOSWebView : SkiaWebView
         SkiaWebViewPlatform platform,
         ILogger logger,
         IAutomationService automationService,
-        IMessengerService messengerService)
+        IMessengerService messengerService,
+        UserInterfaceTheme theme)
         : base(control, platform, logger, automationService, messengerService)
     {
         _platform = platform;
+        _theme = theme;
 
         if (nativeHandle != IntPtr.Zero)
         {
@@ -100,6 +106,8 @@ public sealed class MacOSWebView : SkiaWebView
         MacOSHostedViewOpacityRepair.RepairOnAttach(control);
 
         NavigationCompleted += MacOSWebView_NavigationCompleted;
+
+        messengerService.Register<ThemeChangedMessage>(this, OnThemeChanged);
 
         _ = KeepPageAwakeAsync(_keepAliveCancellation.Token);
     }
@@ -177,6 +185,31 @@ public sealed class MacOSWebView : SkiaWebView
     {
         _nativeHandle = nativeHandle;
         ViewsByNativeHandle[nativeHandle] = this;
+
+        ApplyTheme();
+    }
+
+    private void OnThemeChanged(object recipient, ThemeChangedMessage message)
+    {
+        _theme = message.Theme;
+
+        // The theme is applied to a native view when the view resolves, so an unresolved view needs nothing here.
+        if (_nativeHandle != IntPtr.Zero)
+        {
+            ApplyTheme();
+        }
+    }
+
+    // WebKit's PDF view and menus take their colors from the native view's appearance. A page's prefers-color-scheme
+    // media query matches the appearance too. By default the native view takes the system's appearance, which can
+    // differ from the application's theme.
+    private void ApplyTheme()
+    {
+        var isDark = _theme == UserInterfaceTheme.Dark;
+        if (!MacOSWebViewInterop.SetAppearance(_nativeHandle, isDark))
+        {
+            Logger.LogWarning("Failed to apply the {Theme} theme to the web view for {Resource}", _theme, Resource);
+        }
     }
 
     // Clicks, downloads and commits reach the view only after its native view resolves, so a failure to resolve is
