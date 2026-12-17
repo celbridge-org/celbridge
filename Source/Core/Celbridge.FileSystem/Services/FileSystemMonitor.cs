@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using ThreadingTimer = System.Threading.Timer;
 
 namespace Celbridge.FileSystem.Services;
 
@@ -16,7 +15,7 @@ public sealed class FileSystemMonitor : IFileSystemMonitor
     // debounce coalesces that burst into one settled-state notification. The
     // window also gives the writer time to release the handle before consumers
     // probe size or read content.
-    private const int ChangedDebounceMs = 75;
+    private static readonly TimeSpan ChangedDebounce = TimeSpan.FromMilliseconds(75);
 
     // The substrate watcher buffers events in non-paged pool until they are read. A tool that writes
     // thousands of files into the watched subtree in one burst (uv populating its per-project caches under
@@ -31,11 +30,11 @@ public sealed class FileSystemMonitor : IFileSystemMonitor
         // callback for the same path is running.
         public readonly Lock Lock = new();
 
-        public ThreadingTimer? Timer;
+        public ITimer? Timer;
 
-        // Environment.TickCount64 reading at which the burst is considered settled. Pushed out by each
-        // Changed event so a callback that fires against a stale deadline can wait out the remainder.
-        public long DeadlineMilliseconds;
+        // The time provider's timestamp of the latest Changed event for the path. A timer callback that fires less
+        // than one debounce window after this event waits out the rest of the window.
+        public long LastChangedTimestamp;
 
         // Set once the debounce has fired and the entry has left the dictionary, so an event that picked
         // this entry up beforehand starts a new burst instead of arming a timer nothing owns.
@@ -44,6 +43,7 @@ public sealed class FileSystemMonitor : IFileSystemMonitor
 
     private readonly ILogger<FileSystemMonitor> _logger;
     private readonly string _backingFolderPath;
+    private readonly TimeProvider _timeProvider;
 
     // Case-insensitive keying: a watcher event's leaf name echoes the casing the
     // mutating call used, not the canonical on-disk name, so two writers touching
@@ -59,9 +59,15 @@ public sealed class FileSystemMonitor : IFileSystemMonitor
     public event EventHandler? MonitoringDesynchronized;
 
     public FileSystemMonitor(ILogger<FileSystemMonitor> logger, string backingFolderPath)
+        : this(logger, backingFolderPath, TimeProvider.System)
+    {
+    }
+
+    internal FileSystemMonitor(ILogger<FileSystemMonitor> logger, string backingFolderPath, TimeProvider timeProvider)
     {
         _logger = logger;
         _backingFolderPath = backingFolderPath;
+        _timeProvider = timeProvider;
     }
 
     public Result Start()
@@ -178,19 +184,19 @@ public sealed class FileSystemMonitor : IFileSystemMonitor
                     continue;
                 }
 
-                entry.DeadlineMilliseconds = Environment.TickCount64 + ChangedDebounceMs;
+                entry.LastChangedTimestamp = _timeProvider.GetTimestamp();
 
                 if (entry.Timer is null)
                 {
-                    entry.Timer = new ThreadingTimer(
+                    entry.Timer = _timeProvider.CreateTimer(
                         callback: _ => OnChangedDebounceElapsed(fullPath, entry),
                         state: null,
-                        dueTime: ChangedDebounceMs,
-                        period: Timeout.Infinite);
+                        dueTime: ChangedDebounce,
+                        period: Timeout.InfiniteTimeSpan);
                 }
                 else
                 {
-                    entry.Timer.Change(ChangedDebounceMs, Timeout.Infinite);
+                    entry.Timer.Change(ChangedDebounce, Timeout.InfiniteTimeSpan);
                 }
 
                 return;
@@ -202,12 +208,12 @@ public sealed class FileSystemMonitor : IFileSystemMonitor
     {
         lock (entry.Lock)
         {
-            // A Changed event can push the deadline out after the timer fires but before this callback
-            // takes the lock. Serve out the remainder rather than raising mid-burst.
-            var remainingMilliseconds = entry.DeadlineMilliseconds - Environment.TickCount64;
-            if (remainingMilliseconds > 0)
+            // A Changed event can arrive after the timer fires and before this callback takes the lock. The
+            // callback then restarts the timer for the rest of the window, and raises nothing yet.
+            var remaining = ChangedDebounce - _timeProvider.GetElapsedTime(entry.LastChangedTimestamp);
+            if (remaining > TimeSpan.Zero)
             {
-                entry.Timer?.Change((int)remainingMilliseconds, Timeout.Infinite);
+                entry.Timer?.Change(remaining, Timeout.InfiniteTimeSpan);
                 return;
             }
 
