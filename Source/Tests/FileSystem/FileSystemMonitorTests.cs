@@ -1,4 +1,5 @@
 using Celbridge.FileSystem.Services;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Celbridge.Tests.FileSystem;
 
@@ -29,7 +30,12 @@ public class FileSystemMonitorTests
 
     private FileSystemMonitor CreateMonitor(string backingFolderPath)
     {
-        return new FileSystemMonitor(Substitute.For<ILogger<FileSystemMonitor>>(), backingFolderPath);
+        return CreateMonitor(backingFolderPath, TimeProvider.System);
+    }
+
+    private FileSystemMonitor CreateMonitor(string backingFolderPath, TimeProvider timeProvider)
+    {
+        return new FileSystemMonitor(Substitute.For<ILogger<FileSystemMonitor>>(), backingFolderPath, timeProvider);
     }
 
     [Test]
@@ -110,30 +116,43 @@ public class FileSystemMonitorTests
     [Test]
     public async Task FileSystemChanged_RaisesNoEvents_AfterDispose()
     {
-        var monitor = CreateMonitor(_tempFolder);
+        const int FileCount = 5;
+        var lastFileName = $"file{FileCount - 1}.txt";
+        var timeProvider = new FakeTimeProvider();
+        var monitor = CreateMonitor(_tempFolder, timeProvider);
+        var lastFileCreated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var disposed = false;
         var eventsAfterDispose = 0;
-        monitor.FileSystemChanged += (_, _) =>
+        monitor.FileSystemChanged += (_, monitorEvent) =>
         {
             if (Volatile.Read(ref disposed))
             {
                 Interlocked.Increment(ref eventsAfterDispose);
             }
+            else if (monitorEvent.Kind == FileSystemMonitorEventKind.Created
+                && Path.GetFileName(monitorEvent.Path) == lastFileName)
+            {
+                lastFileCreated.TrySetResult();
+            }
         };
         monitor.Start().IsSuccess.Should().BeTrue();
 
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < FileCount; i++)
         {
             await File.WriteAllTextAsync(Path.Combine(_tempFolder, $"file{i}.txt"), "x");
         }
+
+        // The watcher reports the events in order, and the monitor raises each Created event as soon as it arrives.
+        // Once the last file's Created event reaches the handler, no other event is on its way to the handler. The
+        // Changed events wait for the fake clock to move.
+        await lastFileCreated.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         // The flag is set after Dispose returns, so the test counts only the events raised once the monitor is disposed.
         monitor.Dispose();
         Volatile.Write(ref disposed, true);
 
-        // Wait beyond the 75ms Changed-debounce window; the disposed-state guards
-        // must drop any watcher callback still in flight.
-        await Task.Delay(200);
+        // Moving the fake clock past the 75 ms debounce window fires the timer of each Changed event still waiting.
+        timeProvider.Advance(TimeSpan.FromSeconds(1));
 
         eventsAfterDispose.Should().Be(0);
     }
