@@ -10,7 +10,7 @@
 import celbridge from '/assets/celbridge-client/celbridge.js';
 import { t } from '/assets/celbridge-client/localization.js';
 import { isMacOS, isWindows } from '/assets/celbridge-client/platform.js';
-import { semanticTokenLegend } from './editor-themes.js';
+import { semanticTokenLegend } from '/assets/celbridge-client/ui/monaco-themes.js';
 import { LanguageChannel, LanguageClient } from './language-client.js';
 import { getLanguageForFile } from './language-mapper.js';
 import * as convert from './lsp-convert.js';

@@ -117,6 +117,11 @@ public class ClientApiSurfaceTests
             "resolveIconClass",
             "toIconClass"
         },
+        ["ui/monaco.js"] = new[]
+        {
+            "attachMonacoEditor",
+            "loadMonaco"
+        },
         ["ui/section-switcher.js"] = new[]
         {
             "attachSectionSwitcher"

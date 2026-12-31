@@ -10,7 +10,7 @@
 * text=auto eol=lf
 
 # Treat tracked vendored / minified web assets as opaque bytes; do not normalise.
-Source/Modules/Celbridge.DocumentEditors/Editors/CodeEditor/min/** binary
+Source/Core/Celbridge.WebHost/Web/monaco/** binary
 Source/Modules/Celbridge.DocumentEditors/Editors/CodeEditor/markdown-preview/lib/** binary
 Source/Modules/Celbridge.DocumentEditors/Editors/Notes/lib/** binary
 Source/Workspace/Celbridge.Console/Web/Terminal/lib/** binary

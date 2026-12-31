@@ -1,5 +1,5 @@
 // Owns the Monaco editor instance and its direct behaviour: lifecycle,
-// theming, line-endings, content/scroll change listeners, navigation buffering,
+// line-endings, content/scroll change listeners, navigation buffering,
 // host-driven editor operations (insertText, navigate, scroll), and the
 // external-reload state capture/restore flow.
 //
@@ -9,27 +9,22 @@
 import celbridge from '/assets/celbridge-client/celbridge.js';
 import { ContentLoadedReason } from '/assets/celbridge-client/api/document-api.js';
 import { isWindows } from '/assets/celbridge-client/platform.js';
-import { defineEditorThemes, getEditorThemeName } from './editor-themes.js';
+import { attachMonacoEditor } from '/assets/celbridge-client/ui/monaco.js';
 import { log } from './logger.js';
 
 // The smallest width and height, in pixels, at which the editor counts as laid out. Monaco lays out a
 // collapsed editor at 5 by 5.
 const minimumScrollableSize = 20;
 
-// The schemes of the links the host opens. The host opens a web address in the system's browser, and a mail
-// address in the system's mail app.
-const hostLinkSchemes = ['http', 'https', 'mailto'];
-
 export class EditorController {
     #editor = null;
     #containerElement = null;
     #isInitialized = false;
     #isReloadingExternally = false;
-    #readOnly = false;
+    // The editor's connection to the host's edit verbs.
+    #hostVerbs = null;
     // The view mode has hidden the editor behind the preview, so nothing here is the user's edit target.
     #isHidden = false;
-    // The ranges the last getSelectedText read, so the cut that follows clears exactly those.
-    #copiedRanges = null;
     #pendingNavigation = null;
     // The model's alternative version id when the buffer last matched the file. Undo back to that text
     // returns to the same id, so the buffer counts as saved again.
@@ -40,13 +35,15 @@ export class EditorController {
     // A restored scroll percentage waiting for the editor's first real layout, or null.
     #pendingScrollPercentage = null;
 
-    create(containerElement) {
+    /**
+     * Creates the editor in a container.
+     * @param {HTMLElement} containerElement
+     * @param {Object} [options]
+     * @param {Function} [options.beginFind] - Opens the preview's find bar and returns true, or returns false
+     *   when the editor's own find should open.
+     */
+    create(containerElement, { beginFind } = {}) {
         this.#containerElement = containerElement;
-
-        // With fixedOverflowWidgets on, Monaco hosts its context menu in this container, outside the
-        // .monaco-editor element. Monaco sets the theme's color variables on .monaco-editor and on every
-        // .monaco-component element. So this class gives the menu its background, border and shadow.
-        containerElement.classList.add('monaco-component');
 
         this.#editor = monaco.editor.create(containerElement, {
             language: 'plaintext',
@@ -68,17 +65,17 @@ export class EditorController {
             queueMicrotask(() => editor.updateOptions({ readOnly: true }));
         });
 
-        // Monaco opens a link with window.open, and the page's WebView declines every new window.
-        monaco.editor.registerLinkOpener({
-            open: (uri) => this.#openLink(uri)
-        });
-
         this.#attachModel();
         this.#setupScrollListener();
         this.#setupPendingScrollListener();
-        this.#setupThemeListener();
-        this.#setupPageZoomListener();
-        this.#setupSelectionListener();
+        this.#logCaretChanges();
+
+        // The editor takes the host's edit verbs once the document has loaded, except while the preview hides the
+        // editor.
+        this.#hostVerbs = attachMonacoEditor(this.#editor, {
+            isActive: () => this.#isInitialized && !this.#isHidden,
+            beginFind
+        });
     }
 
     getValue() {
@@ -106,7 +103,7 @@ export class EditorController {
      */
     setHidden(hidden) {
         this.#isHidden = hidden === true;
-        this.#notifyEditAvailability();
+        this.#reportEditAvailability();
     }
 
     /**
@@ -131,7 +128,7 @@ export class EditorController {
      * into the preview iframe raises no event in this document, so the preview reports it.
      */
     refreshEditAvailability() {
-        this.#notifyEditAvailability();
+        this.#reportEditAvailability();
     }
 
     setLanguage(language) {
@@ -141,45 +138,7 @@ export class EditorController {
     }
 
     insertText(text) {
-        if (!this.#editor) {
-            return;
-        }
-
-        // The host clears a cut by inserting empty text, which removes what getSelectedText recorded.
-        const clearing = text.length === 0;
-        const targets = (clearing ? this.#copiedRanges : null)
-            ?? this.#editor.getSelections()
-            ?? [];
-
-        this.#copiedRanges = null;
-
-        // One clipboard line per cursor when the counts match, matching Monaco's own multi-cursor paste.
-        // Every cursor receives the whole text otherwise.
-        const lines = clearing ? null : text.split(/\r\n|\r|\n/);
-        const perCursor = lines !== null && lines.length === targets.length && targets.length > 1;
-
-        const edits = targets.map((range, index) => ({
-            range: {
-                startLineNumber: range.startLineNumber,
-                startColumn: range.startColumn,
-                endLineNumber: range.endLineNumber,
-                endColumn: range.endColumn
-            },
-            text: perCursor ? lines[index] : text
-        }));
-
-        if (edits.length === 0) {
-            return;
-        }
-
-        // Leave a caret after each insertion rather than Monaco's default of selecting what was written,
-        // so a second paste inserts again instead of replacing what the first one put there. The inverse
-        // operations carry where the text actually landed, which the edits themselves cannot say once an
-        // earlier one has shifted the document.
-        this.#editor.executeEdits('insert', edits, (inverseEditOperations) =>
-            inverseEditOperations.map(
-                (operation) => monaco.Selection.fromPositions(operation.range.getEndPosition())));
-        this.#editor.focus();
+        this.#hostVerbs?.insertText(text);
     }
 
     /**
@@ -198,126 +157,6 @@ export class EditorController {
         this.#editor.pushUndoStop();
 
         return applied;
-    }
-
-    // The selection as text, which the host fetches for copy and cut. Every selection contributes, because
-    // the host's cut is get-then-clear and insertText writes to all of them.
-    getSelectedText() {
-        if (!this.#editor) {
-            return '';
-        }
-
-        const model = this.#editor.getModel();
-        const selections = this.#editor.getSelections();
-        if (!model || !selections) {
-            return '';
-        }
-
-        const eol = model.getEOL();
-
-        // The cut's clear step removes exactly these, so a caret moved during the round trip cannot make
-        // the cut delete a line it never copied.
-        const lineRanges = this.#cursorLineRanges();
-        this.#copiedRanges = lineRanges ?? [...selections];
-
-        if (lineRanges) {
-            return lineRanges
-                .map(range => model.getValueInRange(range))
-                .map(lineText => lineText.endsWith(eol) ? lineText : lineText + eol)
-                .join('');
-        }
-
-        return [...selections]
-            .sort((a, b) => a.startLineNumber - b.startLineNumber || a.startColumn - b.startColumn)
-            .map(selection => model.getValueInRange(selection))
-            .filter(text => text.length > 0)
-            .join(eol);
-    }
-
-    // Cut and copy with nothing selected act on the cursor's whole line, matching Monaco's
-    // emptySelectionClipboard behaviour. Null means some selection has content, so it is the target instead.
-    #cursorLineRanges() {
-        const model = this.#editor.getModel();
-        const selections = this.#editor.getSelections();
-        if (!model || !selections || selections.length === 0) {
-            return null;
-        }
-
-        if (selections.some(selection => !selection.isEmpty())) {
-            return null;
-        }
-
-        // Monaco's Copy still runs its own empty-selection rule, so read the option it obeys rather than
-        // assuming it, and the two stay in step.
-        if (!this.#editor.getOption(monaco.editor.EditorOption.emptySelectionClipboard)) {
-            return null;
-        }
-
-        const lastLine = model.getLineCount();
-
-        return [...new Set(selections.map(selection => selection.startLineNumber))]
-            .sort((a, b) => a - b)
-            .map(lineNumber => lineNumber < lastLine
-                // Take the line terminator too, so a cut removes the line rather than emptying it.
-                ? { startLineNumber: lineNumber, startColumn: 1, endLineNumber: lineNumber + 1, endColumn: 1 }
-                : {
-                    startLineNumber: lineNumber,
-                    startColumn: 1,
-                    endLineNumber: lineNumber,
-                    endColumn: model.getLineMaxColumn(lineNumber)
-                });
-    }
-
-    // Runs one of Monaco's own edit commands in response to a host edit intent (e.g. a host menu or
-    // shortcut). The outcome equals Monaco handling the keystroke itself. We never reimplement the command.
-    performEdit(intent) {
-        if (!this.#editor) {
-            return;
-        }
-
-        // When the preview has the keyboard, edit verbs belong to the preview. The same applies when the
-        // preview hides the editor. The verb does nothing here rather than change the source.
-        if (this.#isHidden ||
-            document.activeElement?.tagName === 'IFRAME') {
-            return;
-        }
-
-        this.#editor.focus();
-
-        if (intent === 'selectAll') {
-            const model = this.#editor.getModel();
-            if (model) {
-                this.#editor.setSelection(model.getFullModelRange());
-            }
-            return;
-        }
-
-        const actionId = {
-            copy: 'editor.action.clipboardCopyAction',
-            cut: 'editor.action.clipboardCutAction',
-            paste: 'editor.action.clipboardPasteAction',
-            undo: 'undo',
-            redo: 'redo',
-            indent: 'tab',
-            outdent: 'outdent'
-        }[intent];
-
-        if (actionId) {
-            this.#editor.trigger('celbridge', actionId, null);
-        }
-    }
-
-    // Opens Monaco's own find widget, the same one Command+F opens, so the host's Find menu item and the
-    // shortcut reach one find.
-    beginFind() {
-        if (!this.#editor) {
-            return false;
-        }
-
-        this.#editor.focus();
-        this.#editor.trigger('celbridge', 'actions.find', null);
-
-        return true;
     }
 
     scrollToPercentage(percentage) {
@@ -551,9 +390,7 @@ export class EditorController {
             // Logged so a user-reported "stuck read-only" can be diagnosed from the WebView2 console
             // without re-running with extra instrumentation.
             log('editor: writable state', { state, readOnly });
-            this.#readOnly = readOnly;
             this.#editor.updateOptions({ readOnly });
-            this.#notifyEditAvailability();
             if (onWritableStateChanged) {
                 onWritableStateChanged({ state, readOnly });
             }
@@ -606,9 +443,8 @@ export class EditorController {
         this.#isInitialized = true;
         log('editor: initializeHost complete');
 
-        // Report once the host will listen, so a document nobody has clicked into still offers the verbs it
-        // can perform. Everything after this is driven by a focus or selection change.
-        this.#notifyEditAvailability();
+        // Report the verbs now, so a document nobody has clicked into still offers them.
+        this.#reportEditAvailability();
 
         // Apply any navigation that arrived before content was loaded
         if (this.#pendingNavigation) {
@@ -798,23 +634,22 @@ export class EditorController {
         this.#attachModel();
     }
 
-    // Sends a web or mail link to the host, and returns true. Monaco handles every other link, and every link in a
-    // page outside the host. The scheme is compared in lower case, since Monaco keeps a scheme's case as written. The
-    // URI keeps the link's own spelling, since Monaco's encoding would change a mail address's @ to %40.
-    #openLink(uri) {
-        if (!celbridge.isHosted
-            || !hostLinkSchemes.includes(uri.scheme.toLowerCase())) {
-            return false;
-        }
-
-        celbridge.input.notifyLinkClicked(uri.toString(true));
-
-        return true;
-    }
-
     #attachModel() {
         this.#setupLineEndings();
         this.#setupContentChangeListener();
+    }
+
+    // While the preview hides the editor, the document offers only Find, and the platform performs the other verbs.
+    #reportEditAvailability() {
+        if (!this.#isInitialized) {
+            return;
+        }
+
+        if (this.#isHidden && celbridge.isHosted) {
+            celbridge.input.notifyEditAvailability({ canFind: true });
+        } else {
+            this.#hostVerbs.refresh();
+        }
     }
 
     #shouldNotifyHost() {
@@ -843,99 +678,16 @@ export class EditorController {
         });
     }
 
-    #setupSelectionListener() {
-        // Report edit availability to the host whenever the selection or focus changes.
-        // Paste/undo/redo are offered whenever the editor is writable and no-op when there is nothing to do.
-        this.#editor.onDidChangeCursorSelection(() => this.#notifyEditAvailability());
-        this.#editor.onDidFocusEditorText(() => {
-            this.#logCaretChange('the editor took the caret');
-            this.#notifyEditAvailability();
-        });
-        this.#editor.onDidBlurEditorText(() => {
-            this.#logCaretChange('the editor lost the caret');
-            this.#notifyEditAvailability();
-        });
-
-        // Monaco raises nothing for the keyboard moving to a control outside the editor, so the page's own
-        // focus changes drive the report as well.
-        document.addEventListener('focusin', () => this.#notifyEditAvailability());
-
-        // A report made while the page has no window focus gives the verbs to the editor. Report again when
-        // focus comes back, so the verbs go to whatever the page has focused.
-        window.addEventListener('focus', () => this.#notifyEditAvailability());
-    }
-
     // Logs the caret moving into or out of the editor text. The page's own focus lines say only that the window
     // took the keyboard, and an editor without the caret reports that too. Tracing a key that went astray needs
     // both kinds of line.
-    #logCaretChange(message) {
-        if (celbridge.isHosted) {
-            celbridge.log.debug(message);
-        }
-    }
-
-    // Whether an edit verb belongs to the platform rather than the host: the keyboard is in one of the
-    // page's own text controls (the find widget, or the preview's find bar inside its iframe), or the
-    // editor is off screen, where a verb would act on text the user cannot see.
-    #platformOwnsEditing() {
-        if (this.#editor.hasTextFocus()) {
-            return false;
-        }
-
-        if (this.#isHidden) {
-            return true;
-        }
-
-        // A page goes on naming the element it last focused after the window's keyboard moves to the
-        // application's chrome, so the answer below means nothing until the page holds the keyboard again.
-        // The selection the user made is still there, and the verbs that act on it are still the host's.
-        if (!document.hasFocus()) {
-            return false;
-        }
-
-        const activeElement = document.activeElement;
-        if (activeElement === null) {
-            return false;
-        }
-
-        return activeElement.tagName === 'IFRAME'
-            || activeElement.tagName === 'INPUT'
-            || activeElement.tagName === 'TEXTAREA'
-            || activeElement.isContentEditable === true;
-    }
-
-    #notifyEditAvailability() {
-        if (!this.#shouldNotifyHost()) {
+    #logCaretChanges() {
+        if (!celbridge.isHosted) {
             return;
         }
 
-        // Claiming nothing leaves the verb to the platform, which edits the focused field itself. Find is
-        // the exception: the platform has no find to route to, and this document always has one.
-        if (this.#platformOwnsEditing()) {
-            celbridge.input.notifyEditAvailability({ canFind: true });
-            return;
-        }
-
-        const selection = this.#editor.getSelection();
-        const hasSelection = selection !== null && !selection.isEmpty();
-
-        // With nothing selected the clipboard verbs take the cursor's line, so they stay available.
-        const canUseClipboard = hasSelection || this.#editor.hasTextFocus();
-        const canMutate = !this.#readOnly;
-
-        celbridge.input.notifyEditAvailability({
-            canCopy: canUseClipboard,
-            canCut: canUseClipboard && canMutate,
-            canPaste: canMutate,
-            canSelectAll: true,
-            canUndo: canMutate,
-            canRedo: canMutate,
-            // Only claim Tab while the editor text has focus, so Tab still moves between the fields of the
-            // find widget or any other control hosted in the same WebView.
-            canIndent: this.#editor.hasTextFocus() && canMutate,
-            hostMediatedClipboard: true,
-            canFind: true
-        });
+        this.#editor.onDidFocusEditorText(() => celbridge.log.debug('the editor took the caret'));
+        this.#editor.onDidBlurEditorText(() => celbridge.log.debug('the editor lost the caret'));
     }
 
     // A restored scroll can arrive while the editor is collapsed. It is applied at the first real layout.
@@ -980,34 +732,6 @@ export class EditorController {
                     this.#onScrollChanged(target);
                 }
             });
-        });
-    }
-
-    #setupThemeListener() {
-        // Sets the editor's theme from the celbridge client's effective theme: a host override, or the OS
-        // theme for the System setting. The client mirrors the theme onto html[data-theme] for the editor's
-        // and the preview's CSS. The OS's prefers-color-scheme ignores an in-app override, so the page never
-        // reads it.
-        defineEditorThemes();
-
-        const applyMonacoTheme = (theme) => {
-            monaco.editor.setTheme(getEditorThemeName(theme));
-        };
-
-        applyMonacoTheme(celbridge.appState.current.theme);
-        celbridge.appState.onChanged((appState) => applyMonacoTheme(appState.theme));
-    }
-
-    #setupPageZoomListener() {
-        // Monaco maps a click to a column with character widths it measured when the editor was created. A change
-        // of the page zoom can make those widths wrong, so they are measured again each time the page zoom changes.
-        // The listener starts here, with the editor, so it also sees a change while the rest of the page loads.
-        let pageZoom = celbridge.view.pageZoom;
-        celbridge.view.onChanged(() => {
-            if (celbridge.view.pageZoom !== pageZoom) {
-                pageZoom = celbridge.view.pageZoom;
-                monaco.editor.remeasureFonts();
-            }
         });
     }
 }

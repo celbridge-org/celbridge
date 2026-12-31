@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
-import celbridge, { __capturedHandlers, __capturedEditAvailability } from './fixtures/celbridge-stub.js';
+import celbridge, { __capturedHandlers, __capturedEditAvailability, __notify } from './fixtures/celbridge-stub.js';
 
 import { EditorController } from '../js/editor-controller.js';
 
@@ -49,21 +49,35 @@ function createMockEditor(model) {
         updateOptions: vi.fn(),
         focus: vi.fn(),
         layout: vi.fn(),
+        getContainerDomNode: vi.fn(() => document.createElement('div')),
+        onDidDispose: vi.fn(),
+        onDidChangeConfiguration: vi.fn(),
         dispose: vi.fn()
     };
 }
 
+// Gives the mock editor Monaco's readOnly option, which reports a change as it is made.
+function mockReadOnlyOption(editor) {
+    let readOnly = false;
+    editor.getOption = vi.fn((option) => (option === 'readOnly' ? readOnly : true));
+    editor.updateOptions = vi.fn((options) => {
+        readOnly = options.readOnly ?? readOnly;
+        for (const [listener] of editor.onDidChangeConfiguration.mock.calls) {
+            listener({ hasChanged: (option) => option === 'readOnly' });
+        }
+    });
+}
+
 function installMonacoStub(editor) {
+    mockReadOnlyOption(editor);
     globalThis.monaco = {
         editor: {
             create: vi.fn(() => editor),
             EndOfLineSequence: { CRLF: 1, LF: 0 },
-            EditorOption: { emptySelectionClipboard: 38 },
+            EditorOption: { emptySelectionClipboard: 38, readOnly: 'readOnly' },
             setModelLanguage: vi.fn(),
-            defineTheme: vi.fn(),
-            setTheme: vi.fn(),
-            onDidCreateEditor: vi.fn(),
-            registerLinkOpener: vi.fn()
+            registerCommand: vi.fn(),
+            onDidCreateEditor: vi.fn()
         },
         EditorOption: { lineHeight: 0 },
         Selection: {
@@ -83,44 +97,11 @@ async function flushMicrotasks() {
 }
 
 describe('EditorController.create', () => {
-    it('gives the container the theme colors, so the context menu Monaco hosts there has its background', () => {
-        installMonacoStub(createMockEditor(createMockModel()));
-        const container = document.createElement('div');
-
-        new EditorController().create(container);
-
-        expect(container.classList.contains('monaco-component')).toBe(true);
-    });
-
-    it('sets the editor theme that matches the app theme, and follows it when it changes', () => {
-        installMonacoStub(createMockEditor(createMockModel()));
-        celbridge.appState.current.theme = 'Light';
-
-        new EditorController().create(document.createElement('div'));
-        expect(monaco.editor.setTheme).toHaveBeenLastCalledWith('celbridge-light');
-
-        __capturedHandlers.onAppStateChanged({ theme: 'Dark' });
-        expect(monaco.editor.setTheme).toHaveBeenLastCalledWith('celbridge-dark');
-
-        __capturedHandlers.onAppStateChanged({ theme: 'Light' });
-        expect(monaco.editor.setTheme).toHaveBeenLastCalledWith('celbridge-light');
-    });
-
-    it('defines a light and a dark theme on Monaco\'s own, with a color for each semantic token type', () => {
+    it('turns on the coloring of a language server\'s semantic tokens', () => {
         installMonacoStub(createMockEditor(createMockModel()));
 
         new EditorController().create(document.createElement('div'));
 
-        const themes = Object.fromEntries(monaco.editor.defineTheme.mock.calls);
-        expect(themes['celbridge-light'].base).toBe('vs');
-        expect(themes['celbridge-dark'].base).toBe('vs-dark');
-        expect(themes['celbridge-dark'].inherit).toBe(true);
-        expect(themes['celbridge-dark'].rules.map((rule) => rule.token)).toEqual([
-            'semantic-type',
-            'semantic-function',
-            'semantic-variable',
-            'semantic-constant'
-        ]);
         expect(monaco.editor.create.mock.calls[0][1]['semanticHighlighting.enabled']).toBe(true);
     });
 });
@@ -137,65 +118,6 @@ describe('EditorController editors inside the editor', () => {
         expect(peekEditor.updateOptions).not.toHaveBeenCalled();
         await flushMicrotasks();
         expect(peekEditor.updateOptions).toHaveBeenCalledWith({ readOnly: true });
-    });
-});
-
-describe('EditorController links', () => {
-    let opener;
-
-    // A fake of Monaco's URI. Monaco's own encoding of the text would change a mail address's @ to %40.
-    function linkUri(scheme, text) {
-        return {
-            scheme,
-            toString: (skipEncoding) => (skipEncoding ? text : text.replace('@', '%40'))
-        };
-    }
-
-    beforeEach(() => {
-        installMonacoStub(createMockEditor(createMockModel()));
-        new EditorController().create(document.createElement('div'));
-        [opener] = monaco.editor.registerLinkOpener.mock.calls[0];
-    });
-
-    afterEach(() => {
-        celbridge.isHosted = false;
-        vi.restoreAllMocks();
-    });
-
-    it('sends a web link and a mail link to the host, as they are written', () => {
-        celbridge.isHosted = true;
-        const notifyLinkClicked = vi.spyOn(celbridge.input, 'notifyLinkClicked');
-
-        expect(opener.open(linkUri('https', 'https://example.com/docs?page=2'))).toBe(true);
-        expect(opener.open(linkUri('mailto', 'mailto:someone@example.com'))).toBe(true);
-
-        expect(notifyLinkClicked.mock.calls).toEqual([
-            ['https://example.com/docs?page=2'],
-            ['mailto:someone@example.com']
-        ]);
-    });
-
-    it('sends a web link with an upper case scheme to the host', () => {
-        celbridge.isHosted = true;
-        const notifyLinkClicked = vi.spyOn(celbridge.input, 'notifyLinkClicked');
-
-        expect(opener.open(linkUri('HTTPS', 'HTTPS://example.com/'))).toBe(true);
-        expect(notifyLinkClicked).toHaveBeenCalledWith('HTTPS://example.com/');
-    });
-
-    it('leaves a link to a file to Monaco', () => {
-        celbridge.isHosted = true;
-        const notifyLinkClicked = vi.spyOn(celbridge.input, 'notifyLinkClicked');
-
-        expect(opener.open(linkUri('file', 'file:///d%3A/Projects/notes.txt'))).toBe(false);
-        expect(notifyLinkClicked).not.toHaveBeenCalled();
-    });
-
-    it('leaves every link to Monaco in a page outside the host', () => {
-        const notifyLinkClicked = vi.spyOn(celbridge.input, 'notifyLinkClicked');
-
-        expect(opener.open(linkUri('https', 'https://example.com/'))).toBe(false);
-        expect(notifyLinkClicked).not.toHaveBeenCalled();
     });
 });
 
@@ -309,47 +231,6 @@ describe('EditorController.handleExternalChange', () => {
 
         expect(editor.updateOptions).toHaveBeenCalledWith({ readOnly: false });
         expect(onWritableStateChanged).toHaveBeenLastCalledWith({ state: 'Writable', readOnly: false });
-    });
-});
-
-describe('EditorController page zoom', () => {
-    beforeEach(() => {
-        for (const key of Object.keys(__capturedHandlers)) {
-            delete __capturedHandlers[key];
-        }
-        installMonacoStub(createMockEditor(createMockModel()));
-        monaco.editor.remeasureFonts = vi.fn();
-        celbridge.view.pageZoom = 1;
-    });
-
-    afterEach(() => {
-        celbridge.view.pageZoom = 1;
-    });
-
-    it('measures the fonts again when the page zoom changes, and only then', async () => {
-        const controller = new EditorController();
-        controller.create(document.createElement('div'));
-        await controller.initializeHost({});
-
-        __capturedHandlers.onViewChanged();
-        expect(monaco.editor.remeasureFonts).not.toHaveBeenCalled();
-
-        celbridge.view.pageZoom = 1.5;
-        __capturedHandlers.onViewChanged();
-        __capturedHandlers.onViewChanged();
-
-        expect(monaco.editor.remeasureFonts).toHaveBeenCalledTimes(1);
-    });
-
-    it('measures the fonts again for a page zoom change while the page is still loading', async () => {
-        const controller = new EditorController();
-        controller.create(document.createElement('div'));
-
-        celbridge.view.pageZoom = 1.5;
-        await controller.initializeHost({});
-        __capturedHandlers.onViewChanged();
-
-        expect(monaco.editor.remeasureFonts).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -591,62 +472,6 @@ describe('EditorController document name', () => {
     });
 });
 
-describe('EditorController.performEdit', () => {
-    let model;
-    let editor;
-    let controller;
-
-    beforeEach(() => {
-        model = createMockModel();
-        editor = createMockEditor(model);
-        installMonacoStub(editor);
-
-        if (!window.matchMedia) {
-            window.matchMedia = () => ({
-                matches: false,
-                addEventListener: () => {},
-                removeEventListener: () => {}
-            });
-        }
-
-        controller = new EditorController();
-        controller.create(document.createElement('div'));
-    });
-
-    it('runs the matching Monaco clipboard action for copy', () => {
-        controller.performEdit('copy');
-
-        expect(editor.focus).toHaveBeenCalled();
-        expect(editor.trigger).toHaveBeenCalledWith('celbridge', 'editor.action.clipboardCopyAction', null);
-    });
-
-    it('selects the full model range for selectAll', () => {
-        controller.performEdit('selectAll');
-
-        expect(editor.setSelection).toHaveBeenCalledWith(model.getFullModelRange());
-        expect(editor.trigger).not.toHaveBeenCalled();
-    });
-
-    it('ignores an unknown intent', () => {
-        controller.performEdit('frobnicate');
-
-        expect(editor.trigger).not.toHaveBeenCalled();
-        expect(editor.setSelection).not.toHaveBeenCalled();
-    });
-
-    it('leaves the source alone while the preview hides it', () => {
-        controller.setHidden(true);
-
-        controller.performEdit('paste');
-
-        expect(editor.trigger).not.toHaveBeenCalled();
-    });
-});
-
-// Edit verbs go where the keyboard is. When the keyboard is anywhere in the preview, they belong to the
-// preview. A key typed in the page reaches the focused control directly, so it is not tested here. Each row
-// checks two things. First, whether the editor offers the verbs to the host, which decides the Edit menu and
-// macOS Command shortcuts. Second, whether a verb the host sends to this page edits the source.
 describe('EditorController edit routing by keyboard location', () => {
     let editor;
     let controller;
@@ -750,7 +575,7 @@ describe('EditorController edit routing by keyboard location', () => {
         it(`${row.editsSource ? 'edits' : 'leaves alone'} the source for a routed verb with the keyboard in ${row.keyboard}`, () => {
             placeKeyboard(row);
 
-            controller.performEdit('paste');
+            __notify('input/performEdit', { command: 'paste' });
 
             if (row.editsSource) {
                 expect(editor.trigger).toHaveBeenCalledWith('celbridge', 'editor.action.clipboardPasteAction', null);
@@ -896,7 +721,7 @@ describe('EditorController edit availability', () => {
         installMonacoStub(editor);
 
         controller = new EditorController();
-        controller.create(document.createElement('div'));
+        controller.create(document.createElement('div'), { beginFind: () => true });
 
         await controller.initializeHost({});
     });
@@ -921,118 +746,8 @@ describe('EditorController edit availability', () => {
         });
     });
 
-    it('still offers copy and select all while the document is read-only', () => {
-        __capturedHandlers.onViewStateChanged({ writable: 'ReadOnlyAttribute' });
-
-        expect(reportedAvailability()).toMatchObject({
-            canCopy: true,
-            canSelectAll: true
-        });
-    });
-
-    it('restores the mutating verbs when the document becomes writable', () => {
-        __capturedHandlers.onViewStateChanged({ writable: 'ReadOnlyAttribute' });
-        __capturedHandlers.onViewStateChanged({ writable: 'Writable' });
-
-        expect(reportedAvailability()).toMatchObject({
-            canCut: true,
-            canPaste: true,
-            canUndo: true,
-            canRedo: true,
-            canIndent: true
-        });
-    });
-
-    it('reports on a writable state change, not only on a selection change', () => {
-        const reportCount = __capturedEditAvailability.length;
-
-        __capturedHandlers.onViewStateChanged({ writable: 'ReadOnlyAttribute' });
-
-        expect(__capturedEditAvailability).toHaveLength(reportCount + 1);
-    });
-
     it('reports once initialized, so a document nobody has clicked into still offers its verbs', () => {
-        expect(__capturedEditAvailability).toHaveLength(1);
-        expect(reportedAvailability()).toMatchObject({ canFind: true });
-    });
-
-    it('offers cut with nothing selected, because it takes the cursor line', () => {
-        editor.getSelection.mockReturnValue({ isEmpty: () => true });
-
-        __capturedHandlers.onViewStateChanged({ writable: 'Writable' });
-
-        expect(reportedAvailability()).toMatchObject({ canCopy: true, canCut: true });
-    });
-
-    it('claims no edit verb while one of the page\'s own text controls holds the keyboard', () => {
-        editor.hasTextFocus.mockReturnValue(false);
-        const findInput = document.createElement('input');
-        document.body.appendChild(findInput);
-
-        findInput.focus();
-
-        // Find is not a verb the platform can route to a text control, and the document still offers one.
-        expect(reportedAvailability()).toEqual({ canFind: true });
-
-        findInput.remove();
-    });
-
-    it('keeps its claim once the page has lost the keyboard, so a click on the chrome still copies', () => {
-        // The page goes on naming the text control it last focused after the keyboard moves to the
-        // application's chrome, and the selection the user made is still there to copy.
-        editor.hasTextFocus.mockReturnValue(false);
-        editor.getSelection.mockReturnValue({ isEmpty: () => false });
-        const findInput = document.createElement('input');
-        document.body.appendChild(findInput);
-        findInput.focus();
-
-        // The keyboard leaves the page for the application's chrome, which the page hears as a focus
-        // change with its own last-focused element still named.
-        const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
-        document.dispatchEvent(new Event('focusin'));
-
-        expect(reportedAvailability()).toMatchObject({
-            canCopy: true,
-            hostMediatedClipboard: true
-        });
-
-        hasFocus.mockRestore();
-        findInput.remove();
-    });
-
-    it('reports again when the window comes back to the page, so a field it holds keeps the verbs', () => {
-        editor.hasTextFocus.mockReturnValue(false);
-        const findInput = document.createElement('input');
-        document.body.appendChild(findInput);
-
-        // The field takes focus before the page has window focus. The editor claims the verbs.
-        const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
-        findInput.focus();
-        expect(reportedAvailability()).toMatchObject({ hostMediatedClipboard: true });
-
-        hasFocus.mockReturnValue(true);
-        window.dispatchEvent(new Event('focus'));
-
-        expect(reportedAvailability()).toEqual({ canFind: true });
-
-        hasFocus.mockRestore();
-        findInput.remove();
-    });
-
-    it('keeps its claim while a button holds the keyboard, so the menu still copies a selection', () => {
-        editor.hasTextFocus.mockReturnValue(false);
-        editor.getSelection.mockReturnValue({ isEmpty: () => false });
-        const toolbarButton = document.createElement('button');
-        document.body.appendChild(toolbarButton);
-
-        toolbarButton.focus();
-
-        expect(reportedAvailability()).toMatchObject({
-            canCopy: true,
-            hostMediatedClipboard: true
-        });
-
-        toolbarButton.remove();
+        expect(reportedAvailability()).toMatchObject({ canPaste: true, canFind: true });
     });
 
     it('claims no edit verb once the preview has taken the editor off screen', () => {
@@ -1040,8 +755,27 @@ describe('EditorController edit availability', () => {
 
         controller.setHidden(true);
 
-        // The preview runs a find bar of its own, so the host's Find stays on offer.
+        // The preview has a find bar, so the host still offers Find.
         expect(reportedAvailability()).toEqual({ canFind: true });
+    });
+
+    it('offers Find once initialized, when the preview hid the editor while the document loaded', async () => {
+        const loading = new EditorController();
+        loading.create(document.createElement('div'));
+        loading.setHidden(true);
+        const count = __capturedEditAvailability.length;
+
+        await loading.initializeHost({});
+
+        expect(__capturedEditAvailability.slice(count)).toEqual([{ canFind: true }]);
+    });
+
+    it('leaves the source alone for a routed verb while the preview hides it', () => {
+        controller.setHidden(true);
+
+        __notify('input/performEdit', { command: 'paste' });
+
+        expect(editor.trigger).not.toHaveBeenCalled();
     });
 
     it('claims the verbs again when the editor comes back on screen', () => {
@@ -1055,172 +789,5 @@ describe('EditorController edit availability', () => {
             canPaste: true,
             hostMediatedClipboard: true
         });
-    });
-});
-
-describe('EditorController clipboard text', () => {
-    const EOL = '\n';
-
-    function createDocumentModel(lines) {
-        const model = createMockModel();
-
-        model.getEOL = vi.fn(() => EOL);
-        model.getLineCount = vi.fn(() => lines.length);
-        model.getLineMaxColumn = vi.fn((lineNumber) => lines[lineNumber - 1].length + 1);
-        model.getValueInRange = vi.fn((range) => {
-            const parts = [];
-            for (let lineNumber = range.startLineNumber; lineNumber <= range.endLineNumber; lineNumber++) {
-                const line = lines[lineNumber - 1];
-                const start = lineNumber === range.startLineNumber ? range.startColumn - 1 : 0;
-                const end = lineNumber === range.endLineNumber ? range.endColumn - 1 : line.length;
-                parts.push(line.slice(start, end));
-            }
-
-            return parts.join(EOL);
-        });
-
-        return model;
-    }
-
-    function at(startLineNumber, startColumn, endLineNumber = startLineNumber, endColumn = startColumn) {
-        return {
-            startLineNumber,
-            startColumn,
-            endLineNumber,
-            endColumn,
-            isEmpty: () => startLineNumber === endLineNumber && startColumn === endColumn
-        };
-    }
-
-    let model;
-    let editor;
-    let controller;
-
-    beforeEach(() => {
-        model = createDocumentModel(['alpha', 'beta', 'gamma']);
-        editor = createMockEditor(model);
-        installMonacoStub(editor);
-
-        controller = new EditorController();
-        controller.create(document.createElement('div'));
-    });
-
-    it('takes the cursor line and its terminator when nothing is selected', () => {
-        editor.getSelections.mockReturnValue([at(2, 3)]);
-
-        expect(controller.getSelectedText()).toBe('beta\n');
-    });
-
-    it('terminates the last line, which carries no terminator of its own', () => {
-        editor.getSelections.mockReturnValue([at(3, 1)]);
-
-        expect(controller.getSelectedText()).toBe('gamma\n');
-    });
-
-    it('takes a line once however many cursors sit on it, in document order', () => {
-        editor.getSelections.mockReturnValue([at(3, 2), at(1, 1), at(3, 4)]);
-
-        expect(controller.getSelectedText()).toBe('alpha\ngamma\n');
-    });
-
-    it('takes the selection, not the line, once anything is selected', () => {
-        editor.getSelections.mockReturnValue([at(1, 2, 1, 4)]);
-
-        expect(controller.getSelectedText()).toBe('lp');
-    });
-
-    it('removes the whole line when the host clears an empty selection', () => {
-        editor.getSelections.mockReturnValue([at(2, 3)]);
-
-        // The host reads the selection before clearing it, which is what fixes the range to clear.
-        controller.getSelectedText();
-        controller.insertText('');
-
-        expect(editor.executeEdits).toHaveBeenCalledWith('insert', [{
-            range: { startLineNumber: 2, startColumn: 1, endLineNumber: 3, endColumn: 1 },
-            text: ''
-        }], expect.any(Function));
-    });
-
-    it('clears what the copy read, not where the caret has since moved', () => {
-        editor.getSelections.mockReturnValue([at(2, 3)]);
-        controller.getSelectedText();
-
-        // The caret moves while the host's read is in flight.
-        editor.getSelections.mockReturnValue([at(3, 1)]);
-        controller.insertText('');
-
-        expect(editor.executeEdits).toHaveBeenCalledWith('insert', [{
-            range: { startLineNumber: 2, startColumn: 1, endLineNumber: 3, endColumn: 1 },
-            text: ''
-        }], expect.any(Function));
-    });
-
-    it('leaves the line alone when Monaco does not take it either', () => {
-        editor.getOption.mockReturnValue(false);
-        editor.getSelections.mockReturnValue([at(2, 3)]);
-
-        expect(controller.getSelectedText()).toBe('');
-    });
-
-    it('gives each cursor its own clipboard line when the counts match', () => {
-        editor.getSelections.mockReturnValue([at(1, 1), at(2, 1)]);
-
-        controller.insertText('one\ntwo');
-
-        expect(editor.executeEdits).toHaveBeenCalledWith('insert', [
-            { range: { startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 1 }, text: 'one' },
-            { range: { startLineNumber: 2, startColumn: 1, endLineNumber: 2, endColumn: 1 }, text: 'two' }
-        ], expect.any(Function));
-    });
-
-    it('gives every cursor the whole text when the counts differ', () => {
-        editor.getSelections.mockReturnValue([at(1, 1), at(2, 1)]);
-
-        controller.insertText('one\ntwo\nthree');
-
-        expect(editor.executeEdits.mock.calls[0][1].map(edit => edit.text))
-            .toEqual(['one\ntwo\nthree', 'one\ntwo\nthree']);
-    });
-
-    it('inserts at the cursor rather than replacing its line', () => {
-        editor.getSelections.mockReturnValue([at(2, 3)]);
-
-        controller.insertText('x');
-
-        expect(editor.executeEdits).toHaveBeenCalledWith('insert', [{
-            range: { startLineNumber: 2, startColumn: 3, endLineNumber: 2, endColumn: 3 },
-            text: 'x'
-        }], expect.any(Function));
-    });
-
-    it('leaves a caret after the inserted text rather than selecting it', () => {
-        editor.getSelections.mockReturnValue([at(1, 1, 1, 5)]);
-
-        controller.insertText('hello');
-
-        const endCursorState = editor.executeEdits.mock.calls[0][2];
-        const inserted = { range: { getEndPosition: () => ({ lineNumber: 1, column: 6 }) } };
-
-        expect(endCursorState([inserted])).toEqual([
-            { startLineNumber: 1, startColumn: 6, endLineNumber: 1, endColumn: 6 }
-        ]);
-    });
-
-    it('leaves a caret after every insertion when several cursors are writing', () => {
-        editor.getSelections.mockReturnValue([at(1, 1), at(2, 1)]);
-
-        controller.insertText('one\ntwo');
-
-        const endCursorState = editor.executeEdits.mock.calls[0][2];
-        const inserted = [
-            { range: { getEndPosition: () => ({ lineNumber: 1, column: 4 }) } },
-            { range: { getEndPosition: () => ({ lineNumber: 2, column: 4 }) } }
-        ];
-
-        expect(endCursorState(inserted)).toEqual([
-            { startLineNumber: 1, startColumn: 4, endLineNumber: 1, endColumn: 4 },
-            { startLineNumber: 2, startColumn: 4, endLineNumber: 2, endColumn: 4 }
-        ]);
     });
 });

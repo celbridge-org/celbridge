@@ -13,12 +13,6 @@
       Hosting;
     </UnoFeatures>
 
-    <!-- Turn off this project's resource index. MakePri reads the hyphen in a hashed Monaco file name, for
-         example editor.worker-<hash>.js, as a resource qualifier, and raises warning PRI249 for each one. The
-         loopback server reads the editors from disk, and nothing reads the index. -->
-    <AppxGeneratePriEnabled>false</AppxGeneratePriEnabled>
-    <IncludeProjectPriFile>false</IncludeProjectPriFile>
-
   </PropertyGroup>
 
   <ItemGroup>
