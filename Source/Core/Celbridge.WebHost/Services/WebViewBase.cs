@@ -355,6 +355,17 @@ public abstract class WebViewBase : IEditorWebView
 
     public event EventHandler? FocusLost;
 
+    /// <summary>
+    /// Raised on macOS each time the page's native view enters a window, once the view can take the keyboard. Uno
+    /// takes a web view out of its window and puts it back, and the view loses the keyboard on the way.
+    /// </summary>
+    internal event EventHandler? EnteredWindow;
+
+    internal void RaiseEnteredWindow()
+    {
+        EnteredWindow?.Invoke(this, EventArgs.Empty);
+    }
+
     public event EventHandler<string>? NavigationCommitted
     {
         add
@@ -696,12 +707,6 @@ public abstract class WebViewBase : IEditorWebView
             _logger.LogDebug("The platform refused keyboard focus for the web view of {Resource}", Resource);
         }
     }
-
-    /// <summary>
-    /// Returns true when the page's native view is in a window, where it can take the keyboard. On macOS, Uno takes a
-    /// hidden web view out of the window, and puts the view back on the next render.
-    /// </summary>
-    internal virtual bool IsInWindow => true;
 
     /// <summary>
     /// Whether the platform still routes the keyboard to the view. The answer comes from the focus manager, so it is
@@ -1250,6 +1255,7 @@ public abstract class WebViewBase : IEditorWebView
         WebMessageReceived = null;
         FocusGained = null;
         FocusLost = null;
+        EnteredWindow = null;
     }
 
     private void ReleaseControl()

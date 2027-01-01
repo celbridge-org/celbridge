@@ -37,16 +37,12 @@ internal sealed class ControlFreeWebView : WebViewBase
 
     public FakeDownloadHandler Downloads { get; } = new();
 
-    public bool IsInWindowForTest { get; set; } = true;
-
     public int FocusPageCount { get; private set; }
 
     /// <summary>
     /// Each zoom factor the view was told to apply, in order.
     /// </summary>
     public List<double> AppliedZoomFactors { get; } = new();
-
-    internal override bool IsInWindow => IsInWindowForTest;
 
     internal override void FocusPage()
     {

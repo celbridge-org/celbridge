@@ -5,7 +5,6 @@ using Celbridge.UserInterface;
 using Celbridge.WebHost;
 using Celbridge.Workspace;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
 
 namespace Celbridge.Tests.WebHost;
 
@@ -26,7 +25,6 @@ public class WebViewFocusRegistryTests
     private MessageHandler<object, MainWindowDeactivatedMessage>? _onWindowDeactivated;
     private MessageHandler<object, ModalDialogOpenedMessage>? _onModalDialogOpened;
     private MessageHandler<object, ModalDialogClosedMessage>? _onModalDialogClosed;
-    private FakeTimeProvider _clock = null!;
     private WebViewFocusRegistry _registry = null!;
 
     [SetUp]
@@ -61,14 +59,12 @@ public class WebViewFocusRegistryTests
 
         _logger = new RecordingLogger<WebViewFocusRegistry>();
         _automationService = Substitute.For<IAutomationService>();
-        _clock = new FakeTimeProvider();
 
         _registry = new WebViewFocusRegistry(
             _focusService,
             messengerService,
             _automationService,
-            _logger,
-            _clock);
+            _logger);
     }
 
     [TearDown]
@@ -84,55 +80,94 @@ public class WebViewFocusRegistryTests
         }
     }
 
-    private ControlFreeWebView CreateViewOutsideAWindow(string resource)
+    private ControlFreeWebView CreateView(string resource)
     {
-        var view = new ControlFreeWebView(Substitute.For<IWebViewPlatform>(), new NullLogger<ControlFreeWebView>())
-        {
-            IsInWindowForTest = false
-        };
+        var view = new ControlFreeWebView(Substitute.For<IWebViewPlatform>(), new NullLogger<ControlFreeWebView>());
         view.SetResource(new ResourceKey(resource));
         _registry.Register(view, new TestFocusContext(FocusPanelId.Documents).Create());
 
         return view;
     }
 
-    // Advances the clock past one of the registry's checks for a view reaching its window.
-    private void AdvancePastAWindowCheck()
-    {
-        _clock.Advance(TimeSpan.FromMilliseconds(20));
-    }
-
     [Test]
     public void FocusFocusedSurface_ForAViewOutsideAWindow_FocusesThePageOnceTheViewArrives()
     {
-        var view = CreateViewOutsideAWindow("page.browser");
+        var view = CreateView("page.browser");
         _registry.GrantFocus(view);
 
+        // A web view outside a window ignores this call.
         _registry.FocusFocusedSurface();
-
         view.FocusPageCount.Should().Be(1);
 
-        view.IsInWindowForTest = true;
-        AdvancePastAWindowCheck();
+        view.RaiseEnteredWindow();
 
         view.FocusPageCount.Should().Be(2);
     }
 
     [Test]
-    public void FocusFocusedSurface_ForAViewOutsideAWindow_StopsWaitingWhenTheKeyboardMoves()
+    public void EnteredWindow_FocusedView_TakesTheKeyboardAgain()
     {
-        var view = CreateViewOutsideAWindow("page.browser");
-        var otherView = new FakeWebView("other.browser");
-        _registry.Register(otherView, new TestFocusContext(FocusPanelId.Documents).Create());
+        var view = CreateView("notes.md");
         _registry.GrantFocus(view);
-        _registry.FocusFocusedSurface();
 
-        _registry.GrantFocus(otherView);
-        view.IsInWindowForTest = true;
-        AdvancePastAWindowCheck();
+        view.RaiseEnteredWindow();
 
-        _registry.IsFocusedSurface(otherView).Should().BeTrue();
         view.FocusPageCount.Should().Be(1);
+
+        // The keyboard returns to the page as the user left it, so the registry reports no new focus.
+        _claims.Should().ContainSingle();
+    }
+
+    [Test]
+    public void EnteredWindow_ViewWithoutTheKeyboard_LeavesTheKeyboardAlone()
+    {
+        var focusedView = CreateView("focused.md");
+        var otherView = CreateView("other.md");
+        _registry.GrantFocus(otherView);
+        _registry.GrantFocus(focusedView);
+
+        otherView.RaiseEnteredWindow();
+
+        otherView.FocusPageCount.Should().Be(0);
+        focusedView.FocusPageCount.Should().Be(0);
+        _registry.IsFocusedSurface(focusedView).Should().BeTrue();
+    }
+
+    [Test]
+    public void EnteredWindow_AfterAnotherPanelTookTheKeyboard_LeavesTheKeyboardAlone()
+    {
+        var view = CreateView("notes.md");
+        _registry.GrantFocus(view);
+
+        // The focus service runs the release when another panel claims the keyboard.
+        _claims[0].ReleaseFocus!.Invoke();
+        view.RaiseEnteredWindow();
+
+        view.FocusPageCount.Should().Be(0);
+    }
+
+    [Test]
+    public void EnteredWindow_WhileAModalDialogIsOpen_LeavesTheKeyboardAlone()
+    {
+        var view = CreateView("notes.md");
+        _registry.GrantFocus(view);
+        _onModalDialogOpened!.Invoke(this, new ModalDialogOpenedMessage());
+
+        view.RaiseEnteredWindow();
+
+        view.FocusPageCount.Should().Be(0);
+    }
+
+    [Test]
+    public void EnteredWindow_ClosedView_DoesNothing()
+    {
+        var view = CreateView("notes.md");
+        _registry.GrantFocus(view);
+
+        view.Dispose();
+        view.RaiseEnteredWindow();
+
+        view.FocusPageCount.Should().Be(0);
     }
 
     [Test]

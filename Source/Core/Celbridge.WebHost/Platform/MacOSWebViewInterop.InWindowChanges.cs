@@ -5,16 +5,17 @@ using static Celbridge.Utilities.Platform.ObjectiveCRuntime;
 namespace Celbridge.WebHost.Platform;
 
 /// <summary>
-/// Defers a page's in-window change while Uno has the page's web view out of the window. Uno takes a web view out of
-/// the window whenever the control leaves the visual tree, as when a document goes to a background tab. Uno puts the
-/// web view back when the control returns. Between the two, the page keeps its in-window state. The page still
-/// receives the visibility change. WebKit sends that change on its next run loop pass, and returns from adding the
-/// web view back before the page repaints. A script that reads the page straight after a tab switch can therefore
-/// find the page still hidden.
+/// Hooks that follow a web view out of its window and back in. Uno takes a web view out of the window whenever the
+/// control leaves the visual tree, for example when a document goes to a background tab. Uno puts the web view back
+/// when the control returns. Uno also takes every web view out and puts it straight back when the stacking order of
+/// the native views changes, for example when a panel shows. One hook reports each web view that enters a window, so
+/// the keyboard can return to its page. Together, the two hooks defer the page's in-window change while its web view
+/// is out.
 /// </summary>
 public static partial class MacOSWebViewInterop
 {
-    // Set to true once the hooks are installed. Used only on the main thread, like the set below.
+    // Each is set to true once its hook is installed. Used only on the main thread, like the set below.
+    private static bool _isReportingWindowEntry;
     private static bool _isDeferringInWindowChanges;
 
     // The web views deferring an in-window change, by native handle. AppKit calls the hooks on the main thread.
@@ -28,9 +29,40 @@ public static partial class MacOSWebViewInterop
     private static readonly IntPtr EndDeferringSelector = GetSelector("_endDeferringViewInWindowChanges");
 
     /// <summary>
-    /// Installs hooks that defer each web view's in-window change from the moment the web view leaves the window until
-    /// the web view is back in one. Returns true when the hooks are installed, or were already. Returns false when
-    /// Uno's web view class or a WebKit deferral method is missing, and leaves the class as it was.
+    /// Installs a hook that raises a view's EnteredWindow event each time its web view enters a window. Returns true
+    /// when the hook is installed, or was already. Returns false when Uno's web view class is missing.
+    /// </summary>
+    public static unsafe bool ReportWindowEntry()
+    {
+        if (_isReportingWindowEntry)
+        {
+            return true;
+        }
+
+        var webViewClass = GetClass("UNOWebView");
+        if (webViewClass == IntPtr.Zero
+            || GetInstanceMethod(webViewClass, GetSelector("viewDidMoveToWindow")) == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        _isReportingWindowEntry = true;
+
+        _originalViewDidMoveToWindow = ReplaceMethod(
+            webViewClass,
+            "viewDidMoveToWindow",
+            (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, void>)&ViewDidMoveToWindowHook,
+            "v@:");
+
+        return true;
+    }
+
+    /// <summary>
+    /// Defers each web view's in-window change from the moment the web view leaves the window until the web view is
+    /// back in one. The page keeps its in-window state between the two, and still receives the visibility change.
+    /// WebKit sends the visibility change on its next run loop pass, so a script that reads the page straight after a
+    /// tab switch can find the page still hidden. Returns true when the hooks are installed, or were already. Returns
+    /// false when Uno's web view class or a WebKit deferral method is missing.
     /// </summary>
     // THIRDPARTY-BUG: https://bugs.webkit.org/show_bug.cgi?id=330068. When a page leaves the window, WebKit drops the
     // scrolling nodes of every frame in the page. When the page returns to a window, WebKit rebuilds those nodes with
@@ -47,12 +79,16 @@ public static partial class MacOSWebViewInterop
             return true;
         }
 
+        // The hook that reports a window entry also ends the deferral.
+        if (!ReportWindowEntry())
+        {
+            return false;
+        }
+
         var webViewClass = GetClass("UNOWebView");
-        if (webViewClass == IntPtr.Zero ||
-            GetInstanceMethod(webViewClass, BeginDeferringSelector) == IntPtr.Zero ||
-            GetInstanceMethod(webViewClass, EndDeferringSelector) == IntPtr.Zero ||
-            GetInstanceMethod(webViewClass, GetSelector("removeFromSuperview")) == IntPtr.Zero ||
-            GetInstanceMethod(webViewClass, GetSelector("viewDidMoveToWindow")) == IntPtr.Zero)
+        if (GetInstanceMethod(webViewClass, BeginDeferringSelector) == IntPtr.Zero
+            || GetInstanceMethod(webViewClass, EndDeferringSelector) == IntPtr.Zero
+            || GetInstanceMethod(webViewClass, GetSelector("removeFromSuperview")) == IntPtr.Zero)
         {
             return false;
         }
@@ -63,12 +99,6 @@ public static partial class MacOSWebViewInterop
             webViewClass,
             "removeFromSuperview",
             (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, void>)&RemoveFromSuperviewHook,
-            "v@:");
-
-        _originalViewDidMoveToWindow = ReplaceMethod(
-            webViewClass,
-            "viewDidMoveToWindow",
-            (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, void>)&ViewDidMoveToWindowHook,
             "v@:");
 
         return true;
@@ -105,11 +135,17 @@ public static partial class MacOSWebViewInterop
         {
             ((delegate* unmanaged[Cdecl]<IntPtr, IntPtr, void>)_originalViewDidMoveToWindow)(self, selector);
 
-            if (HasWindow(self) &&
-                _deferringWebViews.Remove(self))
+            if (!HasWindow(self))
+            {
+                return;
+            }
+
+            if (_deferringWebViews.Remove(self))
             {
                 SendMessage(self, EndDeferringSelector);
             }
+
+            MacOSWebView.FromNativeHandle(self)?.RaiseEnteredWindow();
         }
         catch
         {
