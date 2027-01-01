@@ -709,12 +709,6 @@ public abstract class WebViewBase : IEditorWebView
     }
 
     /// <summary>
-    /// Returns true when the page's native view is in a window, where it can take the keyboard. On macOS, Uno takes a
-    /// hidden web view out of the window, and puts the view back on the next render.
-    /// </summary>
-    internal virtual bool IsInWindow => true;
-
-    /// <summary>
     /// Whether the platform still routes the keyboard to the view. The answer comes from the focus manager, so it is
     /// only correct after a focus change has finished. Inside a focus event, the focus manager still names the
     /// element that focus is leaving.

@@ -500,9 +500,6 @@ public sealed class MacOSWebView : SkiaWebView
         MacOSWebViewInterop.MakeWebViewFirstResponder(nativeHandle);
     }
 
-    internal override bool IsInWindow => TryGetNativeHandle(out var nativeHandle, out _)
-        && MacOSWebViewInterop.HasWindow(nativeHandle);
-
     // The keyboard goes to the native view inside the control, so this asks macOS whether the native view is the
     // window's first responder. The page's own focus reports cannot be trusted here. Whenever the host moves
     // focus, the native view loses first responder and gets it straight back. The page reports that brief gap as
