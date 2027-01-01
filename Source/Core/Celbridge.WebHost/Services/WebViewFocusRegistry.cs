@@ -155,6 +155,11 @@ internal class WebViewFocusRegistry : IWebViewFocusRegistry
             view.Closing += OnViewClosing;
             view.FocusGained += OnViewFocusGained;
             view.FocusLost += OnViewFocusLost;
+
+            if (view is WebViewBase webView)
+            {
+                webView.EnteredWindow += OnViewEnteredWindow;
+            }
         }
     }
 
@@ -169,6 +174,12 @@ internal class WebViewFocusRegistry : IWebViewFocusRegistry
         view.Closing -= OnViewClosing;
         view.FocusGained -= OnViewFocusGained;
         view.FocusLost -= OnViewFocusLost;
+
+        if (view is WebViewBase webView)
+        {
+            webView.EnteredWindow -= OnViewEnteredWindow;
+        }
+
         _observedViews.Remove(view);
 
         // A view can close before a deferred grant reaches it.
@@ -230,6 +241,19 @@ internal class WebViewFocusRegistry : IWebViewFocusRegistry
         }
 
         Report(registration);
+    }
+
+    // THIRDPARTY-BUG: Uno changes the stacking order of its native views by taking each one out of the window and
+    // putting it back. The code is OnNativeHostsRenderOrderChanged in Uno's ContentPresenter. macOS takes the keyboard
+    // from a view that leaves the window. The page of the focused surface therefore takes the keyboard again when its
+    // view returns.
+    private void OnViewEnteredWindow(object? sender, EventArgs e)
+    {
+        if (sender is WebViewBase view
+            && IsFocusedSurface(view))
+        {
+            view.FocusPage();
+        }
     }
 
     private void OnViewFocusLost(object? sender, EventArgs e)

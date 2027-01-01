@@ -34,7 +34,7 @@ internal sealed class SkiaWebViewPlatform : IWebViewPlatform
 
     private bool _checkedBackgroundActivity;
     private bool _checkedInactiveSelection;
-    private bool _checkedInWindowChanges;
+    private bool _hookedWindowMoves;
     private bool _reportedRemoteInspection;
 
     // Routes every web view's downloads on macOS, created with the first view that routes its downloads.
@@ -206,7 +206,7 @@ internal sealed class SkiaWebViewPlatform : IWebViewPlatform
             _logger.LogDebug("Native WKWebView handle not resolvable after init ({Detail}); pinning deferred to first resolution", detail);
         }
 
-        DeferInWindowChanges();
+        HookWindowMoves();
 
         return nativeWebViewHandle;
     }
@@ -282,17 +282,24 @@ internal sealed class SkiaWebViewPlatform : IWebViewPlatform
             "WebKit no longer exposes the inactive selection setting, so a selection in a hosted page is lost when focus moves");
     }
 
-    // Uno takes a web view out of the window and later puts the web view back. WebKit then draws no thumb on a scroll
-    // bar inside a frame of the page. These hooks defer WebKit's in-window change while the web view is out, so those
+    // Uno takes a web view out of the window and later puts the web view back. The web view then has no keyboard, and
+    // WebKit draws no thumb on a scroll bar inside a frame of the page. One hook reports the web view's return, so its
+    // page can take the keyboard again. The others defer WebKit's in-window change while the web view is out, so those
     // scroll bars keep their thumbs. The hooks are installed once, before the first web view leaves the init host.
-    private void DeferInWindowChanges()
+    private void HookWindowMoves()
     {
-        if (_checkedInWindowChanges)
+        if (_hookedWindowMoves)
         {
             return;
         }
 
-        _checkedInWindowChanges = true;
+        _hookedWindowMoves = true;
+
+        if (!MacOSWebViewInterop.ReportWindowEntry())
+        {
+            _logger.LogWarning(
+                "Uno's web view class is missing, so a document may lose the keyboard when a panel shows");
+        }
 
         if (!MacOSWebViewInterop.DeferInWindowChanges())
         {

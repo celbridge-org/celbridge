@@ -355,6 +355,17 @@ public abstract class WebViewBase : IEditorWebView
 
     public event EventHandler? FocusLost;
 
+    /// <summary>
+    /// Raised on macOS each time the page's native view enters a window, once the view can take the keyboard. Uno
+    /// takes a web view out of its window and puts it back, and the view loses the keyboard on the way.
+    /// </summary>
+    internal event EventHandler? EnteredWindow;
+
+    internal void RaiseEnteredWindow()
+    {
+        EnteredWindow?.Invoke(this, EventArgs.Empty);
+    }
+
     public event EventHandler<string>? NavigationCommitted
     {
         add
@@ -1250,6 +1261,7 @@ public abstract class WebViewBase : IEditorWebView
         WebMessageReceived = null;
         FocusGained = null;
         FocusLost = null;
+        EnteredWindow = null;
     }
 
     private void ReleaseControl()
