@@ -138,9 +138,10 @@ describe('loadMonaco', () => {
 
         expect(first).toBe(globalThis.monaco);
         expect(second).toBe(first);
-        expect(urls).toHaveLength(2);
+        expect(urls).toHaveLength(3);
         expect(urls.some((url) => url.endsWith('/monaco/vs/loader.js'))).toBe(true);
         expect(urls.some((url) => url.endsWith('/monaco/vs/editor/editor.main.css'))).toBe(true);
+        expect(urls.some((url) => url.endsWith('/celbridge-client/ui/monaco.css'))).toBe(true);
         expect(window.require.config.mock.calls[0][0].paths.vs).toMatch(/\/monaco\/vs$/);
     });
 

@@ -11,6 +11,7 @@ import celbridge from '../celbridge.js';
 import { defineEditorThemes, getEditorThemeName } from './monaco-themes.js';
 
 const monacoFolderUrl = new URL('/assets/monaco/vs', import.meta.url).href;
+const sharedStylesUrl = new URL('/assets/celbridge-client/ui/monaco.css', import.meta.url).href;
 
 // The schemes of the links the host opens. The host opens a web address in the system's browser, and a mail
 // address in the system's mail app.
@@ -86,6 +87,7 @@ async function load() {
     await Promise.all([
         celbridge.ready(),
         addStylesheet(`${monacoFolderUrl}/editor/editor.main.css`),
+        addStylesheet(sharedStylesUrl),
         requireMonaco()
     ]);
 
@@ -305,7 +307,8 @@ class AttachedEditor {
 
         // With fixedOverflowWidgets on, Monaco hosts its context menu in this container, outside the
         // .monaco-editor element. Monaco sets the theme's color variables on .monaco-editor and on every
-        // .monaco-component element. So this class gives the menu its background, border and shadow.
+        // .monaco-component element, and ui/monaco.css sets its sizes and shadows on the same elements. So this
+        // class gives the menu its background, border and shadow.
         editor.getContainerDomNode().classList.add('monaco-component');
 
         editor.onDidChangeCursorSelection(() => reportAvailability());
