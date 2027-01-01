@@ -432,6 +432,41 @@ const list = createCardList({
 
 Prefer this over a delimited text field (`a | b | c` per line) for anything Celbridge-specific: it removes a syntax the user has to learn and a parser you have to maintain. The exception is a setting whose data has a canonical text form elsewhere — command-line arguments, `requirements.txt` entries, `KEY=value` environment pairs — where a plain textarea is the better control, because it lets the user paste from the file the data already lives in.
 
+## Showing a code editor
+
+Celbridge's code editor uses Monaco, and packages can use the same copy. `ui/monaco.js` loads Monaco and connects an editor to the host, so a package needs no copy.
+
+```javascript
+import { loadMonaco, attachMonacoEditor } from '/assets/celbridge-client/ui/monaco.js';
+
+const monaco = await loadMonaco();
+const editor = monaco.editor.create(container, {
+    language: 'javascript',
+    automaticLayout: true,
+    fixedOverflowWidgets: true
+});
+const attached = attachMonacoEditor(editor);
+```
+
+`loadMonaco()` loads Monaco and its stylesheet, and returns Monaco's API. The page then follows Celbridge's light and dark setting, and opens web and mail links through the host. Monaco measures its fonts again when the page zoom changes.
+
+`attachMonacoEditor(editor, options)` handles the messages in **Edit verbs** below for an editor. The menus, the shortcuts and the editor's context menu then all work. A page that shows only Monaco editors can skip the **Edit verbs** section.
+
+| Option or result | Purpose |
+|---|---|
+| `isActive()` | Return false while the edit verbs belong to another part of your page, or while the editor is hidden. Answer from your page's own state. An open menu takes the focus from the editor, so `hasTextFocus()` gives the wrong answer. The default is always true. |
+| `beginFind()` | Open your page's own find for the Find menu item, and return true. Return false to open the editor's find. |
+| `attached.refresh()` | Call this when the answer from `isActive` changes. |
+| `attached.insertText(text)` | Replaces each selection with the text, for a toolbar button that inserts a snippet. |
+
+- **Monaco's version can change with any Celbridge release.** Monaco's API can change too. Test your package with each new release, and use only documented Monaco API.
+- **Load Monaco only through `loadMonaco()`.** The files behind it are not part of the contract.
+- **Attach every editor the user can type in.** The verbs go to the active editor that last had the text focus. In an editor that isn't attached, Cut and Paste in the context menu act on an attached editor. Disposing of an editor detaches it.
+- **Your page can offer verbs for its other parts.** While `isActive` returns false for every attached editor, the module reports nothing. Your page then calls `notifyEditAvailability` with the verbs it can perform, for example `canUndo`. Add an `input/performEdit` handler that performs those verbs. The handler also receives the verbs meant for a Monaco editor, so ignore a verb that arrives while a Monaco editor is active. Leave out the clipboard flags, because the module answers the clipboard messages. When an editor becomes active again, call `attached.refresh()`.
+- **Monaco's module loader defines `require` and `define` on the page.** Some scripts check for these names and register with the loader. They then define no global. Load such a script before you call `loadMonaco()`.
+- **Your page still does the rest.** Set the `readOnly` option from `cel.viewState`, and handle `input/grantFocus` to take the keyboard on first open. Load and save the text with `initializeDocument`.
+- **Suggestions come from Monaco's own workers.** Configure JavaScript and TypeScript through `monaco.typescript`, for example with `javascriptDefaults.addExtraLib`. The language servers of the code editor don't reach a package's page.
+
 ## Asking for a file or a folder
 
 `client.dialog.pickResource(options)` opens the host's resource picker, which browses the project one folder at a time. The picker asks the user for a file to open, a place to save a new file, or a folder. The call returns the chosen resource key, or null when the user cancels.
@@ -544,7 +579,7 @@ Report text is resolved by you and written into the file, exactly as notificatio
 
 ## Edit verbs (optional)
 
-The menus and the macOS Command shortcuts route the standard verbs to the focused editor, acting on what it last reported with `client.input.notifyEditAvailability`. Report again whenever the selection or the focused element changes. Omitted flags are false, and an editor that reports nothing leaves every verb to the platform.
+A Monaco editor gets all of this from `attachMonacoEditor()`, as **Showing a code editor** describes. The menus and the macOS Command shortcuts route the standard verbs to the focused editor, acting on what it last reported with `client.input.notifyEditAvailability`. Report again whenever the selection or the focused element changes. Omitted flags are false, and an editor that reports nothing leaves every verb to the platform.
 
 | Flag | Effect |
 |---|---|
@@ -577,7 +612,7 @@ client.onNotification('editor/insertText', (params) => insertText(params?.text ?
 - **An editor's own menu goes through the host.** A context menu or toolbar calls `client.input.requestEdit(verb)` for a verb it cannot run itself, typically a clipboard verb, because the WebView cannot reach the clipboard on every head. The host performs it exactly as the menu bar does.
 - **Claim nothing but `canFind` while one of the page's own text fields has the keyboard**, such as a find box or a settings form, so a verb edits that field rather than the document. Claim a Tab flag only while your editing surface has the keyboard.
 
-Precedents in `Source/Modules/`: the code editor (`Celbridge.DocumentEditors/Editors/CodeEditor/js/main.js` and `EditorController.performEdit`), Notes (`Celbridge.DocumentEditors/Editors/Notes/js/note.js`, platform clipboard) and the spreadsheet (`Celbridge.Spreadsheet/Package/spreadsheet.js`, `canHandleTab`, and a ribbon routed through `requestEdit`).
+Precedents in `Source/`: Monaco (`Core/Celbridge.WebHost/Web/celbridge-client/ui/monaco.js`), Notes (`Modules/Celbridge.DocumentEditors/Editors/Notes/js/note.js`, platform clipboard) and the spreadsheet (`Modules/Celbridge.Spreadsheet/Package/spreadsheet.js`, `canHandleTab`, and a ribbon routed through `requestEdit`).
 
 ## Keyboard focus
 

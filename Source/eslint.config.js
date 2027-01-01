@@ -5,13 +5,13 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 // Third party code we vendor rather than author: xterm and TipTap bundles under
-// lib/, the Monaco distribution under min/vs/, and the project templates.
+// lib/, the Monaco distribution under monaco/vs/, and the project templates.
 const vendoredPaths = [
     '**/node_modules/**',
     '**/bin/**',
     '**/obj/**',
     '**/lib/**',
-    '**/min/vs/**',
+    '**/monaco/vs/**',
     '**/fixtures/**',
     '**/.venv/**',
     'Templates/**'
@@ -80,12 +80,14 @@ export default [
     },
 
     {
-        // Monaco and its AMD loader both arrive from script tags on the editor page.
-        files: ['Modules/Celbridge.DocumentEditors/Editors/CodeEditor/**/*.js'],
+        // The shared client loads Monaco from a script tag, which makes it a global.
+        files: [
+            'Core/Celbridge.WebHost/Web/celbridge-client/**/monaco*.js',
+            'Modules/Celbridge.DocumentEditors/Editors/CodeEditor/**/*.js'
+        ],
         languageOptions: {
             globals: {
-                monaco: 'readonly',
-                require: 'readonly'
+                monaco: 'readonly'
             }
         }
     },

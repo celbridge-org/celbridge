@@ -5,6 +5,15 @@
 
 export const __capturedHandlers = {};
 
+const notificationHandlers = {};
+
+// Delivers a notification from the host to the handlers registered for it.
+export function __notify(method, params) {
+    for (const handler of notificationHandlers[method] ?? []) {
+        handler(params);
+    }
+}
+
 // Every availability report the editor sends, newest last.
 export const __capturedEditAvailability = [];
 
@@ -48,7 +57,10 @@ const celbridge = {
     initializeDocument: async (handlers) => {
         Object.assign(__capturedHandlers, handlers);
     },
-    onNotification: () => {}
+    onNotification: (method, handler) => {
+        (notificationHandlers[method] ??= []).push(handler);
+    },
+    onRequest: () => {}
 };
 
 export default celbridge;

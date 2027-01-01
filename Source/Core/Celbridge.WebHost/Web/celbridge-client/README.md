@@ -45,6 +45,9 @@ celbridge-client/
 │   ├── card-list.js      # Editable list of expandable cards
 │   ├── find-bar.js       # Find bar for backends with none of their own
 │   ├── icon-field.js     # Icon name field with a picker
+│   ├── monaco.js         # Loads the shared Monaco text editor and connects it to the host
+│   ├── monaco-themes.js  # Monaco's light and dark themes
+│   ├── monaco.css        # The style variables that Monaco uses and doesn't define
 │   ├── section-switcher.js  # Settings surface: nav rail, sections, notice, footer
 │   ├── splitter.js       # Draggable split between two panes
 │   └── stack-layout.js   # Resolves an element between inline and stacked

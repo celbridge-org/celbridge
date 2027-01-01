@@ -1,7 +1,7 @@
-// The code editor's Monaco themes. Each theme adds colors for a language server's semantic tokens to one of
+// Celbridge's Monaco themes. Each theme adds colors for a language server's semantic tokens to one of
 // Monaco's own themes. A semantic token in the page has one of four types, and each type has one color.
 //
-// The module expects the global `monaco` AMD namespace to be loaded before any function is called.
+// The module expects the global `monaco` namespace to be loaded before any function is called.
 
 // The token types of the page's semantic tokens. The themes' rules match these names alone, so the rules leave the
 // colors of every other token unchanged.

@@ -6,26 +6,18 @@
 // and the options decide which parts to activate at runtime.
 
 import celbridge from '/assets/celbridge-client/celbridge.js';
+import { loadMonaco } from '/assets/celbridge-client/ui/monaco.js';
 import { EditorController } from './editor-controller.js';
 import { ViewMode } from './view-mode-controller.js';
 import { PreviewPipeline } from './preview-pipeline.js';
 import { initializeToolbar, pressToolbarReloadButton, setToolbarReadOnly } from './toolbar.js';
 import { initializeLanguageMap, getLanguageForFile } from './language-mapper.js';
 import { LanguageFeatures } from './language-features.js';
-import { log, warn } from './logger.js';
+import { log } from './logger.js';
 
 let editorController = null;
 let previewPipeline = null;
 const languageFeatures = new LanguageFeatures();
-
-// Configure AMD loader and load Monaco
-require.config({ paths: { 'vs': './min/vs' } });
-require(['vs/editor/editor.main'], () => {
-    routeClipboardCommandsThroughHost();
-    declareClipboardShortcuts();
-    configureTypeScriptChecking();
-    initialize();
-});
 
 // TypeScript diagnostics about files the worker cannot see. Each one reports a module, a referenced file or a
 // global's type package as missing.
@@ -51,46 +43,6 @@ function configureTypeScriptChecking() {
             diagnosticCodesToIgnore: unseenProjectFileDiagnostics
         });
     }
-}
-
-// Points Cut and Paste at the host, because the macOS WebView refuses Monaco's own clipboard access.
-// Registering a command under an existing id wins, since Monaco resolves an id to the most recently
-// registered handler. Copy stays with Monaco, whose clipboard flavour carries the highlighting and the
-// multi-cursor metadata a plain text clipboard would drop.
-function routeClipboardCommandsThroughHost() {
-    const hostCommands = {
-        'editor.action.clipboardCutAction': 'cut',
-        'editor.action.clipboardPasteAction': 'paste'
-    };
-
-    for (const [commandId, verb] of Object.entries(hostCommands)) {
-        monaco.editor.registerCommand(commandId, () => {
-            celbridge.input.requestEdit(verb).catch((error) => {
-                warn(`${verb} request failed`, error);
-            });
-        });
-    }
-}
-
-// A context key nothing ever defines, so a rule guarded by it never fires.
-const displayOnlyShortcut = 'celbridgeShortcutHint';
-
-// Monaco leaves the clipboard verbs unbound in a browser build, so its context menu lists Cut, Copy and
-// Paste with no chord beside them. The menu draws a chord from a command's registered keybinding without
-// evaluating the keybinding's guard, so these rules label the menu without binding the keystroke.
-function declareClipboardShortcuts() {
-    const chords = {
-        'editor.action.clipboardCutAction': monaco.KeyCode.KeyX,
-        'editor.action.clipboardCopyAction': monaco.KeyCode.KeyC,
-        'editor.action.clipboardPasteAction': monaco.KeyCode.KeyV
-    };
-
-    monaco.editor.addKeybindingRules(
-        Object.entries(chords).map(([command, keyCode]) => ({
-            command,
-            keybinding: monaco.KeyMod.CtrlCmd | keyCode,
-            when: displayOnlyShortcut
-        })));
 }
 
 function parseOptions() {
@@ -119,6 +71,9 @@ function resolveRendererUrl(rawUrl) {
 }
 
 async function initialize() {
+    await loadMonaco();
+    configureTypeScriptChecking();
+
     // Resolve the host capability context before reading celbridge.options. On the Skia head
     // this fetches the context over the bridge (host/getContext). On the packaged WinUI head
     // it resolves immediately from the pre-injected global.
@@ -130,13 +85,9 @@ async function initialize() {
     const container = document.getElementById('container');
 
     editorController = new EditorController();
-    editorController.create(container);
-
-    // WKWebView lazy-decodes Monaco's inlined codicon @font-face and paints tofu (e.g. in the find widget)
-    // until the font is forced. Loading it explicitly makes the glyphs render.
-    if (document.fonts?.load) {
-        document.fonts.load('16px "codicon"').catch(() => {});
-    }
+    editorController.create(container, {
+        beginFind: () => previewPipeline?.beginFind() ?? false
+    });
 
     if (options.previewRendererUrl) {
         previewPipeline = new PreviewPipeline({
@@ -184,12 +135,6 @@ async function initialize() {
             p.endColumn ?? 0);
     });
 
-    // The host (a menu or keyboard shortcut) routes an edit verb here when the editor holds focus.
-    // Monaco runs its own command.
-    celbridge.onNotification('input/performEdit', (params) => {
-        editorController.performEdit(params?.command);
-    });
-
     // Sent when the host gives this document the keyboard. The client handles it first, refocusing whatever
     // had focus when the document last lost the keyboard. The editor takes focus only when that leaves
     // nothing focused, as when the document first opens.
@@ -200,22 +145,6 @@ async function initialize() {
     // F5 does what the preview's Reload button does, and nothing where the button is hidden or disabled.
     celbridge.input.onReloadKey(() => {
         pressToolbarReloadButton();
-    });
-
-    // The host's Find menu item lands here, so it opens the same find Command+F does.
-    celbridge.onNotification('input/beginFind', () => {
-        if (previewPipeline?.beginFind()) {
-            return;
-        }
-
-        editorController.beginFind();
-    });
-
-    // Host-mediated clipboard: the host fetches the selection for copy/cut and pushes text for
-    // paste / cut-delete, because the WebView's own JS clipboard write is blocked on the Skia WKWebView.
-    celbridge.onRequest('editor/getSelectedText', () => editorController.getSelectedText());
-    celbridge.onNotification('editor/insertText', (params) => {
-        editorController.insertText(params?.text ?? '');
     });
 
     // The host edits an open document through its editor, so the edit joins the document's undo history.
@@ -325,3 +254,5 @@ function restoreState(stateJson) {
         log('restoreState: ignoring corrupt state', ex);
     }
 }
+
+initialize();

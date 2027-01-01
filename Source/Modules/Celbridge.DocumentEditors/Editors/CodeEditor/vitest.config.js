@@ -17,6 +17,17 @@ export default defineConfig({
                 fileURLToPath(new URL(
                     '../../../../Core/Celbridge.WebHost/Web/celbridge-client/localization.js',
                     import.meta.url)),
+            // The Monaco modules run as-is, and import the stub as the client.
+            '../celbridge.js':
+                fileURLToPath(new URL('./tests/fixtures/celbridge-stub.js', import.meta.url)),
+            '/assets/celbridge-client/ui/monaco.js':
+                fileURLToPath(new URL(
+                    '../../../../Core/Celbridge.WebHost/Web/celbridge-client/ui/monaco.js',
+                    import.meta.url)),
+            '/assets/celbridge-client/ui/monaco-themes.js':
+                fileURLToPath(new URL(
+                    '../../../../Core/Celbridge.WebHost/Web/celbridge-client/ui/monaco-themes.js',
+                    import.meta.url)),
             // The platform check reads nothing but the navigator, so it runs as-is under jsdom.
             '/assets/celbridge-client/platform.js':
                 fileURLToPath(new URL(

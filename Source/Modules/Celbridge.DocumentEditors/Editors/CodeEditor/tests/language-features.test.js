@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 import { installMonacoLanguageStub, createModelStub, FakeChannel } from './fixtures/monaco-language-stub.js';
-import { semanticTokenLegend } from '../js/editor-themes.js';
+import { semanticTokenLegend } from '/assets/celbridge-client/ui/monaco-themes.js';
 import { LanguageFeatures } from '../js/language-features.js';
 
 // The TypeScript language server's capabilities and answers for main.ts of a two-file project.

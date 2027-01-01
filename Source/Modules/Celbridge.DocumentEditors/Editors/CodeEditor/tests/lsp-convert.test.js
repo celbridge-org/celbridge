@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 
 import { installMonacoLanguageStub } from './fixtures/monaco-language-stub.js';
-import { semanticTokenLegend } from '../js/editor-themes.js';
+import { semanticTokenLegend } from '/assets/celbridge-client/ui/monaco-themes.js';
 import * as convert from '../js/lsp-convert.js';
 
 // The TypeScript language server's answers for main.ts of a two-file project.

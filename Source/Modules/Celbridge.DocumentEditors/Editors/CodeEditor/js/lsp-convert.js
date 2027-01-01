@@ -3,7 +3,7 @@
 //
 // The module expects the global `monaco` AMD namespace to be loaded before any function is called.
 
-import { SemanticTokenType } from './editor-themes.js';
+import { SemanticTokenType } from '/assets/celbridge-client/ui/monaco-themes.js';
 
 // The protocol numbers these kinds from one, in this order.
 const completionItemKindNames = [
